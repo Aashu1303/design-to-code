@@ -20,6 +20,7 @@ The compiler output is a JSON IR. Consumers read the IR, never the text.
 - UTF-8. A leading BOM is ignored. `\n` and `\r\n` are both line ends; `\r\n` is normalised to `\n`. The formatter emits `\n` and ends the file with exactly one newline.
 - A **tab character outside a string or comment is an error**, anywhere in a line.
 - Trailing spaces are ignored (formatter removes them).
+- A final line without a terminating newline is accepted: the lexer synthesizes `NEWLINE` at end of file, then the `DEDENT`s needed to close open blocks.
 
 ### 2.2 Indentation
 
@@ -142,7 +143,7 @@ profile ios/iphone-15
 ```
 
 - `profile <PROFILE_NAME>`; the name must be unique.
-- Properties: `platform` (`ios`, `android`, `web`), `viewport` (`SIZE`, in points/CSS px), `density` (`NUMBER`, > 0). Optional group `safeArea` with any of `top`, `bottom`, `leading`, `trailing` (non-negative `NUMBER`s, default 0).
+- Properties: `platform` (`ios`, `android`, `web`), `viewport` (`SIZE`, in points/CSS px), `density` (`NUMBER`, > 0). Optional group `safeArea` with any of `top`, `bottom`, `leading`, `trailing` (non-negative `NUMBER`s, default 0). `platform`, `viewport` and `density` are all required; `safeArea` is optional. Repeating a property or the `safeArea` group, or repeating a side inside it, is an error *(validator)*.
 - Profiles are the only place raw numbers are the normal currency. In screens and components, raw numeric values for sizes and spacing are rejected; use tokens *(validator)*.
 
 ## 4. Elements
@@ -158,7 +159,7 @@ Button.primary
 
 - Properties first, one per line, each `name: value`. Then child elements. A property after a child element is a syntax error.
 - Every property is named. Order of properties is not significant; the formatter sorts them: `id` first, then `on …` interactions last, otherwise definition order in the DS.
-- A property name may appear at most once per element *(validator)*.
+- A property name may appear at most once per element *(validator)*. The same holds for each override group (one property name once per group), and for a group id once per `state` block or screen variant body.
 - Children are only allowed where the component or primitive accepts them *(validator)*. How a DS component declares child slots is not yet specified (Q6).
 - Instances of a user `component` set its `props` as properties. Required props must be set; unknown props are errors.
 - Every element accepts `id` (section 8). Whether an element accepts `width`, `height`, `on tap`, etc. is defined by its primitive or DS component.
@@ -247,7 +248,38 @@ ListingDetail:Stack[1]/List[1]/AttributeRow[2]
 
 Elements inside a component instance extend the instance id with the component body's own path: `ListingDetail:Stack[1]/List[1]/AttributeRow[2]/Row[1]/Label[1]`.
 
-**Explicit pin.** `id: name` (a `LOWER`, unique within the screen or component body) replaces the whole path of that element with `Screen:name`. Descendants then form their paths from the pin: `ListingDetail:save/Icon[1]`. Pins survive moving the element; paths do not.
+**Explicit pin.** `id: name` (a `LOWER`) gives an element a fixed id segment `name` in place of its path segments. Pins survive moving the element; paths do not. Two cases, by where the pin is written:
+
+- **Pin in a screen** (unique within the screen): the id is `Screen:name`, restarting the path. Descendants extend it: `ListingDetail:save/Icon[1]`.
+- **Pin in a component body** (unique within that body): the *local* id is `name`, relative to the body root. In the IR it is always expanded by prefixing the id of the enclosing instance plus `/`. A pinned element's own segment is `name` (no index); descendants extend it with ordinary `Name[n]` segments. A pin on the body root means the instance id is followed directly by `name`.
+
+Example, a component whose root is pinned, used twice:
+
+```
+component Card
+  Stack
+    id: content
+    Text
+      text: "x"
+```
+```
+screen Home
+  Card
+  Card
+```
+
+IR ids (the component's `Stack` is pinned `content`; its `Text` is the first `Text` under it):
+
+```
+Home:Card[1]                      (instance)
+Home:Card[1]/content              (pinned root of body)
+Home:Card[1]/content/Text[1]
+Home:Card[2]
+Home:Card[2]/content
+Home:Card[2]/content/Text[1]
+```
+
+If the instance is itself pinned in the screen (`id: first`), its ids are `Home:first`, `Home:first/content`, `Home:first/content/Text[1]`. Nested component instances expand recursively the same way. A body-local pin never collides with a screen pin or another instance's pin, because the instance prefix differs.
 
 ```
 IconButton
@@ -256,9 +288,9 @@ IconButton
 ```
 
 - `id` is a normal property in the source and is the only property that cannot be overridden by a state.
-- Ids are unique per screen *(validator)*. A pin in a component body is scoped to that body and reached through the instance path.
+- Ids are unique per screen *(validator)*. A pin in a component body is unique within that body only and is made globally unique by the instance prefix (above).
 - Screen variants and states use their base screen's ids and prefix.
-- Override groups reference **explicit ids** only (section 3.3).
+- Override groups reference **explicit screen-level ids** only (section 3.3). Elements inside component instances, including body-local pins, cannot be targeted in v0.1.
 - The IR stores the id string in full. The diff display form (`AttributeRow[Bedrooms]`) is the diff engine's job (Q9).
 
 ## 9. Excluded
@@ -335,6 +367,8 @@ Notes on the grammar:
 Validation order, so error priority is predictable: lex → parse → resolve `use` and DS → resolve declarations (component/screen/profile names, `extends`) → check each element (name, variant, properties, types, tokens, required props) → check ids → check actions and states → emit IR. First failure inside a phase is reported with a line and column; DES-6 defines messages.
 
 ## 12. Plan examples are valid
+
+The plan's blocks are excerpts. They are **syntactically** valid under the grammar; they are not standalone compilable files, since the screen excerpt has no `use` line and depends on external profiles, DS components (`NavBar`, `ImagePager`, ...) and the `ContactSheet` screen, which the validator needs as compilation context.
 
 Every example in `docs/plan.md` section 6 parses under the grammar above.
 
