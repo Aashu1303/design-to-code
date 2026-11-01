@@ -2,11 +2,11 @@
 
 The lead keeps this file current. Newest state at the top. Any agent starting work reads this first.
 
-## Current state (2026-11-01)
+## Current state (2026-11-02)
 
-- Repo is fresh: docs, decisions, agent protocol and the first task briefs only. No code yet.
-- Plan is final for the MVP (`docs/plan.md`). Linear has DES-5..DES-40 with blockers.
-- Nothing is in progress.
+- First session done: setup check green, `herdr-lead` skill installed, scaffold pushed to `origin/main`, Linear MCP connected.
+- No code yet. Plan is final for the MVP (`docs/plan.md`). Linear has DES-5..DES-40 with blockers.
+- Next: Wave 1 (DES-5, DES-10). Nothing in progress yet.
 
 ## First session (lead, run once)
 
@@ -37,4 +37,5 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
+- 2026-11-02: First session. Installed pnpm 12.16.1 and codex-cli 0.166.0 (were missing). Repo initialised and pushed.
 - 2026-11-01: Scaffold created from the claude.ai planning conversation. See `docs/context.md`.
