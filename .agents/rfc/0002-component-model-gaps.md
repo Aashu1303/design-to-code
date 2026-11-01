@@ -67,3 +67,37 @@ Each model appends `## Position (<agent>)` with a recommendation and why. One ro
 
 ## Position (claude)
 Author of the proposal above; recommends it as written, with Option A for item 4.
+
+## Position (codex)
+
+Recommendation: agree with items 1 and 2, agree with the slot model in item 3 subject to the syntax and validation rules below, choose **Option B** for item 4, and agree with rejecting implicit omission in item 5. These are proposals for the lead to resolve, not changes to the accepted decisions or spec.
+
+### 1. Variants — agree
+
+Named bundles of defaults are enough for the fixture uses of `Button.primary`, `Button.ghost`, `Text.title/body/caption` and `EmptyState.noAttributes/noListings`. Keeping the root fixed preserves composition and shallow inheritance under decision 0003 rule 7; selecting literal defaults by a name introduces no condition, expression or binding under decision 0002. Keep dotted instance/reference syntax and named, indented property lines (0003 rules 1–6).
+
+Specify precedence as base defaults → variant defaults → explicit instance properties. Validate variant values against existing prop types; reject unknown/duplicate props, duplicate variant names and variant inheritance. A bare component reference is valid only when the selected component plus defaults satisfies every required prop. Thus defaults for **both** `title` and `body` make the fixtures' `empty: EmptyState.noAttributes` and `empty: EmptyState.noListings` valid; declaring those variant names alone does not. The existing comment placeholders still need real declarations after resolution. This does not resolve the separate type/token vocabulary gaps in NOTES 5, 6 and 19.
+
+### 2. Native components — agree
+
+The props-only declarations of `Text`, `Label`, `Button`, `IconButton`, `NavBar`, `ImagePager` and `Sheet` demonstrate the need. `native` should be an explicit DS declaration capability, not permission for a screen to introduce arbitrary renderer elements. All consumers must resolve the same registered DS component identity through the IR; an unsupported native component must produce a clear failure rather than silently disappear.
+
+This adds no language logic (0002) and retains the typed component/instance model (0003 rule 7). Extend the header grammar explicitly and reject a root body on a native declaration. State how `extends` interacts with native bases; for v0.1 I recommend inheriting native identity, allowing prop/default specialization only, and forbidding native/composed conversion. Keep the one-level inheritance limit.
+
+### 3. Slots — agree with the model; require explicit syntax rules
+
+One optional, ordered child sequence is sufficient: `NavBar` needs an `IconButton` slot and `Sheet` needs an unrestricted slot accepting the fixture's `Stack`. Validate supplied children against the declaration, reject children on components without a slot, and reject a property assignment to `children` as well as nested children on the same instance. An empty slot should mean an empty sequence; it needs no condition. A composed component should have exactly one explicit projection point, preserving child order and instance-prefixed ids without duplication.
+
+Static composition is compatible with 0002 and preferred by 0003 rule 7. However, `Slot<IconButton>` introduces punctuation absent from spec 2.6, and a bare lowercase `children` projection is neither an element nor a named property under 0003 rules 2–4. The resolution must explicitly define these grammar extensions and the narrow projection exception; do not quietly interpret arbitrary lowercase names as elements or generalize the type syntax into expressions. Typed slots should check the named component and its variants; define subtype acceptance before allowing it. No fixture currently exercises composed slot projection, so the native fixture examples alone do not settle that syntax.
+
+### 4. Empty/swapped screen content — choose Option B
+
+Disagree with Option A. Spec section 9 explicitly excludes visibility flags as conditionals under decision 0002. Although literal visibility is arguably a static visual property, calling it static does not resolve that existing boundary; adopting universal `hidden`, especially in states, requires an explicit human-approved reconsideration of 0002. It also introduces hidden content and visibility semantics into every consumer where concrete trees already suffice.
+
+Option B describes a concrete alternative tree, with no predicate, data-dependent omission or new action, consistent with 0002's named screen variants. It follows the shallow replacement model of component `extends` under 0003 rule 7. Define a variant body as **either** override groups **or** a complete replacement element tree, never a mixture. Inherit targets and retain the base id prefix; validate inherited states against the replacement tree so removed ids cannot leave dangling overrides.
+
+For `ListingDetail.empty`, copy the concrete screen tree but leave the `attributes` List without its three `AttributeRow` children. Its existing `empty: EmptyState.noAttributes` then uses the layout fallback already allowed by 0002, once item 1 supplies required copy. Preserve the `save` id so the inherited `saved` state remains valid. The current `divider: false` override cannot produce an empty list. Repetition is a real maintenance cost, but this small fixture is preferable to changing the permanent no-logic boundary. Keep states property-only; this proposal grants tree replacement to screen variants only.
+
+### 5. Implicit omission — agree with rejection
+
+Omitting an element because a referenced prop equals `none` is a condition on a value, conflicting with 0002. An optional prop must not silently change the element tree. `AttributeRow.badge` is currently unused even where the Area row passes `badge: "New"`; rejecting omission leaves that fixture gap unresolved, rather than making the badge work automatically. Use an explicitly authored component with a badge body (composition or one-level `extends`) where needed, or reconsider the badge requirement separately. Item 1's variants only change defaults and therefore cannot add the missing badge element. This retains 0003's named props and shallow model without relying on `hidden` as an escape hatch.
