@@ -9,7 +9,7 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Wave 1 done and merged: DES-5 (spec v0.1, `docs/spec.md`), DES-10 (monorepo + CI). Not pushed to origin yet.
 - RFC 0001 decided: commas allowed only inside `[ ]` (decision 0003 amended).
 - Next: Wave 2 (DES-6 Codex, DES-7 Claude). `docs/spec.md` section 13 has 19 open questions to resolve in DES-9; DES-10 non-blockers: `engines.node` too strict, `exports` point at src.
-- Linear tickets DES-5, DES-10 not yet moved to Done.
+- Linear: DES-5 and DES-10 moved to Done with summary comments.
 
 ## First session (lead, run once)
 
