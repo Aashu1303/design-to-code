@@ -1,0 +1,7 @@
+use acme-ds@3.2
+
+# variants: primary, secondary, ghost
+component Button
+  props
+    label: Text
+    width: Size = hug

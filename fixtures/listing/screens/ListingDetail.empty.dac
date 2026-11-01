@@ -1,0 +1,5 @@
+use acme-ds@3.2
+
+screen ListingDetail.empty extends ListingDetail
+  attributes
+    divider: false

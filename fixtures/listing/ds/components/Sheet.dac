@@ -1,0 +1,5 @@
+use acme-ds@3.2
+
+component Sheet
+  props
+    title: Text = none

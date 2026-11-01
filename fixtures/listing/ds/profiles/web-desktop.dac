@@ -1,0 +1,4 @@
+profile web/desktop
+  platform: web
+  viewport: 1440x900
+  density: 1

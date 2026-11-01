@@ -1,0 +1,12 @@
+{
+  "color": {
+    "$type": "color",
+    "primary": { "$value": "#1F5EFF" },
+    "secondary": { "$value": "#5B6475" },
+    "danger": { "$value": "#D92D20" },
+    "background": { "$value": "#FFFFFF" },
+    "surface": { "$value": "#F4F5F7" },
+    "border": { "$value": "#E1E4EA" },
+    "onPrimary": { "$value": "#FFFFFF" }
+  }
+}

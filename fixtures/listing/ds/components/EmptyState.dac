@@ -1,0 +1,15 @@
+use acme-ds@3.2
+
+# variants: noAttributes, noListings
+component EmptyState
+  props
+    title: Text
+    body: Text
+  Stack
+    gap: sm
+    padding: lg
+    align: center
+    Text.title
+      text: title
+    Text.body
+      text: body

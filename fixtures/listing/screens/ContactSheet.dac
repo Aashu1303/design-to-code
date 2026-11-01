@@ -1,0 +1,21 @@
+use acme-ds@3.2
+
+screen ContactSheet
+  targets: [ios/iphone-15, android/compact, web/desktop]
+
+  Sheet
+    title: "Contact owner"
+    Stack
+      gap: md
+      padding: md
+      HostCard
+        name: "Meera Rao"
+        since: "Host since 2021"
+      Button.primary
+        label: "Send message"
+        width: fill
+        on tap: back
+      Button.ghost
+        label: "Cancel"
+        width: fill
+        on tap: back

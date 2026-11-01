@@ -1,0 +1,6 @@
+use acme-ds@3.2
+
+# variants: title, body, caption
+component Text
+  props
+    text: Text
