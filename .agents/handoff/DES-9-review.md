@@ -51,3 +51,12 @@ No additional silent change to accepted decisions found. RFC 0001's comma except
 Section 13 defaults do not independently authorize logic or deeper inheritance: section 3.2 retains the one-level limit and native identity restrictions. `state default` uses the already accepted state action; `go Screen.variant` navigates to a concrete named screen. Slot subtype acceptance is explicitly exact-component-plus-variants, despite appearing under “Still open.” DS loading, enum/asset registration, and unsupported-native handling remain documented future integration requirements rather than evidence that the fixtures compile today.
 
 Verification: manual review and repository text searches only; no compiler implementation is involved and no tests were run. Only this review file was changed.
+
+## Resolution (lead)
+
+1. Fixed: prop name wins over a same-named token (v0.1 shadowing kept), validator warns; collision error dropped (spec 3.2, section 13 item 4).
+2. Fixed: screen-written slot children with explicit ids are targetable; elements inside component definitions are not (spec 8).
+3. Fixed: `Ratio` takes only `RATIO` literals.
+4. Fixed: `Space` takes only `size` and `id`; universal `width`/`height`/actions listed per element; components cannot redeclare them; `Button.width` prop removed from the fixture.
+5. Fixed: stale "v0.1" qualifiers removed from active rules (history mentions kept).
+6. Narrowed the section 12 claim; composed slot projection and component `extends` still have no fixture (follow-up).
