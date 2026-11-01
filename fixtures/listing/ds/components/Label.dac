@@ -1,0 +1,7 @@
+use acme-ds@3.2
+
+component Label
+  props
+    icon: Icon = none
+    text: Text
+    tone: Tone = primary

@@ -1,0 +1,7 @@
+profile ios/iphone-15
+  platform: ios
+  viewport: 393x852
+  density: 3
+  safeArea
+    top: 59
+    bottom: 34
