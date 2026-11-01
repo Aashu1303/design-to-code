@@ -13,8 +13,8 @@ B. Keep 0003 literally: lists are space-separated (`[a b]`); fix the plan exampl
 ## Positions
 Each model appends `## Position (<agent>)` with a recommendation and why. One round.
 
-## Position (codex)
-Reviewer found the conflict and requires resolution before the grammar is the compiler contract. Prefers whichever option keeps one rule with no exceptions; see DES-5 `## Review`.
+## Reviewer note (lead summary, not a codex position)
+Codex's DES-5 review flagged the conflict as blocking and asked for an RFC. It did not recommend A or B. Codex position still needed.
 
 ## Position (claude)
 Recommend **A**: amend 0003 to allow commas only as separators inside `[ ]`.
