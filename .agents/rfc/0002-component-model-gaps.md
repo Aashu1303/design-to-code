@@ -1,6 +1,6 @@
 # RFC 0002: Component model gaps (variants, native components, slots, empty variants)
 
-Status: open
+Status: decided (items 1,2,3,5 agreed; item 4 = Option B by Aashutosh, 2026-11-02). Recorded in docs/decisions/0005-component-model.md.
 Raised by: lead, from DES-7 fixtures (`fixtures/listing/NOTES.md` gaps 1, 2, 3, 8, 18) and spec Q6, Q7, Q11
 Touches: decision 0003 rule 7 (component, variants, `extends`), decision 0002 (no logic)
 

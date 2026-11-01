@@ -12,7 +12,7 @@
 4. Every property is named. No positional arguments.
 5. Variants use a dot: `Button.primary`.
 6. Strings quoted, tokens bare, lists in brackets.
-7. Object model: `component` (class, typed `props` with defaults), instances (objects), variants (polymorphism), `extends` one level only, composition preferred.
+7. Object model (amended by 0005: variants, native components, slots): `component` (class, typed `props` with defaults), instances (objects), variants (polymorphism), `extends` one level only, composition preferred.
 
 ## Why
 
