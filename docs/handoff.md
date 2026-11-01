@@ -6,9 +6,10 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 
 - First session done: setup check green, `herdr-lead` skill installed, scaffold pushed to `origin/main`, Linear MCP connected.
 - No code yet. Plan is final for the MVP (`docs/plan.md`). Linear has DES-5..DES-40 with blockers.
-- Wave 1 in progress:
-  - DES-5: Claude worker, hc `claude-des5`, branch `claude/DES-5`
-  - DES-10: Codex worker, hc `codex-des10`, branch `codex/DES-10`
+- Wave 1 done and merged: DES-5 (spec v0.1, `docs/spec.md`), DES-10 (monorepo + CI). Not pushed to origin yet.
+- RFC 0001 decided: commas allowed only inside `[ ]` (decision 0003 amended).
+- Next: Wave 2 (DES-6 Codex, DES-7 Claude). `docs/spec.md` section 13 has 19 open questions to resolve in DES-9; DES-10 non-blockers: `engines.node` too strict, `exports` point at src.
+- Linear tickets DES-5, DES-10 not yet moved to Done.
 
 ## First session (lead, run once)
 
@@ -39,5 +40,6 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
+- 2026-11-02: Wave 1 merged. RFC 0001 (list commas) decided A.
 - 2026-11-02: First session. Installed pnpm 12.16.1 and codex-cli 0.166.0 (were missing). Repo initialised and pushed.
 - 2026-11-01: Scaffold created from the claude.ai planning conversation. See `docs/context.md`.

@@ -1,6 +1,6 @@
 # RFC 0001: Commas inside list literals
 
-Status: open
+Status: decided (A, by Aashutosh, 2026-11-02). Recorded in docs/decisions/0003-syntax.md.
 Raised by: lead, from DES-5 cross-review
 
 ## Question

@@ -6,7 +6,7 @@
 
 ## Decision
 
-1. 2-space indentation defines nesting. No braces, commas or semicolons.
+1. 2-space indentation defines nesting. No braces or semicolons. Commas only as item separators inside `[ ]` list literals; a comma anywhere else is a syntax error. (Amended 2026-11-02, RFC 0001, approved by Aashutosh.)
 2. `Capitalized` words are elements (DS components or layout primitives); `lowercase: value` lines are properties.
 3. Properties come before children. One property per line, always block form.
 4. Every property is named. No positional arguments.
