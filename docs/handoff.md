@@ -6,7 +6,9 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 
 - First session done: setup check green, `herdr-lead` skill installed, scaffold pushed to `origin/main`, Linear MCP connected.
 - No code yet. Plan is final for the MVP (`docs/plan.md`). Linear has DES-5..DES-40 with blockers.
-- Next: Wave 1 (DES-5, DES-10). Nothing in progress yet.
+- Wave 1 in progress:
+  - DES-5: Claude worker, hc `claude-des5`, branch `claude/DES-5`
+  - DES-10: Codex worker, hc `codex-des10`, branch `codex/DES-10`
 
 ## First session (lead, run once)
 

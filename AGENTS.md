@@ -29,12 +29,14 @@ Design-as-Code (`dac`, placeholder name): a small, readable design language that
 
 ## Commands
 
-Not set up yet (DES-10). When they exist, keep this list current:
+Use the Node version in `.nvmrc` and the pnpm version pinned in `package.json`:
 
 ```
 pnpm install
 pnpm test
 pnpm lint
+pnpm format:check
+pnpm format
 pnpm typecheck
 ```
 
