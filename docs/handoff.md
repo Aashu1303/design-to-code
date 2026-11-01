@@ -6,10 +6,13 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 
 - First session done: setup check green, `herdr-lead` skill installed, scaffold pushed to `origin/main`, Linear MCP connected.
 - No code yet. Plan is final for the MVP (`docs/plan.md`). Linear has DES-5..DES-40 with blockers.
-- Wave 1 done and merged: DES-5 (spec v0.1, `docs/spec.md`), DES-10 (monorepo + CI). Not pushed to origin yet.
+- Wave 1 and Wave 2 done and merged to local `main`: DES-5 spec v0.1, DES-10 monorepo + CI, DES-6 error catalog (`docs/errors.md`), DES-7 sample DS + listing flow (`fixtures/listing/`).
 - RFC 0001 decided: commas allowed only inside `[ ]` (decision 0003 amended).
-- Next: Wave 2 (DES-6 Codex, DES-7 Claude). `docs/spec.md` section 13 has 19 open questions to resolve in DES-9; DES-10 non-blockers: `engines.node` too strict, `exports` point at src.
-- Linear: DES-5 and DES-10 moved to Done with summary comments.
+- Next: DES-8 (human readability sessions), then DES-9 (lead: revise + freeze spec). Nothing in progress.
+- DES-9 inputs: `docs/spec.md` section 13 (19 open questions; Q1 is closed by RFC 0001), `fixtures/listing/NOTES.md` (blocking: no variant syntax, no native components, no slots, empty variant inexpressible; also component refs can't supply required props, DS/token loading unspecified). Fixtures are parse-valid only until the spec closes these. Item 7 in NOTES (omit element when prop is `none`) needs an RFC against decision 0002.
+- Deferred non-blocking, DES-6 review: add a code for stray comma outside `[ ]`; fix template gutter width; plainer wording in DAC002/004/011; split variant-of-variant from DAC013; reserve a warning code range; fix odd hint examples (`go Home` from Home).
+- Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
+- Linear: DES-5, DES-10 Done. DES-6, DES-7 Done (this session).
 
 ## First session (lead, run once)
 
@@ -40,6 +43,7 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
+- 2026-11-02: Wave 2 merged (DES-6, DES-7).
 - 2026-11-02: Wave 1 merged. RFC 0001 (list commas) decided A.
 - 2026-11-02: First session. Installed pnpm 12.16.1 and codex-cli 0.166.0 (were missing). Repo initialised and pushed.
 - 2026-11-01: Scaffold created from the claude.ai planning conversation. See `docs/context.md`.
