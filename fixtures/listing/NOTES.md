@@ -1,3 +1,23 @@
+# Fixture notes: spec problems found (DES-7), status after DES-9
+
+**Status (DES-9, spec v0.2):** the files in this directory now use the v0.2 syntax (`variant`, `native`, `Slot`, replacement-tree screen variants, `state default`). Outcome per item below; the original findings follow unchanged as history.
+
+| Items | Outcome |
+| --- | --- |
+| 1 variants, 2 native, 3 slots | Resolved by decision 0005; spec 3.2.2-3.2.4; fixtures updated |
+| 4 actions and layout props | Resolved: every element accepts `id`, `width`, `height`, `on tap`/`on longpress` except `List`/`Space` (spec 4) |
+| 5 prop types, 6 list type | Resolved: built-ins + DS types, `Image[]` (spec 3.2.1). Asset registry deferred to DS format (phase 2) |
+| 7 omit when `none` | Rejected (decision 0005). `badge` stays a dead prop in `AttributeRow` |
+| 8 empty variant | Resolved: replacement tree (0005); `ListingDetail.empty` rewritten |
+| 9 return from state | Resolved: `state default` action; used in `ListingDetail` |
+| 10-17 | Observations; 11 and 14 answered by spec 13 item 15 (file names irrelevant) |
+| 18 required props on component refs | Resolved: variant defaults satisfy them; `EmptyState` variants carry copy |
+| 19 DS/token loading | Deferred to DS format (phase 2) |
+
+Still true after DES-9: files are parse-valid against the v0.2 grammar; semantic validation needs the DS format (tokens, enums, assets), which is phase 2.
+
+---
+
 # Fixture notes: spec problems found (DES-7)
 
 Findings against `docs/spec.md` v0.1, each labelled **gap** (spec cannot express it or is ambiguous), **observation** (spec already allows it; recorded for DES-9) or **proposal** (a possible change needing review). Nothing here edits the spec. Layout: `ds/tokens/*.json` (DTCG 2025.10 stable: object dimensions, object colors, complete typography), `ds/components/*.dac`, `ds/profiles/*.dac`, `screens/*.dac`. Nav: ListingList → ListingDetail → ContactSheet (sheet) → back; row 3 of the list goes to `ListingDetail.empty`.

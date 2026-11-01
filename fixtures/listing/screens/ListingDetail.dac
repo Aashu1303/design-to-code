@@ -54,3 +54,4 @@ screen ListingDetail
   state saved
     save
       icon: heart-filled
+      on tap: state default

@@ -1,10 +1,15 @@
 use acme-ds@3.2
 
-# variants: noAttributes, noListings
 component EmptyState
   props
     title: Text
     body: Text
+  variant noAttributes
+    title: "No details yet"
+    body: "The host has not added any details."
+  variant noListings
+    title: "No listings yet"
+    body: "Check back soon."
   Stack
     gap: sm
     padding: lg

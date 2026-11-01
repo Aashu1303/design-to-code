@@ -1,8 +1,8 @@
 use acme-ds@3.2
 
-component ImagePager
+component ImagePager native
   props
-    images: Images
+    images: Image[]
     ratio: Ratio = 16:9
     scroll: Scroll = horizontal
     snap: Bool = true
