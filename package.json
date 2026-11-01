@@ -1,0 +1,25 @@
+{
+  "name": "design-as-code",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=26.13.0 <27"
+  },
+  "scripts": {
+    "test": "pnpm -r test",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write \"*.json\" pnpm-workspace.yaml \"*.js\" .prettierrc \"packages/**/*.ts\" \"packages/**/*.json\" \"apps/**/*.ts\" \"apps/**/*.json\" .github/workflows/ci.yml",
+    "format:check": "prettier --check \"*.json\" pnpm-workspace.yaml \"*.js\" .prettierrc \"packages/**/*.ts\" \"packages/**/*.json\" \"apps/**/*.ts\" \"apps/**/*.json\" .github/workflows/ci.yml",
+    "typecheck": "tsc -b"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "eslint": "^9.39.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "vitest": "^4.0.6"
+  }
+}
