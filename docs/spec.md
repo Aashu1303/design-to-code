@@ -68,7 +68,7 @@ Longest match wins and a literal beginning with a digit is never an identifier. 
 
 ### 2.7 Lists
 
-`[a, b, c]` on one line. Commas appear only inside brackets. Items may be any value. Empty list `[]` is allowed. Multi-line lists are not allowed in v0.1 (one fact per line).
+`[a, b, c]` on one line. Commas appear only inside brackets. Items may be any value. Empty list `[]` is allowed. Multi-line lists are not allowed (one fact per line).
 
 ## 3. Top-level forms
 
@@ -80,7 +80,7 @@ A file is: optional `use` lines, then declarations in any order. Names are uniqu
 use acme-ds@3.2
 ```
 
-Pins the design system and its version for the file. At least one `use` per file that contains screens or components *(validator)*. All elements in the file resolve against that DS. Multiple `use` lines in one file are an error in v0.1 (one DS per file).
+Pins the design system and its version for the file. At least one `use` per file that contains screens or components *(validator)*. All elements in the file resolve against that DS. Multiple `use` lines in one file are an error (one DS per file).
 
 ### 3.2 `component`
 
@@ -98,7 +98,7 @@ component AttributeRow
 - Header: `component Name`, `component Name extends Base`, or `component Name native`. `native` and `extends` cannot be combined in the header.
 - Body, in order: optional `props` block, zero or more `variant` blocks, then at most one root element.
 - A component that is neither `native` nor `extends` must have a root element *(validator)*. A `native` component must not have one *(validator)*.
-- `props`: one declaration per line, `name: Type` or `name: Type = default`. `Type` is a type name (section 3.2.1). A prop with no default is **required**. A default is a literal, a token name, or `none`. `= none` makes the prop optional. A prop name must not equal a token name in the DS *(validator)*, so a bare `LOWER` is never ambiguous.
+- `props`: one declaration per line, `name: Type` or `name: Type = default`. `Type` is a type name (section 3.2.1). A prop with no default is **required**. A default is a literal, a token name, or `none`. `= none` makes the prop optional. Inside the component body a bare `LOWER` equal to a declared prop name is always that prop, so a prop name may equal a DS token name (a token is then unreachable by bare name inside that component; the validator reports it as a warning).
 - Inside the body, a property value that is a bare `LOWER` equal to a declared prop name **is a reference to that prop** (`icon: icon`, `text: label`). It is parameter substitution, not a variable: it has no scope other than the component, cannot be assigned, and cannot be combined with anything.
 - **`extends`** (one level only: the base must not itself extend anything). The derived component inherits all props, variants and the root element tree. Its `props` block may add new props, and may redeclare an inherited prop with the same type to change its default. If it supplies a root element, that tree replaces the inherited one entirely. A derived component of a `native` base stays native: it may only add or redeclare props and add variants, and must not supply a root.
 
@@ -176,7 +176,7 @@ screen ListingDetail
 
 Body order is fixed: screen properties, then elements, then `state` blocks.
 
-- **Screen properties.** `targets: [ProfileName, ...]` is required and must list at least one profile *(validator)*. No other screen properties exist in v0.1.
+- **Screen properties.** `targets: [ProfileName, ...]` is required and must list at least one profile *(validator)*. No other screen properties exist.
 - **Elements.** Zero or more root-level elements, laid out top to bottom in the order written (screen root behaves like a `Stack` with no gap or padding).
 - **`state <name>` blocks.** Named states of this screen. Body: one or more *override groups* (below). `<name>` is `LOWER`, unique within the screen. The implicit state `default` is the screen as written; `state default` may not be declared as a block, but `state default` is valid as an action (section 6).
 - **Override group.** A `LOWER` line naming an element `id`, followed by an indented list of properties:
@@ -222,7 +222,7 @@ Button.primary
 - A property name may appear at most once per element *(validator)*. The same holds for each override group (one property name once per group), and for a group id once per `state` block or screen variant body.
 - Children are only allowed where the component or primitive accepts them *(validator)*: layout primitives (except `Space`), and components that declare a slot (section 3.2.4).
 - Instances of a user `component` set its `props` as properties. Required props must be set; unknown props are errors.
-- Every element accepts `id` (section 8), `width` and `height` (section 5), and `on tap` / `on longpress` (section 6), except `List` and `Space`, which accept no actions. Any other property exists only if the component declares it as a prop.
+- Every element accepts `id` (section 8). Every element except `Space` accepts `width` and `height` (section 5), and every element except `List` and `Space` accepts `on tap` / `on longpress` (section 6). A component cannot redeclare these universal properties as props *(validator)*. Any other property exists only if the component declares it as a prop.
 
 ### 4.1 Values
 
@@ -257,7 +257,7 @@ Property values:
 - `width`, `height`: `fill`, `hug`, or a size token. Default `hug`.
 - `scroll`: `none` (default), `horizontal`, `vertical`. `snap`: `true` or `false` (default); only meaningful with `scroll`.
 - `List`: `divider: true|false`. `overflow: scroll|clip`. `empty:` a component reference such as `EmptyState.noAttributes`, shown by the preview when the list has no children. `List` children are any elements. Lists are not iterated: each row is an explicit element.
-- `Space` has no children. `size` is required.
+- `Space` has no children and accepts only `size` (required) and `id`.
 - `Stack`, `Row` and `List` accept any number of children. `Stack` and `Row` accept `on tap` / `on longpress`; `List` and `Space` do not.
 
 DS components are not required to accept these properties; each declares its own (`ImagePager` declares `images`, `ratio`, `scroll`, `snap`).
@@ -352,7 +352,7 @@ IconButton
 - Ids are unique per screen *(validator)*. A pin in a component body is unique within that body only and is made globally unique by the instance prefix (above).
 - Screen variants and states use their base screen's ids and prefix. A replacement-tree variant uses the same prefix and numbers its own elements from its tree.
 - Children written under a component instance (slot children) get ids from where they are written, extending the instance id (`Home:NavBar[1]/IconButton[1]`), not from the projection point inside the component body.
-- Override groups reference **explicit screen-level ids** only (section 3.3). Elements inside component instances, including body-local pins, cannot be targeted in v0.1.
+- Override groups reference **explicit ids written in the screen** (section 3.3). That includes elements the screen writes as slot children of a component instance (`save` inside `NavBar`). Elements authored inside a component definition, including body-local pins, cannot be targeted.
 - The IR stores the id string in full. The diff display form (`AttributeRow[Bedrooms]`) is the diff engine's job, not the language's (section 13, item 9).
 
 ## 9. Excluded
@@ -451,7 +451,7 @@ Every example in `docs/plan.md` section 6 parses under the grammar above.
 
 **Device profile (`ios/iphone-15`).** `platform: ios`, `viewport: 393x852` (`SIZE`), `density: 3`, and `safeArea` group with `top: 59`, `bottom: 34`.
 
-**New in v0.2.** The forms added by decision 0005 (`variant`, `native`, `Slot<...>`, `children`, replacement-tree screen variants) have no plan example; they are exercised by `fixtures/listing/` after DES-9.
+**New in v0.2.** The forms added by decision 0005 (`variant`, `native`, `Slot<...>`, `children`, replacement-tree screen variants) have no plan example; `fixtures/listing/` exercises `variant`, `native`, typed and untyped `Slot` declarations and replacement-tree screen variants. Composed slot projection (`children` marker) and component `extends` have no fixture yet; the section 3.2.4 `Card` example is the only parse record.
 
 **Other snippets in the plan.** `screen ListingDetail.empty extends ListingDetail` (decision 0002) parses as the variant form (override groups or a replacement tree). `empty: EmptyState.noAttributes` parses as a property with an `elementRef` value. The history output in plan section 6 is diff output, not source.
 
@@ -463,8 +463,8 @@ DES-9 answered the questions v0.1 left open. "Decided" items are recorded in `do
 | --- | --- | --- |
 | 1 | Commas | **Decided** (RFC 0001): commas only inside `[ ]`. |
 | 2 | Comments | **Default:** `#` to end of line. |
-| 3 | Raw numbers | **Default:** tokens only for spacing and sizing in screens and components. Raw `NUMBER` allowed where the prop type is `Number` or `Ratio`. Negative numbers are lexed everywhere; the validator allows them only where a prop type says so (none today). |
-| 4 | Prop vs token names | **Default:** a prop name must not equal a DS token name (error), replacing the v0.1 shadowing rule. |
+| 3 | Raw numbers | **Default:** tokens only for spacing and sizing in screens and components. Raw `NUMBER` allowed only where the prop type is `Number`; `Ratio` takes only `RATIO` literals (`16:9`). Negative numbers are lexed everywhere; the validator allows them only where a prop type says so (none today). |
+| 4 | Prop vs token names | **Default:** a declared prop name always wins over a same-named token inside the component body (v0.1's shadowing rule stands); the validator warns. Sample DS props `title` and `body` equal type tokens, which is why a collision error was dropped. |
 | 5 | `extends` semantics | **Default:** may add props, redeclare defaults, and replace the root tree; native bases stay native (section 3.2). |
 | 6 | Slots | **Decided** (0005): one `children` slot, section 3.2.4. |
 | 7 | Prop types | **Default:** closed built-ins plus DS-declared types (section 3.2.1). How a DS declares enums and token categories is DS format work (phase 2). |
@@ -472,7 +472,7 @@ DES-9 answered the questions v0.1 left open. "Decided" items are recorded in `do
 | 9 | Diff display key | **Deferred** to the diff engine (phase 3). The IR keeps the full id. |
 | 10 | State overrides by path | **Default:** explicit `id:` only. |
 | 11 | Screen variant bodies | **Decided** (0005): override groups or a replacement tree, never both. |
-| 12 | Layout primitive properties | **Default:** the section 5 properties stand. `Space size: fill` is not allowed in v0.1 (use `justify: between`). |
+| 12 | Layout primitive properties | **Default:** the section 5 properties stand. `Space size: fill` is not allowed (use `justify: between`). |
 | 13 | Root of a screen | **Default:** several roots, implicitly stacked; no required `NavBar`. |
 | 14 | `leading: back` | **Default:** a plain `LOWER` value with DS-defined meaning. |
 | 15 | Multi-file layout | **Default:** a project is a directory tree. File names do not matter. Every `.dac` file in it is compiled together, and names resolve across files (components, screens, profiles). `profile`, `component` and `screen` may share a file. Each file with components or screens needs one `use`. |

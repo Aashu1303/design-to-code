@@ -3,7 +3,6 @@ use acme-ds@3.2
 component Button native
   props
     label: Text
-    width: Size = hug
     tone: Tone = primary
   variant primary
     tone: primary
