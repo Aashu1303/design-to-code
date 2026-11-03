@@ -14,6 +14,8 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Deferred non-blocking, DES-6 review: template gutter width; plainer wording in DAC002/004/011; split variant-of-variant from DAC013; reserve a warning code range; fix odd hint examples.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
 - Linear: DES-5, 6, 7, 10 Done. DES-9 stays open.
+- **In progress (2026-11-04):** DES-41 error catalog v0.2 (new codes for the v0.2 rules plus the deferred DES-6 notes). Codex, hc `codex-des41`, branch `codex/DES-41`, worktree `~/Projects/design-to-code-codex-DES-41`. Reviewer: Claude.
+- **Human:** DES-8 sessions. The kit is `docs/research/des-8-kit.md` (script, answer key, scoring, notes template). Notes go in `docs/research/des-8-notes.md`.
 
 ## First session (lead, run once)
 
@@ -44,6 +46,7 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
+- 2026-11-04: DES-41 opened and delegated to Codex. DES-8 session kit written.
 - 2026-11-02: RFC 0002 decided (decision 0005). Spec v0.2 + fixtures revised, Codex-reviewed.
 - 2026-11-02: Wave 2 merged (DES-6, DES-7).
 - 2026-11-02: Wave 1 merged. RFC 0001 (list commas) decided A.
