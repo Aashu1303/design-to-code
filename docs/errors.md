@@ -1,6 +1,6 @@
-# Compiler error catalog v0.1
+# Compiler error catalog v0.2
 
-Status: DES-6 proposal for the draft [language spec](spec.md); no compiler implementation is included. These codes cover the required initial cases, not every possible language error. Spec questions remain for DES-9; this catalog does not resolve them or change decisions.
+Status: DES-41 catalog for the draft [language spec v0.2](spec.md); no compiler implementation is included. These codes cover the initial cases and v0.2 additions, not every possible language error. Open spec questions remain with DES-9; this catalog does not resolve them or change decisions.
 
 ## Diagnostic format
 
@@ -11,9 +11,11 @@ Plain-text rendering (the examples below show exact messages and hints):
 ```text
 {file}:{line}:{column}: {severity} {code}: {message}
   {line} | {source line}
-       | {spaces to column}^{remaining span}
+{gutter}| {spaces to column}^{remaining span}
   Hint: {hint}
 ```
+
+For each frame, `{gutter}` is `len(str(line)) + 3` spaces, matching the width before `|` on the source line; `{spaces to column}` is `column - 1` spaces. A span of N characters renders as `^` followed by N − 1 tildes.
 
 The message is one sentence stating the problem and a repair in plain words; the hint gives the concrete edit. Component names, property names, token names, and valid choices are filled from the active design system and compilation. Suggested replacements must exist and have the required type; if there is no clear replacement, ask the author to choose a declared name rather than inventing one. Lists of choices use declaration order. Diagnostic codes stay attached to their meaning when wording improves.
 
@@ -21,7 +23,7 @@ Follow spec §11: lex → parse → resolve the design system → resolve declar
 
 ## Errors and warnings
 
-All DAC001–DAC014 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. No warning codes are assigned in this initial catalog: the draft spec defines no warning conditions. Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
+All DAC001–DAC033 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
 
 ## Example context
 
@@ -31,6 +33,8 @@ Each bad input is an independent excerpt from `example.dac`; line numbers start 
 - The compilation contains profile `ios/iphone-15`, with valid platform, viewport and density; it contains no `ios/iphone-16` profile.
 - For these examples only, the resolved design system provides `Button` with optional variants `primary` and `secondary`, required text property `label`, no `lable` property, and no `Buton` component. Its spacing tokens are `xs`, `sm`, `md`; no `roomy` token exists. These are diagnostic test assumptions, not a definition of the sample DS owned by DES-7.
 - Layout primitives have the properties in spec §5. `Text` is a supported component prop type. There are no declarations beyond the shared setup and the excerpt, so `Checkout` is absent.
+- `Button` is native and has no slot. `IconButton` is a native component with no required props and optional variant `quiet`. `Toolbar` is native with `children: Slot<IconButton>`; `Panel` has `children: Slot` projected once in a `Stack`. These names are supplied by the resolved DS, not redeclared by the excerpts.
+- Component-declaration excerpts are DS source, so `native` declarations are permitted. Their names do not already exist in the shared DS. `Spacing` is its spacing-token type; `md` is a token as well as a permitted prop name. A `Spacing` prop may supply `Stack.gap`.
 
 Each excerpt isolates its named failure with this context. Literal tab input in DAC002 is supplied by the escape notation explained there. Future failing fixtures should include the shared setup explicitly and adjust locations accordingly.
 
@@ -72,7 +76,7 @@ Here `→` represents one literal U+0009 tab; replace that marker with a tab for
 Exact diagnostic:
 
 ```text
-example.dac:2:1: error DAC002: This line contains a tab outside text or a comment; replace the tab with spaces and use 2 spaces per level.
+example.dac:2:1: error DAC002: This line contains a tab outside a quoted string or comment; replace the tab with spaces and use 2 spaces per level.
   2 | →targets: [ios/iphone-15]
     | ^
   Hint: Replace the leading tab with two spaces.
@@ -117,7 +121,7 @@ screen Home
 Exact diagnostic:
 
 ```text
-example.dac:3:3: error DAC004: Buton is not a component in this design system or file set; use Button or declare a component named Buton.
+example.dac:3:3: error DAC004: Buton is not a component in this design system or your files; use Button or declare a component named Buton.
   3 |   Buton
     |   ^~~~~
   Hint: Replace Buton with Button.
@@ -252,7 +256,7 @@ Exact diagnostic:
 example.dac:4:16: error DAC010: Checkout is not a screen in this compilation; declare screen Checkout or choose an existing screen for go.
   4 |     on tap: go Checkout
     |                ^~~~~~~~
-  Hint: Add a screen Checkout declaration with its targets, or change Checkout to Home.
+  Hint: Add screen Checkout with targets: [ios/iphone-15] before using it here.
 ```
 
 ### DAC011 — Unknown id in state
@@ -274,10 +278,10 @@ screen Home
 Exact diagnostic:
 
 ```text
-example.dac:6:5: error DAC011: State saved cannot find an explicit id named missing on screen Home; use content or add id: missing to an element on Home.
+example.dac:6:5: error DAC011: State saved cannot find an element with id: missing on screen Home; use content or add id: missing to an element on Home.
   6 |     missing
     |     ^~~~~~~
-  Hint: Replace the override group name missing with content.
+  Hint: Replace missing under state saved with content.
 ```
 
 ### DAC012 — Duplicate id
@@ -304,7 +308,7 @@ example.dac:6:9: error DAC012: The id content is already used on screen Home; gi
   Hint: Rename the second content to footer; the first is at example.dac:4:9.
 ```
 
-### DAC013 — Two-level extends
+### DAC013 — Component inheritance more than one level deep
 
 Rule: spec §3.2. Severity: `error`.
 
@@ -350,12 +354,481 @@ example.dac:2:13: error DAC014: ios/iphone-16 is not a target profile in this co
   Hint: Replace ios/iphone-16 with ios/iphone-15.
 ```
 
+### DAC015 — Comma outside a list
+
+Rule: spec §2.6–2.7. Severity: `error`.
+
+Bad input:
+
+```dac
+screen Home
+  targets: [ios/iphone-15]
+  Stack
+    gap: md, padding: sm
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:12: error DAC015: A comma is only allowed inside [ ]; put each property on its own line.
+  4 |     gap: md, padding: sm
+    |            ^
+  Hint: Remove the comma and move padding: sm to a new line with four leading spaces.
+```
+
+### DAC016 — Duplicate variant name
+
+Rule: spec §3.2.2. Severity: `error`.
+
+Bad input:
+
+```dac
+component Tag
+  props
+    label: Text
+  variant short
+    label: "Tag"
+  variant short
+    label: "New"
+  Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:6:11: error DAC016: Tag already has a variant named short; give this variant a different name.
+  6 |   variant short
+    |           ^~~~~
+  Hint: Rename the second short to newTag; the first is at example.dac:4:11.
+```
+
+### DAC017 — Variant name matches a prop
+
+Rule: spec §3.2.2. Severity: `error`.
+
+Bad input:
+
+```dac
+component Tag
+  props
+    label: Text
+  variant label
+    label: "Tag"
+  Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:11: error DAC017: Tag has a prop named label; choose a different name for this variant.
+  4 |   variant label
+    |           ^~~~~
+  Hint: Rename variant label to variant short.
+```
+
+### DAC018 — Variant overrides an undeclared prop
+
+Rule: spec §3.2.2. Severity: `error`.
+
+Bad input:
+
+```dac
+component Tag
+  props
+    label: Text
+  variant short
+    caption: "Tag"
+  Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:5:5: error DAC018: Tag has no prop named caption; a variant can only set declared props.
+  5 |     caption: "Tag"
+    |     ^~~~~~~
+  Hint: Replace caption with label.
+```
+
+### DAC019 — Root element on a native component
+
+Rule: spec §3.2–3.2.3. Severity: `error`.
+
+Bad input:
+
+```dac
+component NativeTag native
+  Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:2:3: error DAC019: NativeTag is native and cannot have a root element; remove Stack.
+  2 |   Stack
+    |   ^~~~~
+  Hint: Remove Stack and declare the native component’s props or variants instead.
+```
+
+### DAC020 — Native combined with extends
+
+Rule: spec §3.2. Severity: `error`.
+
+Bad input:
+
+```dac
+component NativeTag native extends Button
+  props
+    label: Text = "Tag"
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:21: error DAC020: A component header cannot combine native and extends; choose one form.
+  1 | component NativeTag native extends Button
+    |                     ^~~~~~
+  Hint: Remove native to inherit Button’s native identity and defaults.
+```
+
+### DAC021 — Missing component root
+
+Rule: spec §3.2. Severity: `error`.
+
+Bad input:
+
+```dac
+component Tag
+  props
+    label: Text
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:11: error DAC021: Tag is neither native nor derived and needs a root element; add one after its props.
+  1 | component Tag
+    |           ^~~
+  Hint: Add Stack with two leading spaces after the props block.
+```
+
+### DAC022 — Children on a component without a slot
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+screen Home
+  targets: [ios/iphone-15]
+  Button
+    label: "Save"
+    IconButton
+```
+
+Exact diagnostic:
+
+```text
+example.dac:5:5: error DAC022: Button has no children slot; place IconButton outside this instance.
+  5 |     IconButton
+    |     ^~~~~~~~~~
+  Hint: Move IconButton to the screen level with two leading spaces.
+```
+
+### DAC023 — Child does not match a typed slot
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+screen Home
+  targets: [ios/iphone-15]
+  Toolbar
+    Button
+      label: "Save"
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:5: error DAC023: Toolbar.children accepts only IconButton and its variants; replace this Button.
+  4 |     Button
+    |     ^~~~~~
+  Hint: Replace the Button subtree with IconButton or IconButton.quiet.
+```
+
+### DAC024 — Children written as an instance property
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+screen Home
+  targets: [ios/iphone-15]
+  Panel
+    children: IconButton
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:5: error DAC024: Slot content cannot be assigned with children: on an instance; write child elements underneath it.
+  4 |     children: IconButton
+    |     ^~~~~~~~
+  Hint: Replace children: IconButton with IconButton at the same indentation.
+```
+
+### DAC025 — Missing children marker
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+component Box
+  props
+    children: Slot
+  Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:3: error DAC025: Box declares a slot but has no children marker; add one inside its root tree.
+  4 |   Stack
+    |   ^~~~~
+  Hint: Add children under Stack with four leading spaces.
+```
+
+### DAC026 — Repeated children marker
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+component Box
+  props
+    children: Slot
+  Stack
+    children
+    children
+```
+
+Exact diagnostic:
+
+```text
+example.dac:6:5: error DAC026: Box has more than one children marker; keep exactly one placement for its slot.
+  6 |     children
+    |     ^~~~~~~~
+  Hint: Remove the second children line; the first is at example.dac:5:5.
+```
+
+### DAC027 — Children marker without a slot
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+component Box
+  Stack
+    children
+```
+
+Exact diagnostic:
+
+```text
+example.dac:3:5: error DAC027: Box has a children marker but no slot prop; declare children: Slot or remove the marker.
+  3 |     children
+    |     ^~~~~~~~
+  Hint: Add a props block before Stack containing children: Slot.
+```
+
+### DAC028 — Slot prop has the wrong name
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+component Box
+  props
+    content: Slot
+  Stack
+    children
+```
+
+Exact diagnostic:
+
+```text
+example.dac:3:5: error DAC028: A slot prop must be named children; rename content.
+  3 |     content: Slot
+    |     ^~~~~~~
+  Hint: Replace content: Slot with children: Slot.
+```
+
+### DAC029 — More than one slot prop
+
+Rule: spec §3.2.4. Severity: `error`.
+
+Bad input:
+
+```dac
+component Box
+  props
+    children: Slot
+    extra: Slot
+  Stack
+    children
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:5: error DAC029: Box declares more than one slot prop; keep only children: Slot.
+  4 |     extra: Slot
+    |     ^~~~~
+  Hint: Remove extra: Slot and pass all children through the existing slot.
+```
+
+### DAC030 — Mixed screen variant body
+
+Rule: spec §3.3. Severity: `error`.
+
+Bad input:
+
+```dac
+screen Home
+  targets: [ios/iphone-15]
+  Stack
+    id: content
+screen Home.empty extends Home
+  content
+    gap: sm
+  Row
+```
+
+Exact diagnostic:
+
+```text
+example.dac:8:3: error DAC030: Home.empty mixes id overrides and a replacement tree; choose one body form.
+  8 |   Row
+    |   ^~~
+  Hint: Remove Row to keep the content override, or replace all overrides with an element tree.
+```
+
+### DAC031 — Inherited state id missing from replacement tree
+
+Rule: spec §3.3. Severity: `error`.
+
+Bad input:
+
+```dac
+screen Home
+  targets: [ios/iphone-15]
+  Stack
+    id: content
+  state saved
+    content
+      gap: sm
+screen Home.empty extends Home
+  Row
+```
+
+Exact diagnostic:
+
+```text
+example.dac:6:5: error DAC031: State saved inherited by Home.empty needs id: content, which its replacement tree lacks; restore that id.
+  6 |     content
+    |     ^~~~~~~
+  Hint: Add id: content under the Row in Home.empty with four leading spaces.
+```
+
+### DAC032 — Screen variant name and base disagree
+
+Rule: spec §3.3. Severity: `error`.
+
+Bad input:
+
+```dac
+screen A
+  targets: [ios/iphone-15]
+screen B
+  targets: [ios/iphone-15]
+screen A.empty extends B
+  Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:5:24: error DAC032: A.empty must extend A to match its name; change its base or its name.
+  5 | screen A.empty extends B
+    |                        ^
+  Hint: Replace B after extends with A.
+```
+
+### DAC033 — Screen variant extends another variant
+
+Rule: spec §3.3. Severity: `error`.
+
+Bad input:
+
+```dac
+screen Home
+  targets: [ios/iphone-15]
+screen Home.empty extends Home
+  Stack
+screen Home.quiet extends Home.empty
+  Row
+```
+
+Exact diagnostic:
+
+```text
+example.dac:5:27: error DAC033: Home.quiet cannot extend the variant Home.empty; extend the base screen Home.
+  5 | screen Home.quiet extends Home.empty
+    |                           ^~~~~~~~~~
+  Hint: Replace Home.empty after extends with Home.
+```
+
+### DAC100 — Prop name shadows a token
+
+Rule: spec §3.2, §13 item 4. Severity: `warning`.
+
+Input (valid, with a warning):
+
+```dac
+component Spaced
+  props
+    md: Spacing = sm
+  Stack
+    gap: md
+```
+
+Exact diagnostic:
+
+```text
+example.dac:3:5: warning DAC100: Prop md has the same name as a design-system token; bare md inside Spaced refers to the prop.
+  3 |     md: Spacing = sm
+    |     ^~
+  Hint: To use the token md by name, rename the prop to spacing and keep gap: md; to use the prop, also change gap: md to gap: spacing.
+```
+
 ## Scope notes for fixture authors
 
 - DAC001 also covers jumping more than one nesting level, an unmatched dedent, and a missing required indented body; describe the actual indentation and the required enclosing level in the one-sentence message rather than calling every case an odd space count.
 - DAC002 applies outside strings and comments only; tabs inside either are accepted by spec §2.1.
 - DAC003 also applies to screen properties written after screen elements; name the containing screen and move the property before its first element.
 - DAC005 and DAC006 apply to user component props and override properties as well as DS properties, using the resolved declaration's names and types.
-- DAC011 also applies to screen-variant override groups; name the variant and its base screen, and offer explicit screen-level ids only, never generated paths or pins inside component bodies.
+- DAC011 also applies to screen-variant override groups; name the variant and its base screen, and offer only ids written with id: on screen elements, never generated paths or pins inside component bodies.
 - DAC012 checks screen pins within one screen and component-body pins within one component body; for a body collision, name that component instead of a screen, and do not flag separate instances' expanded ids as duplicates.
-- DAC013's example is component inheritance; a screen variant of a variant is also invalid under spec §3.3 and should explain that its base must be a base screen. It is not permission to add another level of inheritance.
+- DAC013 covers component inheritance only; DAC033 covers a screen variant extending another variant.
+- DAC019 also covers a root supplied by a component extending a native base. DAC020 is a header syntax error; native identity is inherited without writing native again.
+- DAC028 covers a lone wrongly named slot; if multiple slot props exist, report DAC029 at the second slot declaration before secondary slot-name or marker failures.
+- DAC031 points at the inherited state’s missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
+- DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
+- DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
