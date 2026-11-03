@@ -35,4 +35,26 @@ Fixed the rendering-template gutter, simplified DAC002/DAC004/DAC011 and id word
 
 ## Review
 
-Pending Claude cross-review.
+Reviewer: claude. Scope: `docs/errors.md` vs `.agents/tasks/DES-41.md`, `AGENTS.md`, `docs/spec.md` v0.2 (2.6–2.7, 3.2–3.3, 4, 8, 10, 11, 13), decisions 0003 and 0005. Read-only review. **Verdict: approve, no blocking findings.**
+
+Checked and OK:
+- Every brief case has a code: comma (DAC015); variant duplicate / named like a prop / undeclared prop (DAC016–018); native root / native+extends / missing root (DAC019–021); slot children on no-slot component, typed-slot mismatch, `children:` property, marker missing / repeated / without slot, wrong slot name, multiple slots (DAC022–029); mixed screen-variant body, inherited state id missing, name/base mismatch (DAC030–032); variant-of-variant split out as DAC033, DAC013 narrowed to component inheritance only.
+- Frames: scripted check of all 34 (DAC001–033, DAC100). Source line matches the excerpt, gutter width is `len(line)+3`, caret column equals header column, and the underlined text is the intended token in every case (e.g. DAC015 `,`, DAC020 `native`, DAC033 `Home.empty`).
+- Excerpts are valid apart from the intended failure under the stated context (checked grammar, reserved words, body order, required props, token/type assumptions).
+- Messages are each one sentence with a semicolon-joined repair; codes are distinct and none contradicts spec v0.2. DAC001–DAC014 keep their meaning.
+- DES-6 findings addressed: template gutter now matches examples (2); DAC002/004/011 reworded, "explicit id" gone (3); DAC010 no longer suggests `go Home` from Home (6); warning range DAC1xx reserved and DAC100 assigned with an example (5).
+- Status line and title updated to v0.2. Only `docs/errors.md` and this handoff changed.
+
+Findings:
+1. **non-blocking** — DAC010 hint "Add screen Checkout ... before using it here" implies declaration order matters; spec §3 says declarations are in any order and §13 item 15 says names resolve across files. Suggest "Add a screen named Checkout with targets: [ios/iphone-15] in any file of the project."
+2. **non-blocking** — A `children` marker outside a non-native component body (in a screen, under an instance, or in a `native` component) has no code. Spec §3.2.4 says the marker appears "nowhere else". Add a scope note that DAC027 covers these (message naming the screen/instance), or a separate code.
+3. **non-blocking** — DAC100's message states the problem but not a repair, contrary to the catalog's own rule (line 20). The hint also reads as two overlapping options. Suggest message "Prop md has the same name as the spacing token md, so md inside Spaced means the prop; rename the prop if you meant the token." and hint "Rename the prop to spacing and change gap: md to gap: spacing."
+4. **non-blocking** — Remaining jargon a designer may not follow: "derived" (DAC021), "root tree" (DAC025), "replacement tree" / "body form" (DAC030, DAC031), "Slot content cannot be assigned ... on an instance" (DAC024), "bare" (DAC100). Suggestions: DAC021 "Tag is not native and does not extend another component, so it needs one top element; add it after its props."; DAC024 "Panel's children go underneath it as elements, not in a children: property; write IconButton on its own line."; DAC030 "Home.empty both changes elements by id and lists new elements; use only one of the two."
+5. **non-blocking** — DAC031 message says "restore that id", but the replacement tree never had it. Use "add id: content to an element in Home.empty".
+6. **non-blocking** — Scope note for DAC005/DAC006 says they apply to "override properties"; a variant line also overrides a default, so DAC005 vs DAC018 is ambiguous for fixture authors. State that variant lines use DAC018 for unknown props (and DAC006 for wrong types), and DAC005 covers state/screen-variant override groups.
+7. **non-blocking** — DAC017 message does not say why the name is refused. Suggest "A variant cannot use the same name as a prop, and Tag has a prop named label; rename this variant."
+8. **non-blocking** — DAC033 fires at parse time for any dotted base, but the message asserts `Home.empty` is a variant even if it does not exist. Fine for now; consider "extends must name a base screen, not Home.empty" so it stays true.
+9. **non-blocking** — Curly apostrophes (`’`) in DAC019 and DAC020 hints (and one scope note). All other exact strings are ASCII; fixtures will compare exact text. Use `'`.
+10. **non-blocking** — Example context does not state that `Toolbar` and `Panel` have no required props; DAC023/DAC024 rely on it. One clause fixes it.
+11. **non-blocking** — Status line says "Open spec questions remain with DES-9"; DES-9 has landed and the remaining items are spec §13 "Still open". Point there instead.
+12. **non-blocking** — No code for `native` declared outside DS source (spec §3.2.3) or for `screen X extends Y` without a dot. Not in the brief; note for a later catalog pass.
