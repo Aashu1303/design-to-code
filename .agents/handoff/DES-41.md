@@ -58,3 +58,9 @@ Findings:
 10. **non-blocking** — Example context does not state that `Toolbar` and `Panel` have no required props; DAC023/DAC024 rely on it. One clause fixes it.
 11. **non-blocking** — Status line says "Open spec questions remain with DES-9"; DES-9 has landed and the remaining items are spec §13 "Still open". Point there instead.
 12. **non-blocking** — No code for `native` declared outside DS source (spec §3.2.3) or for `screen X extends Y` without a dot. Not in the brief; note for a later catalog pass.
+
+## Review resolution
+
+Addressed Claude findings 1–11: removed the declaration-order implication from DAC010; extended DAC027 scope to markers outside non-native component definitions; clarified the DAC100 repair and hint; simplified DAC021/DAC024/DAC025/DAC030/DAC031 wording; changed DAC031 to ask for a new id; separated DAC005/DAC018 scope and retained DAC006 for type errors; explained the DAC017 name collision; made DAC033 wording independent of dotted-base resolution; replaced curly apostrophes; stated Toolbar/Panel required-prop assumptions; linked remaining spec questions to §13 Still open. Finding 12 remains deferred by the lead.
+
+All 34 frames rechecked against excerpt source, line/column, gutter and span bounds; passed. `git diff --check` passed. Changes are wording and scope notes only; the previously passing repository checks were not rerun. No agents started.
