@@ -9,12 +9,12 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Wave 1 and Wave 2 done and merged to local `main`: DES-5 spec v0.1, DES-10 monorepo + CI, DES-6 error catalog (`docs/errors.md`), DES-7 sample DS + listing flow (`fixtures/listing/`).
 - RFC 0001 decided: commas allowed only inside `[ ]` (decision 0003 amended).
 - DES-9 in progress: spec revised to **v0.2** (not frozen). RFC 0002 decided -> decision `0005-component-model.md` (variants, `native`, `Slot`/`children`, replacement-tree screen variants; no `hidden`, no omit-when-`none`). Spec section 13 answers Q1-Q19. `fixtures/listing/` rewritten to v0.2 syntax. Codex review done, findings fixed (`.agents/handoff/DES-9-review.md`).
-- Remaining for DES-9: run DES-8 (human readability sessions) on the v0.2 fixtures, revise from the findings, then freeze. DES-6 error catalog needs codes for the new rules (variant, native, slot, `children` marker, replacement-tree variant, stray comma outside `[ ]`), plus the deferred DES-6 review notes.
+- Remaining for DES-9: run DES-8 (human readability sessions) on the v0.2 fixtures, revise from the findings, then freeze.
+- Error catalog is at v0.2 (DES-41 merged): DAC001-DAC033, warning range DAC1xx with DAC100 (prop shadows token). Deferred to a later catalog pass: no code yet for `native` outside DS source, or `screen X extends Y` without a dot.
 - Gaps with no fixture yet: composed slot projection (`children` marker), component `extends`. Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
-- Deferred non-blocking, DES-6 review: template gutter width; plainer wording in DAC002/004/011; split variant-of-variant from DAC013; reserve a warning code range; fix odd hint examples.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
-- Linear: DES-5, 6, 7, 10 Done. DES-9 stays open.
-- **In progress (2026-11-04):** DES-41 error catalog v0.2 (new codes for the v0.2 rules plus the deferred DES-6 notes). Codex, hc `codex-des41`, branch `codex/DES-41`, worktree `~/Projects/design-to-code-codex-DES-41`. Reviewer: Claude.
+- Linear: DES-5, 6, 7, 10, 41 Done. DES-9 stays open.
+- Tooling notes: Codex workers can't write git metadata from a worktree (sandbox), so the lead commits for them after checking the diff. Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
 - **Human:** DES-8 sessions. The kit is `docs/research/des-8-kit.md` (script, answer key, scoring, notes template). Notes go in `docs/research/des-8-notes.md`.
 
 ## First session (lead, run once)
@@ -46,7 +46,7 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
-- 2026-11-04: DES-41 opened and delegated to Codex. DES-8 session kit written.
+- 2026-11-04: DES-41 merged (Codex, Claude-reviewed, 11 non-blocking fixes applied). DES-8 session kit written.
 - 2026-11-02: RFC 0002 decided (decision 0005). Spec v0.2 + fixtures revised, Codex-reviewed.
 - 2026-11-02: Wave 2 merged (DES-6, DES-7).
 - 2026-11-02: Wave 1 merged. RFC 0001 (list commas) decided A.
