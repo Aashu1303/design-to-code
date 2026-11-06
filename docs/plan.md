@@ -71,7 +71,8 @@ One TypeScript monorepo (`dac` is a placeholder name):
 - `apps/preview`: React renderer, device switcher, clickable prototype, diff view
 - `packages/figma-plugin`: builds frames from the IR with the team's library
 - `packages/mcp`: MCP server so Claude or Cursor can read and edit screens
-- `packages/vscode`: syntax highlighting and inline errors
+- `packages/lsp`: language server for any editor: diagnostics, go-to-definition and references across files, rename, hover, autocomplete, semantic highlighting, formatting (DES-42)
+- `packages/vscode`: thin VS Code client for the language server
 
 ### The demo that defines done
 

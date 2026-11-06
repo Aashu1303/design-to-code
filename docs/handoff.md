@@ -46,6 +46,7 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
+- 2026-11-07: Editor tooling planned: DES-42 language server (new), DES-34 now a thin VS Code client, DES-13/14/16 criteria extended for partial ASTs, name ranges, comments, symbol index, warnings.
 - 2026-11-04: DES-41 merged (Codex, Claude-reviewed, 11 non-blocking fixes applied). DES-8 session kit written.
 - 2026-11-02: RFC 0002 decided (decision 0005). Spec v0.2 + fixtures revised, Codex-reviewed.
 - 2026-11-02: Wave 2 merged (DES-6, DES-7).

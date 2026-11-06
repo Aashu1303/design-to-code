@@ -22,7 +22,7 @@ Design-as-Code (`dac`, placeholder name): a small, readable design language that
 ## Stack and conventions
 
 - TypeScript (strict) everywhere, pnpm workspaces, Vitest, ESLint + Prettier.
-- Layout once DES-10 lands: `packages/compiler`, `packages/cli`, `packages/mcp`, `packages/figma-plugin`, `packages/vscode`, `apps/preview`, `fixtures/`.
+- Layout once DES-10 lands: `packages/compiler`, `packages/cli`, `packages/mcp`, `packages/figma-plugin`, `packages/lsp`, `packages/vscode`, `apps/preview`, `fixtures/`.
 - Hand-written lexer + recursive-descent parser. No parser generators.
 - Compact code, no comments unless the why is non-obvious.
 - Tests next to the code (`*.test.ts`). Every compiler error code has a failing fixture.
