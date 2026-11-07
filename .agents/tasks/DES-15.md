@@ -20,7 +20,10 @@ One canonical layout for every `.dac` file, so diffs stay clean and AI output lo
 - fixtures/format/** (new): before/after cases
 - .agents/handoff/DES-15.md (new)
 
-Do not edit packages/compiler/src/index.ts (lead wires exports; import from `@dac/compiler` paths the lead will add, or from `../../compiler/src/format/index.js` via the workspace dependency `@dac/compiler` with a subpath; pick one and note it), src/parser/**, src/lexer/**, src/lower/**, src/ir/** (DES-14 runs in parallel). If the parser blocks you (missing info in the AST), stop and report rather than editing it.
+- packages/compiler/src/index.ts: only add the `format` export line
+- packages/cli/package.json and pnpm-lock.yaml: only to add the `@dac/compiler` workspace dependency and a `bin` entry
+
+Do not edit src/parser/**, src/lexer/**, src/lower/**, src/ir/** (DES-14 runs in parallel). If the parser blocks you (missing info in the AST), stop and report rather than editing it.
 
 ## Acceptance criteria
 - [ ] `format(source, file)` returns formatted text, or the source unchanged plus diagnostics when the file has parse errors (never format a broken file)
