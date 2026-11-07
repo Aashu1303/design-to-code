@@ -1,0 +1,15 @@
+component Card
+  props
+    title: Text
+    icon: Slot<IconButton>
+    images: Image[]
+    tone: Tone = primary
+  variant big
+    tone: big
+  Stack
+    gap: md
+    children
+
+component Button native
+  props
+    label: Text

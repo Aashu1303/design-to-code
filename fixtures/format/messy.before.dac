@@ -1,0 +1,27 @@
+use   acme-ds@3.2
+# keep me
+screen   ListingDetail   
+  targets:[ios/iphone-15,android/compact]
+  # header comment
+  NavBar
+    on tap: back   # trailing
+    title:    "A \"q\" \\ b"
+    id:nav
+
+
+
+    leading: back
+  List
+    images:   [ photo-1 ,photo-2,[a,  b]  ]
+    empty: EmptyState.noAttributes
+    
+    Button.primary
+      label: "x"  
+      on tap:go   ContactSheet   as   sheet
+  state saved
+    save
+      icon: heart
+      on tap:state default
+# eof comment
+
+

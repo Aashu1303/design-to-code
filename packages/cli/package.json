@@ -7,5 +7,14 @@
   "scripts": {
     "test": "vitest run src",
     "typecheck": "tsc -b"
+  },
+  "bin": {
+    "dac": "./src/bin.ts"
+  },
+  "dependencies": {
+    "@dac/compiler": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
   }
 }
