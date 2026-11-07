@@ -25,3 +25,14 @@ export interface Diagnostic {
   frame: string;
   range: SourceRange;
 }
+
+/** Display columns and width count code points; tabs occupy one visible arrow. */
+export function renderFrame(
+  line: string,
+  lineNumber: number,
+  column: number,
+  width = 1,
+): string {
+  const text = line.replace(/\r$/, '').replaceAll('\t', '→');
+  return `  ${lineNumber} | ${text}\n${' '.repeat(String(lineNumber).length + 3)}| ${' '.repeat(column - 1)}^${'~'.repeat(Math.max(1, width) - 1)}`;
+}

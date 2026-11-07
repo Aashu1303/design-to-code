@@ -7,7 +7,7 @@ export interface Name {
 
 export interface Reference {
   kind: 'reference';
-  name: Name;
+  name?: Name;
   variant?: Name | undefined;
   range: SourceRange;
 }

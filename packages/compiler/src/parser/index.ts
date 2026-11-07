@@ -1,3 +1,4 @@
+import { renderFrame } from '../diagnostics.js';
 import { lex, keywords, type Token, type TokenKind } from '../lexer/index.js';
 import type { Diagnostic, SourceRange } from '../diagnostics.js';
 import type {
@@ -22,6 +23,8 @@ export function parse(source: string, file = '<input>'): ParseResult {
   const diagnostics = result.diagnostics;
   const tokens = result.tokens.filter((t) => t.kind !== 'COMMENT');
   const lines = source.split('\n');
+  const flaggedLines = new Set(diagnostics.map((d) => d.line));
+  let lastSignificant: Token | undefined;
   let i = 0;
   let depth = 0;
   const peek = () => tokens[i] ?? tokens[tokens.length - 1]!;
@@ -29,20 +32,41 @@ export function parse(source: string, file = '<input>'): ParseResult {
   const take = () => {
     const t = peek();
     if (t.kind !== 'EOF') i++;
+    if (!['NEWLINE', 'INDENT', 'DEDENT', 'EOF'].includes(t.kind))
+      lastSignificant = t;
     return t;
   };
   const span = (start: Token): SourceRange => ({
     file,
     start: start.range.start,
     end:
-      i > 0 && tokens[i - 1]!.range.end.offset >= start.range.start.offset
-        ? tokens[i - 1]!.range.end
+      lastSignificant &&
+      lastSignificant.range.end.offset >= start.range.start.offset
+        ? lastSignificant.range.end
         : start.range.end,
   });
-  const error = (code: string, message: string, token = peek()) => {
+  const error = (
+    code: string,
+    message: string,
+    token = peek(),
+    hint = 'Remove this text or write a named property or declaration.',
+  ) => {
+    if (token.kind === 'INDENT') {
+      let next = i;
+      while (
+        ['INDENT', 'DEDENT', 'NEWLINE'].includes(tokens[next]?.kind ?? 'EOF')
+      )
+        next++;
+      token = tokens[next] ?? token;
+    }
     const range = token.range;
-    const line = lines[range.start.line - 1] ?? '';
+    if (flaggedLines.has(range.start.line)) return;
+    flaggedLines.add(range.start.line);
+    const line = (lines[range.start.line - 1] ?? '').replace(/\r$/, '');
     const column = [...line.slice(0, range.start.column - 1)].length + 1;
+    const endColumn =
+      range.end.line === range.start.line ? range.end.column : line.length + 1;
+    const width = [...line.slice(range.start.column - 1, endColumn - 1)].length;
     diagnostics.push({
       file,
       line: range.start.line,
@@ -50,14 +74,32 @@ export function parse(source: string, file = '<input>'): ParseResult {
       code,
       severity: 'error',
       message,
-      hint: 'Use the documented declaration, property or value syntax.',
+      hint,
       range,
-      frame: `  ${range.start.line} | ${line}\n${' '.repeat(String(range.start.line).length + 3)}| ${' '.repeat(column - 1)}^`,
+      frame: renderFrame(line, range.start.line, column, width),
     });
+  };
+  const expectedWords: Partial<Record<TokenKind, string>> = {
+    UPPER: 'a name starting with a capital letter',
+    LOWER: 'a name starting with a lowercase letter',
+    PROFILE_NAME: 'a profile name such as ios/phone',
+    VERSION: 'a version such as 3.2',
+    NEWLINE: 'the end of the line',
+    INDENT: 'an indented body',
+    DEDENT: 'the end of this block',
   };
   const expect = (kind: TokenKind) => {
     if (at(kind)) return take();
-    error('DAC036', `Expected ${kind}, found ${peek().text || peek().kind}.`);
+    const expected = expectedWords[kind] ?? `"${kind}"`;
+    const found = ['NEWLINE', 'EOF', 'DEDENT'].includes(peek().kind)
+      ? 'the end of the line'
+      : `"${peek().text}"`;
+    error(
+      'DAC036',
+      `Expected ${expected}, found ${found}.`,
+      peek(),
+      `Write ${expected} here.`,
+    );
     return undefined;
   };
   const name = (kind: TokenKind): Name | undefined => {
@@ -65,19 +107,21 @@ export function parse(source: string, file = '<input>'): ParseResult {
     return t && { text: t.text, range: t.range };
   };
   const finish = () => {
+    const end = lastSignificant;
     if (!at('NEWLINE') && !at('EOF') && !at('DEDENT')) {
       error('DAC036', 'Unexpected text after this line.');
       while (!at('NEWLINE') && !at('EOF') && !at('DEDENT')) take();
     }
     if (at('NEWLINE')) take();
+    lastSignificant = end;
   };
   const reference = (): Reference => {
     const start = peek();
-    const n = name('UPPER') ?? { text: '', range: start.range };
+    const n = name('UPPER');
     const variant = at('.') ? (take(), name('LOWER')) : undefined;
     return {
       kind: 'reference',
-      name: n,
+      ...(n && { name: n }),
       ...(variant && { variant }),
       range: span(start),
     };
@@ -232,8 +276,9 @@ export function parse(source: string, file = '<input>'): ParseResult {
           )
             error(
               'DAC003',
-              `The property comes after a child in ${parent.name?.text ?? parent.kind}; move it above the first child.`,
+              `The ${node.kind === 'property' ? node.name.text : `on ${node.event?.text ?? ''}`} property comes after a child in ${parent.name?.text ?? parent.kind}; move it above the first child.`,
               tokens[before],
+              'Move this property above the first child.',
             );
           if (node.kind === 'element' || node.kind === 'children') {
             if (phase === 2)
@@ -306,7 +351,12 @@ export function parse(source: string, file = '<input>'): ParseResult {
       take();
       const event = name('LOWER');
       if (event && !['tap', 'longpress'].includes(event.text))
-        error('DAC036', 'Expected tap or longpress.', t);
+        error(
+          'DAC036',
+          'Expected tap or longpress.',
+          { ...t, range: event.range },
+          'Replace this event name with tap or longpress.',
+        );
       expect(':');
       const a = action();
       finish();
@@ -354,9 +404,17 @@ export function parse(source: string, file = '<input>'): ParseResult {
       }
       error('DAC036', 'Properties are not allowed here.', t);
       finish();
+      if (at('INDENT')) skipBlock();
       return undefined;
     }
-    if (at('children') && context === 'element') {
+    if (at('children') && (context === 'element' || context === 'screen')) {
+      if (context === 'screen')
+        error(
+          'DAC027',
+          `The children marker cannot appear in screen ${parent?.name?.text ?? ''}.`,
+          t,
+          'Remove this marker; write child elements under an instance instead.',
+        );
       take();
       finish();
       return { kind: 'children', range: span(t) };
@@ -387,19 +445,25 @@ export function parse(source: string, file = '<input>'): ParseResult {
       } else {
         take();
         finish();
+        if (at('INDENT')) skipBlock();
       }
       return undefined;
     }
     if (kind !== 'element' && kind !== 'group') take();
     const block: Block = { kind, body: [], range: t.range };
-    if (kind === 'profile') block.name = profileName();
-    else if (kind !== 'props')
-      block.name = name(
-        ['variant', 'state', 'group'].includes(kind) ? 'LOWER' : 'UPPER',
-      );
+    const blockName =
+      kind === 'profile'
+        ? profileName()
+        : kind === 'props'
+          ? undefined
+          : name(
+              ['variant', 'state', 'group'].includes(kind) ? 'LOWER' : 'UPPER',
+            );
+    if (blockName) block.name = blockName;
     if ((kind === 'element' || kind === 'screen') && at('.')) {
       take();
-      block.variant = name('LOWER');
+      const variant = name('LOWER');
+      if (variant) block.variant = variant;
     }
     if (kind === 'component' || kind === 'screen') {
       if (at('native')) {
@@ -413,13 +477,15 @@ export function parse(source: string, file = '<input>'): ParseResult {
           error(
             'DAC020',
             'A component header cannot combine native and extends.',
+            { ...t, range: block.native.range },
+            'Remove native or remove extends and its base name.',
           );
         take();
         block.base = reference();
         if (kind === 'component' && block.base.variant)
           error(
             'DAC036',
-            'A component must extend an unqualified component name.',
+            'A component must extend a component name without a dot.',
             { ...t, range: block.base.range },
           );
         if (kind === 'screen' && block.base.variant)
@@ -432,8 +498,11 @@ export function parse(source: string, file = '<input>'): ParseResult {
         error(
           'DAC020',
           'A component header cannot combine native and extends.',
+          peek(),
+          'Remove native or remove extends and its base name.',
         );
-        take();
+        const n = take();
+        block.native = { text: n.text, range: n.range };
       }
       if (kind === 'screen' && block.variant && !block.base)
         error('DAC036', 'A screen variant requires extends.');

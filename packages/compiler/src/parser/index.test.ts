@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse, type Block, type Node } from './index.js';
+import { lex } from '../lexer/index.js';
+import { renderFrame } from '../diagnostics.js';
 
 const root = resolve(import.meta.dirname, '../../../..');
 function files(dir: string): string[] {
@@ -84,7 +86,7 @@ profile ios/phone
         ).toBe(node.name.text);
     }
     const card = ast.body[1] as Block;
-    expect(card.base?.name.text).toBe('Base');
+    expect(card.base?.name?.text).toBe('Base');
     expect(nodes.find((n) => n.kind === 'children')).toBeDefined();
     expect(nodes.filter((n) => n.kind === 'interaction')).toMatchObject([
       {
@@ -138,6 +140,142 @@ profile ios/phone
       'screen Home\n  Stack\nuse ds@1.0\n',
     ])
       expect(parse(source).diagnostics.length).toBeGreaterThan(0);
+  });
+  it.each([
+    'on tap: go home',
+    'gap: state',
+    'on tap: state Saved',
+    'gap md',
+    'gap: ,',
+    'gap: md, padding: sm',
+    'on tapp: back',
+  ])('reports only the first error on a broken line: %s', (text) => {
+    const source = `screen Home\n  Stack\n    ${text}\n    Text\n`;
+    const result = parse(source);
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0]!.line).toBe(3);
+    expect((result.ast.body[0] as Block).body[0]).toMatchObject({
+      body: expect.arrayContaining([
+        {
+          kind: 'element',
+          name: { text: 'Text', range: expect.anything() },
+          body: [],
+          range: expect.anything(),
+        },
+      ]),
+    });
+    const lexical = lex(source, '<input>').diagnostics;
+    if (lexical.length) expect(result.diagnostics).toEqual(lexical);
+  });
+  it.each([
+    'screen Home\n\tStack\n',
+    'screen Home\n    Stack\n',
+    'screen Home\n  Stack\n    Text\n   Row\n',
+  ])('does not add parser errors to lexer failures: %s', (source) => {
+    expect(parse(source).diagnostics).toEqual(
+      lex(source, '<input>').diagnostics,
+    );
+  });
+  it('skips rejected statement bodies and preserves following siblings', () => {
+    const result = parse(
+      'screen Home.empty extends Home\n  state saved\n    pin\n      text: "bad"\n  Stack\n',
+    );
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0]).toMatchObject({ line: 2, column: 3 });
+    expect((result.ast.body[0] as Block).body).toMatchObject([
+      { kind: 'element', name: { text: 'Stack' } },
+    ]);
+    const indent = parse('use acme-ds@3.2\n  Stack\n');
+    expect(indent.diagnostics).toHaveLength(1);
+    expect(indent.diagnostics[0]).toMatchObject({ line: 2, column: 3 });
+  });
+  it('renders spans with tildes and visible tabs, without carriage returns', () => {
+    expect(renderFrame('a\tb😀c\r', 2, 3, 2)).toBe('  2 | a→b😀c\n    |   ^~');
+    const d = parse('screen Home\r\n  Stack\r\n    on tapp: back\r\n')
+      .diagnostics[0]!;
+    expect(d).toMatchObject({ line: 3, column: 8 });
+    expect(d.frame).toContain('^~~~');
+    expect(d.frame).not.toContain('\r');
+    expect(parse('screen Home\n\tStack\n').diagnostics[0]!.frame).toContain(
+      '→Stack',
+    );
+  });
+  it('names misplaced properties and gives a concrete edit', () => {
+    const d = parse('screen Home\n  Stack\n    Text\n    gap: md\n')
+      .diagnostics[0]!;
+    expect(d.message).toContain('The gap property');
+    expect(d.hint).toBe('Move this property above the first child.');
+    const missing = parse('screen Home\n  Stack\n    on tap: go home\n')
+      .diagnostics[0]!;
+    expect(missing.message).toContain('a name starting with a capital letter');
+    expect(missing.message).not.toMatch(/UPPER|LOWER|NEWLINE/);
+  });
+  it.each(['native extends Base', 'extends Base native'])(
+    'keeps native and points at it in %s',
+    (header) => {
+      const source = `component Card ${header}\n  Stack\n`;
+      const result = parse(source);
+      expect(result.diagnostics).toHaveLength(1);
+      expect(result.diagnostics[0]!.range.start.offset).toBe(
+        source.indexOf('native'),
+      );
+      const block = result.ast.body[0] as Block;
+      expect(block.native?.text).toBe('native');
+      expect(block.base?.name?.text).toBe('Base');
+    },
+  );
+  it.each(['go', 'go home', 'state', 'state Saved'])(
+    'omits missing action names in %s',
+    (action) => {
+      const result = parse(`screen Home\n  Stack\n    on tap: ${action}\n`);
+      const nodes = all(result.ast.body);
+      const interaction = nodes.find((n) => n.kind === 'interaction');
+      expect(interaction).toBeDefined();
+      if (interaction?.kind === 'interaction') {
+        const target = interaction.action?.target;
+        if (target && 'kind' in target)
+          expect(target).not.toHaveProperty('name');
+        else expect(target).toBeUndefined();
+      }
+      expect(result.diagnostics).toHaveLength(1);
+      const partial = parse('component\n  Stack\n').ast.body[0];
+      expect(partial).not.toHaveProperty('name');
+    },
+  );
+  it('ends statement ranges before comments, newlines and dedents', () => {
+    const source =
+      'use acme-ds@3.2 # use\r\ncomponent Card\r\n  props\r\n    title: Text = "ok" # prop\r\n  Stack # element\r\n    text: title # property\r\n    on tap: back # action\r\n    children # marker\r\n';
+    const result = parse(source);
+    expect(result.diagnostics).toEqual([]);
+    expect(
+      all(result.ast.body).map((n) =>
+        source
+          .slice(n.range.start.offset, n.range.end.offset)
+          .split('\n')
+          .at(-1),
+      ),
+    ).toEqual([
+      'use acme-ds@3.2',
+      '    children',
+      '    title: Text = "ok"',
+      'title: Text = "ok"',
+      '    children',
+      'text: title',
+      'on tap: back',
+      'children',
+    ]);
+  });
+  it('stays fast on a long error-dense line and emits one diagnostic', () => {
+    const source = `screen Home\n  targets: [${','.repeat(80000)}]\n  Stack\n`;
+    const start = performance.now();
+    const result = parse(source);
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0]!.line).toBe(2);
+    expect((result.ast.body[0] as Block).body.at(-1)).toMatchObject({
+      kind: 'element',
+      name: { text: 'Stack' },
+    });
+    expect(performance.now() - start).toBeLessThan(1000);
   });
   it('handles fixture truncations without throwing', () => {
     for (const file of listing) {

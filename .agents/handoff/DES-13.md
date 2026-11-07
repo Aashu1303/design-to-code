@@ -28,6 +28,10 @@ Machine Node is 26.12.0; `.nvmrc` requests 26.13.0. Used installed Node and pinn
 
 ## Open questions
 
+- DES-14 must reject interactions in profile bodies and in screen property position: the parser accepts them because EBNF defines both through `property` (review 10).
+- DES-14 must reject multiple `use` declarations per file; the catalog has no dedicated code.
+- DES-14 must diagnose `children: value` on an element with DAC024; it remains syntactically a property.
+
 - Catalog lacks general unexpected-token/missing-token/invalid-name/invalid-action/order/list-syntax codes. As the brief permits, DAC036 is the closest existing fallback, with syntax-specific messages. DAC001 covers missing required indented bodies and the nesting safety limit. A later catalog ticket can introduce dedicated codes.
 - Semantic checks remain DES-14/DES-21: resolution, types, duplicate declarations/props, native roots, missing roots, slot rules, screen/base name agreement, required profile fields/targets, etc.
 - Lead should wire parser exports, arrange cross-review, and update `docs/handoff.md` at merge.
@@ -70,3 +74,15 @@ Criteria:
 8. **Node ranges include the trailing comment and NEWLINE.** `use acme-ds@3.2 # c\n` has range 0–20, so comment `# c` lies inside the `use` node and the range covers the line break. End statement ranges at the last significant token (before `finish()`), which also makes comment attachment for DES-15 unambiguous.
 9. **Catalog codes for syntax cases the catalog names.** `children` directly in a screen body gets DAC036; errors.md scope notes say DAC027 covers a children marker in a screen. Multiple `use` lines are not reported (spec 3.1 calls it an error, no code); fine for DES-14 but list it under open questions. `children: x` as an element property is accepted and left for DAC024 in DES-14: fine, note it.
 10. **`on` accepted in profile bodies and screen property position.** EBNF allows it (`property` includes interactions), so not a parser bug; DES-14 must reject it. Worth a line in open questions.
+
+## Fixes
+
+Codex, 2026-11-08, following Claude review. Addressed blocking 1–2 and non-blocking 3–9; review 10 and multiple-use validation are recorded above for DES-14.
+
+- Parser diagnostics are limited to one per source line, with none added on lexer-flagged lines. Rejected statement bodies are skipped silently, and errors starting at an indentation marker point to the first real token. Added regressions for lexer/parser overlap, rejected nested headers, malformed actions/values, and preserved siblings.
+- Diagnostic suppression happens before computing columns or rendering frames. An 80,000-comma list regression emits one diagnostic, preserves the following element, and runs under a 1-second budget.
+- Extracted `renderFrame` into `diagnostics.ts` and reused it in lexer/parser. Frames underline the token span, display tabs as arrows, and remove CRLF carriage returns; existing lexer tests remain unchanged and pass.
+- Replaced exposed token kinds/newlines with plain descriptions; added concrete expected-token, event, ordering and native-header hints. DAC003 names the misplaced property. DAC020 points at `native` in either header order and retains it in the partial AST. Event errors point at the event name.
+- Missing reference/declaration names are omitted rather than represented by empty text. Statement/block ranges end at the last significant token, excluding trailing comments, newlines and dedents. Added DAC027 handling and a failing fixture for screen-level children markers.
+
+Verification: `pnpm test` (136 workspace tests, 131 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` pass. Same installed Node/pnpm versions as above. No other agents started. Ready for lead re-review.
