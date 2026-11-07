@@ -27,7 +27,8 @@ export const axisOf = (type: string): Axis =>
   type === 'Row' ? 'row' : 'column';
 
 // `width`/`height` (spec 5): `fill` grows along the parent's main axis and
-// stretches across it; a size token is a fixed length; `hug` is the default.
+// stretches across it; a size token is a fixed length; `hug` (the default) is
+// `fit-content`, which keeps the intrinsic size even under `align: stretch`.
 function size(
   value: ir.Value | undefined,
   dim: 'width' | 'height',
@@ -35,7 +36,7 @@ function size(
 ): CSSProperties {
   const t = token(value);
   if (t) return { [dim]: t, flexShrink: 0 };
-  if (keyword(value) !== 'fill') return {};
+  if (keyword(value) !== 'fill') return { [dim]: 'fit-content' };
   const main = (dim === 'width') === (parent === 'row');
   return main
     ? {

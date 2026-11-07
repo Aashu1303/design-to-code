@@ -116,3 +116,43 @@ test('an empty List shows its empty component', () => {
     container.querySelector('[data-component="EmptyState"]'),
   ).not.toBeNull();
 });
+
+test('hug survives the screen root and stretched parents; fill still stretches', () => {
+  const s = screen([
+    el('Row', { width: 'hug' }, [el('Space', { size: { token: 'sm' } })]),
+    el('Row', { width: 'fill' }),
+    el('Stack', { align: 'stretch' }, [
+      el('Row'),
+      el('Row', { width: 'fill' }),
+      el('Card'),
+    ]),
+  ]);
+  render(<Screen screen={s} profile={profile} theme={theme} />);
+  const vp = dom.getByTestId('viewport');
+  expect(vp.style.alignItems).toBe('flex-start');
+  const [hugRoot, fillRoot, stack] = [...vp.children] as HTMLElement[];
+  expect(hugRoot!.style.width).toBe('fit-content');
+  expect(hugRoot!.style.alignSelf).toBe('');
+  expect(fillRoot!.style.width).toBe('');
+  expect(fillRoot!.style.alignSelf).toBe('stretch');
+
+  expect(stack!.style.alignItems).toBe('stretch');
+  const [hug, fill, card] = [...stack!.children] as HTMLElement[];
+  expect(hug!.style.width).toBe('fit-content');
+  expect(fill!.style.width).toBe('');
+  expect(fill!.style.alignSelf).toBe('stretch');
+  expect(card!.dataset.component).toBe('Card');
+  expect(card!.style.width).toBe('fit-content');
+});
+
+test('List dividers span the cross axis with a fixed thickness', () => {
+  const list = el('List', { divider: true }, [el('Row'), el('Row')]);
+  const { container } = render(
+    <Screen screen={screen([list])} profile={profile} theme={theme} />,
+  );
+  expect(byId(container, 'List').style.alignItems).toBe('flex-start');
+  const sep = container.querySelector<HTMLElement>('[role="separator"]')!;
+  expect(sep.style.alignSelf).toBe('stretch');
+  expect(sep.style.flex).toBe('0 0 auto');
+  expect(sep.style.borderTop).toMatch(/^1px solid /);
+});

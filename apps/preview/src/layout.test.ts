@@ -91,3 +91,18 @@ test('Space takes its size along the parent axis', () => {
     width: 'var(--dac-spacing-md)',
   });
 });
+
+test('hug (default or explicit) keeps the intrinsic size, so stretch cannot widen it', () => {
+  for (const props of [{}, { width: 'hug', height: 'hug' }]) {
+    for (const parent of ['column', 'row'] as const) {
+      const s = primitiveStyle(el('Row', props), parent);
+      expect(s).toMatchObject({ width: 'fit-content', height: 'fit-content' });
+      expect(s).not.toHaveProperty('alignSelf');
+      expect(s).not.toHaveProperty('flexGrow');
+    }
+  }
+  const fill = primitiveStyle(el('Row', { width: 'fill' }), 'column');
+  expect(fill.alignSelf).toBe('stretch');
+  expect(fill).not.toHaveProperty('width');
+  expect(fill.height).toBe('fit-content');
+});

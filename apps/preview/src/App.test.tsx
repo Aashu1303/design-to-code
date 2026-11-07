@@ -36,3 +36,16 @@ test('invalid IR is reported, not rendered', () => {
   expect(screen.getByRole('alert').textContent).toContain('Invalid IR');
   expect(screen.queryByTestId('viewport')).toBeNull();
 });
+
+test('structurally valid IR with a bad reference is reported, not rendered', () => {
+  const listing = bundled.find((s) => s.name.includes('fixtures/listing/'))!;
+  const ir = structuredClone(listing.ir) as {
+    screens: { targets: string[] }[];
+  };
+  ir.screens[0]!.targets = ['ios/nope'];
+  render(<App sources={[{ ...listing, ir }]} />);
+  expect(screen.getByRole('alert').textContent).toContain(
+    'unknown profile "ios/nope"',
+  );
+  expect(screen.queryByTestId('viewport')).toBeNull();
+});

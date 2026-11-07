@@ -11,6 +11,8 @@ interface NodeProps {
 }
 
 const divider: CSSProperties = {
+  alignSelf: 'stretch',
+  flex: 'none',
   borderTop: '1px solid var(--dac-color-border, rgba(0, 0, 0, 0.12))',
 };
 
@@ -90,7 +92,8 @@ interface ScreenProps {
 }
 
 // The device frame: the profile's viewport, safe areas as padding, theme
-// variables in scope. Top-level elements stack and fill the frame's width.
+// variables in scope. Top-level elements stack;
+// like any element they hug unless they say `width: fill`.
 export function Screen({ screen, profile, theme }: ScreenProps) {
   const { viewport, safeArea } = profile;
   return (
@@ -108,7 +111,7 @@ export function Screen({ screen, profile, theme }: ScreenProps) {
         boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'stretch',
+        alignItems: 'flex-start',
         overflow: 'auto',
         background: 'var(--dac-color-background, #fff)',
         font: 'var(--dac-type-body, 16px/1.5 system-ui, sans-serif)',
