@@ -16,6 +16,7 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Next after wave 4: DES-14 lowering (fold in `children/` id segment).
 - Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
+- Worker models (human, 2026-11-08): Claude workers/reviewers `claude --model sonnet`; Codex workers/reviewers `codex --no-daemon -m gpt-6-luna --approve-for-me --add-dir <repo>/.git`.
 - Tooling notes: Codex workers can't write git metadata from a worktree (sandbox); the lead commits for them after checking the diff. Workers' permission prompts need the human (the lead can't press keys in their panes). Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
 - Linear: DES-5, 6, 7, 9, 10, 11, 12, 23, 36, 41 Done.
 
