@@ -9,8 +9,8 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Editor tooling planned: DES-42 language server, DES-34 thin VS Code client. DES-13/14/16 criteria extended (partial AST, name ranges, comments, symbol index, warnings).
 - **Wave 3 merged:** DES-11 lexer (Codex, Claude-reviewed) and DES-12 IR schema (Claude, Codex-reviewed). `@dac/compiler` exports `lex`, the diagnostic and range types, and `ir` (Zod schema, `checkProject`, `applyState`). Ranges everywhere count UTF-16 columns and offsets; diagnostic display `line:column` counts code points. A test keeps the lexer `SourceRange` equal to the IR `Span`.
 - Lexer review items deferred to the parser: `Photo-1` lexes as UPPER plus NUMBER and reserved words inside profile names are accepted lexically (parser must reject); invalid-character run coalescing; shared frame rendering. See `.agents/handoff/DES-11.md`.
-- IR open: id of a component used as a prop value is a provisional `#prop[n]` segment (needs a spec note); slot-child vs body-root id collision (spec 8 bug) goes to an RFC before composed-slot lowering.
-- Next: DES-13 parser, then DES-14 lowering. RFC 0003 on slot-child ids.
+- Spec v0.2.1 (lead default, spec 13 items 20-21): slot children get a `children/` id segment; component-ref values use `#prop[n]`. The IR schema's id regex and `ListingDetail.ir.json` still need the `children/` segment: fold into DES-14.
+- Next: DES-13 parser, then DES-14 lowering.
 - Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
 - Tooling notes: Codex workers can't write git metadata from a worktree (sandbox); the lead commits for them after checking the diff. Workers' permission prompts need the human (the lead can't press keys in their panes). Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
