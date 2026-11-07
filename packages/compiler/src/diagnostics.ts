@@ -25,3 +25,13 @@ export interface Diagnostic {
   frame: string;
   range: SourceRange;
 }
+
+/** The caller cleans the display line once; columns and width count code points. */
+export function renderFrame(
+  displayLine: string,
+  lineNumber: number,
+  column: number,
+  width = 1,
+): string {
+  return `  ${lineNumber} | ${displayLine}\n${' '.repeat(String(lineNumber).length + 3)}| ${' '.repeat(column - 1)}^${'~'.repeat(Math.max(1, width) - 1)}`;
+}

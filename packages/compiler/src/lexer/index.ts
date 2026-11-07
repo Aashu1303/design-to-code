@@ -1,3 +1,4 @@
+import { renderFrame } from '../diagnostics.js';
 import type {
   Diagnostic,
   SourcePosition,
@@ -102,7 +103,7 @@ export function lex(source: string, file: string): LexResult {
       column++;
     }
     columns[end - lineStart] = column;
-    const displayLine = text.replaceAll('\t', '→');
+    const displayLine = text.replace(/\r$/, '').replaceAll('\t', '→');
     // Ranges count UTF-16 units (IR, LSP); diagnostics show code-point columns (errors.md).
     const position = (at: number): SourcePosition => ({
       line,
@@ -146,7 +147,7 @@ export function lex(source: string, file: string): LexResult {
         message,
         hint,
         range: location,
-        frame: `  ${line} | ${displayLine}\n${' '.repeat(String(line).length + 3)}| ${' '.repeat(startColumn - 1)}^${'~'.repeat(width - 1)}`,
+        frame: renderFrame(displayLine, line, startColumn, width),
       });
     };
     let cursor = lineStart;
@@ -354,13 +355,24 @@ export function lex(source: string, file: string): LexResult {
         if (char === '@') versionAt = cursor;
         continue;
       }
-      cursor += String.fromCodePoint(source.codePointAt(cursor)!).length;
+      do {
+        cursor += String.fromCodePoint(source.codePointAt(cursor)!).length;
+      } while (
+        cursor < end &&
+        !/[A-Za-z0-9 \t"#]/.test(source[cursor]!) &&
+        !punctuation.has(source[cursor]!) &&
+        !(source[cursor] === '-' && /[0-9]/.test(source[cursor + 1] ?? ''))
+      );
+      const badText = source.slice(start, cursor);
+      const single = [...badText].length === 1;
       error(
         'DAC036',
         start,
         cursor,
-        `The character ${JSON.stringify(source.slice(start, cursor))} is not allowed here; remove it or put text inside a quoted string.`,
-        'Remove this character or place the text inside double quotes.',
+        `The ${single ? 'character' : 'characters'} ${JSON.stringify(badText)} ${single ? 'is' : 'are'} not allowed here; remove ${single ? 'it' : 'them'} or put text inside a quoted string.`,
+        single
+          ? 'Remove this character or place the text inside double quotes.'
+          : 'Remove these characters or place the text inside double quotes.',
       );
     }
     const next = newline < 0 ? end : newline + 1;

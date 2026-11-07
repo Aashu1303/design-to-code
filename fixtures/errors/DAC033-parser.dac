@@ -1,0 +1,2 @@
+screen Home.empty extends Home.other
+  Stack
