@@ -23,7 +23,7 @@ Follow spec §11: lex → parse → resolve the design system → resolve declar
 
 ## Errors and warnings
 
-All DAC001–DAC033 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
+All DAC001–DAC037 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
 
 ## Example context
 
@@ -58,6 +58,40 @@ example.dac:2:1: error DAC001: This line starts with 3 spaces; use 2 spaces for 
   2 |    targets: [ios/iphone-15]
     | ^~~
   Hint: Remove one leading space from this line.
+```
+
+Jumping more than one level:
+
+```dac
+screen A
+    Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:2:1: error DAC001: This line starts with 4 spaces; use 2 spaces to indent one level deeper.
+  2 |     Stack
+    | ^~~~
+  Hint: Use 2 leading spaces on this line.
+```
+
+Dedenting to a non-enclosing level:
+
+```dac
+screen A
+  Stack
+    Text
+ Row
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:1: error DAC001: This line starts with 1 space; dedent to the enclosing level of 0 spaces.
+  4 |  Row
+    | ^
+  Hint: Use 0 leading spaces on this line.
 ```
 
 ### DAC002 — Tab used
@@ -793,6 +827,82 @@ example.dac:5:27: error DAC033: extends must name a base screen, not Home.empty;
   5 | screen Home.quiet extends Home.empty
     |                           ^~~~~~~~~~
   Hint: Replace Home.empty after extends with Home.
+```
+
+### DAC034 — Unterminated string
+
+Rule: spec §2.5. Severity: `error`.
+
+Bad input:
+
+```dac
+"oops
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:1: error DAC034: This string is not closed; add a closing quote on the same line.
+  1 | "oops
+    | ^~~~~
+  Hint: Add a closing " before the end of this line.
+```
+
+### DAC035 — Unsupported string escape
+
+Rule: spec §2.5. Severity: `error`.
+
+Bad input:
+
+```dac
+"\t"
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:2: error DAC035: This string contains an unsupported escape; use only \" , \\ or \n escapes.
+  1 | "\t"
+    |  ^~
+  Hint: Replace the escape with \" , \\ or \n.
+```
+
+### DAC036 — Unexpected character
+
+Rule: spec §2.4–2.6. Severity: `error`.
+
+Bad input:
+
+```dac
+?
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:1: error DAC036: The character "?" is not allowed here; remove it or put text inside a quoted string.
+  1 | ?
+    | ^
+  Hint: Remove this character or place the text inside double quotes.
+```
+
+### DAC037 — Malformed numeric literal
+
+Rule: spec §2.5. Severity: `error`.
+
+Bad input:
+
+```dac
+16:
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:1: error DAC037: This numeric literal is malformed; use a number, ratio, size or version in the documented format.
+  1 | 16:
+    | ^~~
+  Hint: Use forms such as -2.5, 16:9, 393x852 or @3.2.1 without internal spaces.
 ```
 
 ### DAC100 — Prop name shadows a token

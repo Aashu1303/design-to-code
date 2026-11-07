@@ -1,0 +1,4 @@
+screen Home
+  targets: [ios/iphone-15]
+  Stack
+    gap: md, padding: sm
