@@ -23,7 +23,7 @@ Follow spec §11: lex → parse → resolve the design system → resolve declar
 
 ## Errors and warnings
 
-All DAC001–DAC033 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
+All DAC001–DAC037 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
 
 ## Example context
 
@@ -58,6 +58,40 @@ example.dac:2:1: error DAC001: This line starts with 3 spaces; use 2 spaces for 
   2 |    targets: [ios/iphone-15]
     | ^~~
   Hint: Remove one leading space from this line.
+```
+
+Jumping more than one level:
+
+```dac
+screen A
+    Stack
+```
+
+Exact diagnostic:
+
+```text
+example.dac:2:1: error DAC001: This line starts with 4 spaces; use 2 spaces to indent one level deeper.
+  2 |     Stack
+    | ^~~~
+  Hint: Use 2 leading spaces on this line.
+```
+
+Dedenting to a non-enclosing level:
+
+```dac
+screen A
+  Stack
+    Text
+ Row
+```
+
+Exact diagnostic:
+
+```text
+example.dac:4:1: error DAC001: This line starts with 1 space; dedent to the enclosing level of 0 spaces.
+  4 |  Row
+    | ^
+  Hint: Use 0 leading spaces on this line.
 ```
 
 ### DAC002 — Tab used
@@ -795,45 +829,6 @@ example.dac:5:27: error DAC033: extends must name a base screen, not Home.empty;
   Hint: Replace Home.empty after extends with Home.
 ```
 
-### DAC100 — Prop name shadows a token
-
-Rule: spec §3.2, §13 item 4. Severity: `warning`.
-
-Input (valid, with a warning):
-
-```dac
-component Spaced
-  props
-    md: Spacing = sm
-  Stack
-    gap: md
-```
-
-Exact diagnostic:
-
-```text
-example.dac:3:5: warning DAC100: Prop md has the same name as the spacing token md, so md inside Spaced means the prop; rename the prop if you meant the token.
-  3 |     md: Spacing = sm
-    |     ^~
-  Hint: Rename the prop to spacing and change gap: md to gap: spacing.
-```
-
-## Scope notes for fixture authors
-
-- DAC001 also covers jumping more than one nesting level, an unmatched dedent, and a missing required indented body; describe the actual indentation and the required enclosing level in the one-sentence message rather than calling every case an odd space count.
-- DAC002 applies outside strings and comments only; tabs inside either are accepted by spec §2.1.
-- DAC003 also applies to screen properties written after screen elements; name the containing screen and move the property before its first element.
-- DAC005 covers unknown properties on component instances and in state/screen-variant id override groups. Variant default lines use DAC018 for unknown props. DAC006 covers wrong value types in all of these contexts, using the resolved declaration's names and types.
-- DAC011 also applies to screen-variant override groups; name the variant and its base screen, and offer only ids written with id: on screen elements, never generated paths or pins inside component bodies.
-- DAC012 checks screen pins within one screen and component-body pins within one component body; for a body collision, name that component instead of a screen, and do not flag separate instances' expanded ids as duplicates.
-- DAC013 covers component inheritance only; DAC033 covers a screen variant extending another variant.
-- DAC019 also covers a root supplied by a component extending a native base. DAC020 is a header syntax error; native identity is inherited without writing native again.
-- DAC027 also covers a children marker in a screen, under an instance, or in a native component, even if a slot exists there. Name the containing screen, instance or native component in the message, explain that the marker belongs only inside a non-native component definition with a slot, and hint to remove the marker (write child elements under an instance instead).
-- DAC028 covers a lone wrongly named slot; if multiple slot props exist, report DAC029 at the second slot declaration before secondary slot-name or marker failures.
-- DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
-- DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
-- DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
-
 ### DAC034 — Unterminated string
 
 Rule: spec §2.5. Severity: `error`.
@@ -909,3 +904,42 @@ example.dac:1:1: error DAC037: This numeric literal is malformed; use a number, 
     | ^~~
   Hint: Use forms such as -2.5, 16:9, 393x852 or @3.2.1 without internal spaces.
 ```
+
+### DAC100 — Prop name shadows a token
+
+Rule: spec §3.2, §13 item 4. Severity: `warning`.
+
+Input (valid, with a warning):
+
+```dac
+component Spaced
+  props
+    md: Spacing = sm
+  Stack
+    gap: md
+```
+
+Exact diagnostic:
+
+```text
+example.dac:3:5: warning DAC100: Prop md has the same name as the spacing token md, so md inside Spaced means the prop; rename the prop if you meant the token.
+  3 |     md: Spacing = sm
+    |     ^~
+  Hint: Rename the prop to spacing and change gap: md to gap: spacing.
+```
+
+## Scope notes for fixture authors
+
+- DAC001 also covers jumping more than one nesting level, an unmatched dedent, and a missing required indented body; describe the actual indentation and the required enclosing level in the one-sentence message rather than calling every case an odd space count.
+- DAC002 applies outside strings and comments only; tabs inside either are accepted by spec §2.1.
+- DAC003 also applies to screen properties written after screen elements; name the containing screen and move the property before its first element.
+- DAC005 covers unknown properties on component instances and in state/screen-variant id override groups. Variant default lines use DAC018 for unknown props. DAC006 covers wrong value types in all of these contexts, using the resolved declaration's names and types.
+- DAC011 also applies to screen-variant override groups; name the variant and its base screen, and offer only ids written with id: on screen elements, never generated paths or pins inside component bodies.
+- DAC012 checks screen pins within one screen and component-body pins within one component body; for a body collision, name that component instead of a screen, and do not flag separate instances' expanded ids as duplicates.
+- DAC013 covers component inheritance only; DAC033 covers a screen variant extending another variant.
+- DAC019 also covers a root supplied by a component extending a native base. DAC020 is a header syntax error; native identity is inherited without writing native again.
+- DAC027 also covers a children marker in a screen, under an instance, or in a native component, even if a slot exists there. Name the containing screen, instance or native component in the message, explain that the marker belongs only inside a non-native component definition with a slot, and hint to remove the marker (write child elements under an instance instead).
+- DAC028 covers a lone wrongly named slot; if multiple slot props exist, report DAC029 at the second slot declaration before secondary slot-name or marker failures.
+- DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
+- DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
+- DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.

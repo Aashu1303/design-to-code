@@ -65,15 +65,19 @@ export interface LexResult {
 
 const lower = '[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*';
 const identifier = new RegExp(
-  `^(?:${lower}/${lower}|${lower}|[A-Z][A-Za-z0-9]*)`,
+  `(?:${lower}/${lower}|${lower}|[A-Z][A-Za-z0-9]*)`,
+  'y',
 );
+const numeric = /(?:\d+:\d+|\d+x\d+|-?\d+(?:\.\d+)?)/y;
+const versionPattern = /\d+\.\d+(?:\.\d+)?/y;
+const numericRun = /[-A-Za-z0-9.:/]+/y;
 const reserved = new Set<string>(keywords);
 const punctuation = new Set(': . = @ [ ] , < >'.split(' '));
 
 export function lex(source: string, file: string): LexResult {
   const tokens: Token[] = [];
   const diagnostics: Diagnostic[] = [];
-  const indents = [0];
+  const indents = [{ spaces: 0, recovering: false }];
   let offset = source.startsWith('\uFEFF') ? 1 : 0;
   let line = 1;
   let eof: SourcePosition = { line: 1, column: 1, offset };
@@ -87,9 +91,21 @@ export function lex(source: string, file: string): LexResult {
         ? physicalEnd - 1
         : physicalEnd;
     const text = source.slice(lineStart, end);
+    // Cache each offset's code-point column once, including surrogate boundaries.
+    const columns = new Uint32Array(end - lineStart + 1);
+    let column = 1;
+    for (let at = lineStart; at < end;) {
+      const width = source.codePointAt(at)! > 0xffff ? 2 : 1;
+      columns[at - lineStart] = column;
+      if (width === 2) columns[at - lineStart + 1] = column;
+      at += width;
+      column++;
+    }
+    columns[end - lineStart] = column;
+    const displayLine = text.replaceAll('\t', '→');
     const position = (at: number): SourcePosition => ({
       line,
-      column: Array.from(source.slice(lineStart, at)).length + 1,
+      column: columns[at - lineStart]!,
       offset: at,
     });
     const range = (start: number, finish: number): SourceRange => ({
@@ -128,7 +144,7 @@ export function lex(source: string, file: string): LexResult {
         message,
         hint,
         range: location,
-        frame: `  ${line} | ${text.replaceAll('\t', '→')}\n${' '.repeat(String(line).length + 3)}| ${' '.repeat(location.start.column - 1)}^${'~'.repeat(width - 1)}`,
+        frame: `  ${line} | ${displayLine}\n${' '.repeat(String(line).length + 3)}| ${' '.repeat(location.start.column - 1)}^${'~'.repeat(width - 1)}`,
       });
     };
     let cursor = lineStart;
@@ -137,36 +153,59 @@ export function lex(source: string, file: string): LexResult {
     const significant = cursor < end && source[cursor] !== '#';
     const spaces = source.slice(lineStart, cursor).replaceAll('\t', '').length;
     if (significant && !source.slice(lineStart, cursor).includes('\t')) {
-      const previous = indents[indents.length - 1]!;
-      if (
-        spaces % 2 !== 0 ||
-        spaces > previous + 2 ||
-        (spaces < previous && !indents.includes(spaces))
-      ) {
-        const odd = spaces % 2 !== 0;
+      const previous = indents.at(-1)!;
+      let enclosingIndex = indents.length - 1;
+      while (enclosingIndex > 0 && spaces < indents[enclosingIndex]!.spaces)
+        enclosingIndex--;
+      const enclosing = indents[enclosingIndex]!;
+      const dedenting = spaces < previous.spaces;
+      const unmatched = dedenting && spaces !== enclosing.spaces;
+      // An erroneous level may be corrected in place; do not diagnose its fallout.
+      const resync =
+        unmatched &&
+        spaces % 2 === 0 &&
+        indents[enclosingIndex + 1]!.recovering;
+      const inheritedOdd =
+        previous.recovering &&
+        spaces % 2 === previous.spaces % 2 &&
+        spaces >= previous.spaces &&
+        spaces <= previous.spaces + 2;
+      const jump = spaces > previous.spaces + 2;
+      const invalid =
+        !resync && !inheritedOdd && (spaces % 2 !== 0 || jump || unmatched);
+      if (invalid) {
+        const target = dedenting
+          ? enclosing.spaces
+          : Math.min(
+              spaces - (spaces % 2),
+              previous.spaces + 2 - (previous.spaces % 2),
+            );
+        const simpleOdd =
+          !dedenting && spaces % 2 !== 0 && spaces - 1 <= previous.spaces + 2;
         error(
           'DAC001',
           lineStart,
           cursor,
-          odd
+          simpleOdd
             ? `This line starts with ${spaces} spaces; use 2 spaces for each level of nesting.`
-            : spaces > previous
-              ? `This line starts with ${spaces} spaces; indent at most one level deeper than the previous significant line.`
-              : `This line starts with ${spaces} spaces; dedent to an enclosing indentation level.`,
-          odd
+            : dedenting
+              ? `This line starts with ${spaces} ${spaces === 1 ? 'space' : 'spaces'}; dedent to the enclosing level of ${target} spaces.`
+              : `This line starts with ${spaces} spaces; use ${target} spaces to indent one level deeper.`,
+          simpleOdd
             ? 'Remove one leading space from this line.'
-            : spaces > previous
-              ? `Use ${previous + 2} leading spaces on this line.`
-              : `Use ${indents.filter((indent) => indent < spaces).at(-1) ?? 0} leading spaces on this line.`,
+            : `Use ${target} leading spaces on this line.`,
         );
       }
-      // Retain the actual indentation after errors so later lines can recover.
-      while (indents.length > 1 && spaces < indents[indents.length - 1]!) {
+      const keep = enclosingIndex + 1 + (resync ? 1 : 0);
+      while (indents.length > keep) {
         indents.pop();
-        emit('DEDENT', cursor, cursor, '');
+        emit('DEDENT', lineStart, lineStart, '');
       }
-      if (spaces > indents[indents.length - 1]!) {
-        indents.push(spaces);
+      if (resync) {
+        indents.at(-1)!.spaces = spaces;
+        indents.at(-1)!.recovering = false;
+      } else if (spaces > indents.at(-1)!.spaces) {
+        indents.push({ spaces, recovering: invalid || inheritedOdd });
         emit('INDENT', lineStart, cursor, '');
       }
     }
@@ -246,13 +285,12 @@ export function lex(source: string, file: string): LexResult {
         /[0-9]/.test(char) ||
         (char === '-' && /[0-9]/.test(source[cursor + 1] ?? ''))
       ) {
-        const rest = source.slice(cursor, end);
         const version = cursor === versionAt;
-        const pattern = version
-          ? /^\d+\.\d+(?:\.\d+)?/
-          : /^(?:\d+:\d+|\d+x\d+|-?\d+(?:\.\d+)?)/;
-        const match = pattern.exec(rest)?.[0];
-        const candidate = /^[-A-Za-z0-9.:/]+/.exec(rest)![0];
+        const pattern = version ? versionPattern : numeric;
+        pattern.lastIndex = cursor;
+        numericRun.lastIndex = cursor;
+        const match = pattern.exec(source)?.[0];
+        const candidate = numericRun.exec(source)![0];
         const malformed = !match || candidate.length !== match.length;
         if (malformed) {
           cursor += candidate.length;
@@ -279,7 +317,8 @@ export function lex(source: string, file: string): LexResult {
         }
         continue;
       }
-      const name = identifier.exec(source.slice(cursor, end))?.[0];
+      identifier.lastIndex = cursor;
+      const name = identifier.exec(source)?.[0];
       if (name) {
         cursor += name.length;
         const kind = name.includes('/')

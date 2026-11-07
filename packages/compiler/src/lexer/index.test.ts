@@ -188,10 +188,76 @@ describe('diagnostics and recovery', () => {
     });
   });
 
-  test('DAC001 jump and non-enclosing dedent', () => {
+  test.each([
+    'screen A\n    Stack\n  Text',
+    'screen A\n   Stack\n     Text\n  Row',
+    'screen A\n    Stack\n  Text\n    Row\n  Text',
+  ])(
+    'resynchronizes indentation without follow-on diagnostics: %s',
+    (source) => {
+      const result = scan(source);
+      expect(
+        result.diagnostics.map(({ code, line }) => ({ code, line })),
+      ).toEqual([{ code: 'DAC001', line: 2 }]);
+      for (let index = 1; index < result.tokens.length; index++) {
+        expect(result.tokens[index]!.range.start.offset).toBeGreaterThanOrEqual(
+          result.tokens[index - 1]!.range.end.offset,
+        );
+      }
+    },
+  );
+
+  test.each([
+    [
+      'Home\n    Text',
+      2,
+      4,
+      2,
+      'This line starts with 4 spaces; use 2 spaces to indent one level deeper.',
+    ],
+    [
+      'Home\n       Text',
+      2,
+      7,
+      2,
+      'This line starts with 7 spaces; use 2 spaces to indent one level deeper.',
+    ],
+    [
+      'Home\n  Stack\n    Text\n Row',
+      4,
+      1,
+      0,
+      'This line starts with 1 space; dedent to the enclosing level of 0 spaces.',
+    ],
+  ])(
+    'DAC001 message, hint and range for %s',
+    (source, line, spaces, target, message) => {
+      const diagnostic = scan(source).diagnostics[0]!;
+      expect(diagnostic).toMatchObject({
+        code: 'DAC001',
+        line,
+        column: 1,
+        message,
+        hint: `Use ${target} leading spaces on this line.`,
+        range: {
+          start: { line, column: 1 },
+          end: { line, column: spaces + 1 },
+        },
+      });
+      expect(diagnostic.range.end.offset - diagnostic.range.start.offset).toBe(
+        spaces,
+      );
+    },
+  );
+
+  test('recovery still reports independent indentation errors', () => {
+    const result = scan('Home\n    Stack\n  Text\nRow\n      Text');
     expect(
-      scan('Home\n    Text\n  Row').diagnostics.map((item) => item.code),
-    ).toEqual(['DAC001', 'DAC001']);
+      result.diagnostics.map(({ code, line }) => ({ code, line })),
+    ).toEqual([
+      { code: 'DAC001', line: 2 },
+      { code: 'DAC001', line: 5 },
+    ]);
   });
 
   test('DAC002 matches catalog and detects inline tabs', () => {
@@ -288,6 +354,8 @@ test('all listing fixtures lex without diagnostics', () => {
 
 test.each([
   ['screen Home\n   targets: [ios/iphone-15]', 'DAC001'],
+  ['screen A\n    Stack', 'DAC001'],
+  ['screen A\n  Stack\n    Text\n Row', 'DAC001'],
   ['screen Home\n\ttargets: [ios/iphone-15]', 'DAC002'],
   [
     'screen Home\n  targets: [ios/iphone-15]\n  Stack\n    gap: md, padding: sm',
@@ -317,3 +385,23 @@ test('every emitted diagnostic code has a failing fixture', () => {
     ).toEqual([file.slice(file.lastIndexOf('/') + 1, -4)]);
   }
 });
+
+test.each([
+  ['a 1 '.repeat(10_000), 20_002],
+  ['a'.repeat(40_000), 3],
+])(
+  'a 40k-character line lexes within the editor latency budget (%#)',
+  (source, tokenCount) => {
+    const start = performance.now();
+    const result = scan(source);
+    const elapsed = performance.now() - start;
+    expect(result.diagnostics).toEqual([]);
+    expect(result.tokens).toHaveLength(tokenCount);
+    expect(result.tokens.at(-1)!.range.start).toEqual({
+      line: 1,
+      column: 40_001,
+      offset: 40_000,
+    });
+    expect(elapsed).toBeLessThan(500);
+  },
+);
