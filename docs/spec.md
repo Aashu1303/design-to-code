@@ -1,6 +1,6 @@
 # Design-as-Code language spec v0.2
 
-Status: **frozen v0.2** (DES-9, 2026-11-07). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
+Status: **frozen v0.2** (DES-9, 2026-11-07), with v0.2.1 id fixes (section 13, items 20-21). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
 
 Changes from v0.1: comma rule (RFC 0001); `variant`, `native` and `Slot` (decision 0005); screen variants may replace the tree; `state default` as a return action; type vocabulary; multi-file resolution; Q1-Q19 answered in section 13.
 
@@ -351,7 +351,7 @@ IconButton
 - `id` is a normal property in the source and is the only property that cannot be overridden by a state.
 - Ids are unique per screen *(validator)*. A pin in a component body is unique within that body only and is made globally unique by the instance prefix (above).
 - Screen variants and states use their base screen's ids and prefix. A replacement-tree variant uses the same prefix and numbers its own elements from its tree.
-- Children written under a component instance (slot children) get ids from where they are written, extending the instance id (`Home:NavBar[1]/IconButton[1]`), not from the projection point inside the component body.
+- Children written under a component instance (slot children) get ids from where they are written, not from the projection point inside the component body. They extend the instance id with the reserved segment `children`, then their own `Name[n]` (`Home:NavBar[1]/children/IconButton[1]`), so they never collide with the component body's own elements (`Home:Card[1]/Stack[1]` is the body root; `Home:Card[1]/children/Stack[1]` is a slot child). `children` is a reserved word, so no pin can equal it. A pinned slot child restarts the path as usual (`Home:save`).
 - Override groups reference **explicit ids written in the screen** (section 3.3). That includes elements the screen writes as slot children of a component instance (`save` inside `NavBar`). Elements authored inside a component definition, including body-local pins, cannot be targeted.
 - The IR stores the id string in full. The diff display form (`AttributeRow[Bedrooms]`) is the diff engine's job, not the language's (section 13, item 9).
 
@@ -480,6 +480,8 @@ DES-9 answered the questions v0.1 left open. "Decided" items are recorded in `do
 | 17 | Single-property one-liners | **Deferred:** needs its own RFC; not in v0.x. |
 | 18 | Strings | **Default:** `\"`, `\\`, `\n` only; raw UTF-8 allowed. Revisit after the readability sessions. |
 | 19 | Identifier shape | **Default:** `kebab-case` for assets, tokens, variants-of-assets; `camelCase` for properties, props, variants and states. The validator does not enforce it; the formatter may later. |
+| 20 | Slot-child ids | **Default** (v0.2.1 fix, 2026-11-08): slot children get a `children/` segment after the instance id (section 8); found in DES-12 review. |
+| 21 | Ids of component-reference values | **Default** (v0.2.1): an element expanded from a component-reference prop value (`empty: EmptyState.noAttributes`) extends its owner's id with `#prop`, plus `[n]` for the list position when the value is in a list (`ListingDetail:attributes#empty/Stack[1]`). `#` cannot appear in identifiers, so it never collides. |
 
 ### Still open
 
