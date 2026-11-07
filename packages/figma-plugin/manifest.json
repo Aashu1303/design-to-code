@@ -5,5 +5,8 @@
   "main": "main.js",
   "ui": "ui.html",
   "editorType": ["figma"],
-  "networkAccess": { "allowedDomains": ["none"] }
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  },
+  "documentAccess": "dynamic-page"
 }

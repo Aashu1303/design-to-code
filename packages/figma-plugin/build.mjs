@@ -23,27 +23,29 @@ if (process.argv.includes('--sample')) {
     JSON.stringify(buildBundle(project, {}), null, 2) + '\n',
   );
 } else {
-  await mkdir('dist', { recursive: true });
+  await mkdir('dist/plugin', { recursive: true });
   await build({
     entryPoints: ['src/main.ts'],
-    outfile: 'dist/main.js',
+    outfile: 'dist/plugin/main.js',
     bundle: true,
     platform: 'browser',
     target: 'es2017',
+    minify: true,
   });
   const ui = await build({
     entryPoints: ['src/ui.ts'],
     bundle: true,
     platform: 'browser',
     target: 'es2017',
+    minify: true,
     write: false,
   });
   const html = await readFile('ui.html', 'utf8');
   await writeFile(
-    'dist/ui.html',
+    'dist/plugin/ui.html',
     html.replace('/* UI_SCRIPT */', () =>
       ui.outputFiles[0].text.replaceAll('</script', '<\\/script'),
     ),
   );
-  await copyFile('manifest.json', 'dist/manifest.json');
+  await copyFile('manifest.json', 'dist/plugin/manifest.json');
 }

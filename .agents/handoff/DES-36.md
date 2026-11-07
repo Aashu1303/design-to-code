@@ -42,3 +42,9 @@ Reviewer: Claude. Ran on Node v26.12.0: `pnpm test` (plugin 5/5), `pnpm lint`, `
 Bundle schema, `buildBundle`, `parseBundle` and `listScreens` look correct: strict object, literal version, `ProjectShape` + `checkProject` paths prefixed with `ir`, unknown/duplicate profile and unknown-component key checks, error paths readable. Manifest fields (`api`, `main`, `ui`, `editorType`, `networkAccess: none`) are valid. UI renders bundle content with `textContent` only and escapes `</script` when inlining. Sample fixture equals `ListingDetail.ir.json` and rebuilds identically. Lockfile diff is additions only.
 
 Verdict: fix item 1, then mergeable.
+
+## Fixes
+
+Addressed review 1, 2, 4, 5, 6, and 7: esbuild now writes exclusively to `dist/plugin/` (import `packages/figma-plugin/dist/plugin/manifest.json`), separate from TypeScript's parent output; official `@figma/plugin-typings` replaces hand declarations; manifest opts into dynamic-page access; browser bundles are minified; README uses full repository paths; ineffective `.prettierignore` removed. Item 3 remains deferred to the export ticket.
+
+Re-ran root test (85 tests), lint, typecheck, format:check, plugin build, and then forced `tsc -b packages/figma-plugin --force` after build: all passed. Confirmed the relocated plugin main `dist/plugin/main.js` contains no `export` and parses as a classic script via `vm.Script`. The old `dist/main.js` is now TypeScript output, not the manifest entry point. `git diff --check` passed. Figma desktop smoke testing remains outstanding.

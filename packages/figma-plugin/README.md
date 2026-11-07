@@ -11,9 +11,9 @@ pnpm install
 pnpm --filter @dac/figma-plugin build
 ```
 
-In Figma desktop, open a design file. Choose **Plugins → Development → Import plugin from manifest…**, and select this package's **dist/manifest.json**. Run **Design-as-Code** from Development. Choose `fixtures/listing.bundle.json`, or paste its JSON, then validate. The UI shows errors with field paths or screens with targets and selected profile viewport sizes. No network access is needed.
+In Figma desktop, open a design file. Choose **Plugins → Development → Import plugin from manifest…**, and select `packages/figma-plugin/dist/plugin/manifest.json`. Run **Design-as-Code** from Development. Choose `packages/figma-plugin/fixtures/listing.bundle.json`, or paste its JSON, then validate. The UI shows errors with field paths or screens with targets and selected profile viewport sizes. No network access is needed.
 
-Rebuild after edits and rerun the development plugin. The build bundles both browser scripts and copies the manifest and UI into `dist/`; generated files are ignored locally. The source manifest uses paths relative to that distribution folder.
+Rebuild after edits and rerun the development plugin. The build bundles both browser scripts and copies the manifest and UI into `dist/plugin/`; generated files are gitignored. TypeScript emits into the parent `dist/` so running typecheck cannot replace the plugin bundle. The source manifest uses paths relative to that distribution folder.
 
 ## Bundle contract (version 1)
 
