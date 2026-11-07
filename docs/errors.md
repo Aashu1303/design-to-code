@@ -833,3 +833,79 @@ example.dac:3:5: warning DAC100: Prop md has the same name as the spacing token 
 - DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
 - DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
 - DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
+
+### DAC034 — Unterminated string
+
+Rule: spec §2.5. Severity: `error`.
+
+Bad input:
+
+```dac
+"oops
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:1: error DAC034: This string is not closed; add a closing quote on the same line.
+  1 | "oops
+    | ^~~~~
+  Hint: Add a closing " before the end of this line.
+```
+
+### DAC035 — Unsupported string escape
+
+Rule: spec §2.5. Severity: `error`.
+
+Bad input:
+
+```dac
+"\t"
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:2: error DAC035: This string contains an unsupported escape; use only \" , \\ or \n escapes.
+  1 | "\t"
+    |  ^~
+  Hint: Replace the escape with \" , \\ or \n.
+```
+
+### DAC036 — Unexpected character
+
+Rule: spec §2.4–2.6. Severity: `error`.
+
+Bad input:
+
+```dac
+?
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:1: error DAC036: The character "?" is not allowed here; remove it or put text inside a quoted string.
+  1 | ?
+    | ^
+  Hint: Remove this character or place the text inside double quotes.
+```
+
+### DAC037 — Malformed numeric literal
+
+Rule: spec §2.5. Severity: `error`.
+
+Bad input:
+
+```dac
+16:
+```
+
+Exact diagnostic:
+
+```text
+example.dac:1:1: error DAC037: This numeric literal is malformed; use a number, ratio, size or version in the documented format.
+  1 | 16:
+    | ^~~
+  Hint: Use forms such as -2.5, 16:9, 393x852 or @3.2.1 without internal spaces.
+```
