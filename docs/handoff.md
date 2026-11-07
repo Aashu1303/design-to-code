@@ -2,20 +2,20 @@
 
 The lead keeps this file current. Newest state at the top. Any agent starting work reads this first.
 
-## Current state (2026-11-02)
+## Current state (2026-11-07)
 
-- First session done: setup check green, `herdr-lead` skill installed, scaffold pushed to `origin/main`, Linear MCP connected.
-- No code yet. Plan is final for the MVP (`docs/plan.md`). Linear has DES-5..DES-40 with blockers.
-- Wave 1 and Wave 2 done and merged to local `main`: DES-5 spec v0.1, DES-10 monorepo + CI, DES-6 error catalog (`docs/errors.md`), DES-7 sample DS + listing flow (`fixtures/listing/`).
-- RFC 0001 decided: commas allowed only inside `[ ]` (decision 0003 amended).
-- DES-9 in progress: spec revised to **v0.2** (not frozen). RFC 0002 decided -> decision `0005-component-model.md` (variants, `native`, `Slot`/`children`, replacement-tree screen variants; no `hidden`, no omit-when-`none`). Spec section 13 answers Q1-Q19. `fixtures/listing/` rewritten to v0.2 syntax. Codex review done, findings fixed (`.agents/handoff/DES-9-review.md`).
-- Remaining for DES-9: run DES-8 (human readability sessions) on the v0.2 fixtures, revise from the findings, then freeze.
-- Error catalog is at v0.2 (DES-41 merged): DAC001-DAC033, warning range DAC1xx with DAC100 (prop shadows token). Deferred to a later catalog pass: no code yet for `native` outside DS source, or `screen X extends Y` without a dot.
-- Gaps with no fixture yet: composed slot projection (`children` marker), component `extends`. Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
+- Phase 0 done. **Spec frozen at v0.2** (tag `spec-v0.2`). Human decision: no readability sessions before building; feedback comes from the public release (DES-8 rescoped). Language stays v0.x and unstable; later syntax changes should ship with a `dac fmt` migration.
+- Error catalog v0.2 (DES-41): DAC001-DAC033, warnings DAC1xx (DAC100). Deferred: codes for `native` outside DS source and `screen X extends Y` without a dot.
+- Editor tooling planned: DES-42 language server, DES-34 thin VS Code client. DES-13/14/16 criteria extended (partial AST, name ranges, comments, symbol index, warnings).
+- **Wave 3 in progress** (Phase 1, compiler core):
+  - DES-11 lexer. Codex, hc `codex-des11`, branch `codex/DES-11`, worktree `~/Projects/design-to-code-codex-DES-11`. Reviewer: Claude.
+  - DES-12 IR schema. Claude worker, hc `claude-des12`, branch `claude/DES-12`, worktree `~/Projects/design-to-code-claude-DES-12`. Reviewer: Codex.
+  - No file overlap. At merge the lead wires `packages/compiler/src/index.ts` exports and reconciles the source-range type (`src/diagnostics.ts` from DES-11 vs the IR's location schema).
+- Next after Wave 3: DES-13 parser (needs DES-11), then DES-14 lowering (needs DES-12, DES-13).
+- Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
-- Linear: DES-5, 6, 7, 10, 41 Done. DES-9 stays open.
-- Tooling notes: Codex workers can't write git metadata from a worktree (sandbox), so the lead commits for them after checking the diff. Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
-- **Human:** DES-8 sessions. The kit is `docs/research/des-8-kit.md` (script, answer key, scoring, notes template). Notes go in `docs/research/des-8-notes.md`.
+- Tooling notes: Codex workers can't write git metadata from a worktree (sandbox); the lead commits for them after checking the diff. Workers' permission prompts need the human (the lead can't press keys in their panes). Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
+- Linear: DES-5, 6, 7, 9, 10, 41 Done.
 
 ## First session (lead, run once)
 
@@ -46,6 +46,7 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
+- 2026-11-07: Spec frozen at v0.2 without readability sessions (human decision). DES-9 Done, DES-8 rescoped. Wave 3 started: DES-11 (Codex), DES-12 (Claude).
 - 2026-11-07: Editor tooling planned: DES-42 language server (new), DES-34 now a thin VS Code client, DES-13/14/16 criteria extended for partial ASTs, name ranges, comments, symbol index, warnings.
 - 2026-11-04: DES-41 merged (Codex, Claude-reviewed, 11 non-blocking fixes applied). DES-8 session kit written.
 - 2026-11-02: RFC 0002 decided (decision 0005). Spec v0.2 + fixtures revised, Codex-reviewed.

@@ -1,6 +1,6 @@
 # Design-as-Code language spec v0.2
 
-Status: draft for review (DES-9). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
+Status: **frozen v0.2** (DES-9, 2026-11-07). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
 
 Changes from v0.1: comma rule (RFC 0001); `variant`, `native` and `Slot` (decision 0005); screen variants may replace the tree; `state default` as a return action; type vocabulary; multi-file resolution; Q1-Q19 answered in section 13.
 
@@ -483,7 +483,7 @@ DES-9 answered the questions v0.1 left open. "Decided" items are recorded in `do
 
 ### Still open
 
-1. **Readability** of the new forms (`variant`, `native`, `children`) is untested. The DES-8 sessions should use the revised fixtures.
+1. **Readability** is untested. Feedback comes from the public release (DES-8, rescoped); syntax changes after that ship with a `dac fmt` migration where possible.
 2. **Subtype acceptance for typed slots** (does `Slot<IconButton>` accept a derived component?): v0.2 says exact component and its variants only.
 3. **DS format** (tokens, enums, asset registry, native component registry, package manifest) is phase 2.
 4. **Optional element rendering**: rejected by decision 0005. The `AttributeRow.badge` prop stays unused in the fixtures; fix with a composed component if it is needed.
