@@ -9,8 +9,8 @@
   "scripts": {
     "test": "pnpm -r test",
     "lint": "eslint . --max-warnings 0",
-    "format": "prettier --write \"*.json\" pnpm-workspace.yaml \"*.js\" .prettierrc \"packages/**/*.ts\" \"packages/**/*.json\" \"apps/**/*.ts\" \"apps/**/*.json\" .github/workflows/ci.yml",
-    "format:check": "prettier --check \"*.json\" pnpm-workspace.yaml \"*.js\" .prettierrc \"packages/**/*.ts\" \"packages/**/*.json\" \"apps/**/*.ts\" \"apps/**/*.json\" .github/workflows/ci.yml",
+    "format": "prettier --write \"*.json\" pnpm-workspace.yaml \"*.js\" .prettierrc \"{packages,apps}/**/*.{ts,tsx,mjs,html,json}\" .github/workflows/ci.yml",
+    "format:check": "prettier --check \"*.json\" pnpm-workspace.yaml \"*.js\" .prettierrc \"{packages,apps}/**/*.{ts,tsx,mjs,html,json}\" .github/workflows/ci.yml",
     "typecheck": "tsc -b"
   },
   "devDependencies": {
