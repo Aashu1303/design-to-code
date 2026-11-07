@@ -1,0 +1,4 @@
+screen Home.empty extends Home
+  content
+    text: "empty"
+  Stack

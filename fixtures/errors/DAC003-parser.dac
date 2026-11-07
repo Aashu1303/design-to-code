@@ -1,0 +1,4 @@
+screen Home
+  Stack
+    Text
+    gap: md
