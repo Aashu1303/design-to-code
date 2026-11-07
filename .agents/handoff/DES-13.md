@@ -126,3 +126,19 @@ Codex, 2026-11-08. Addressed R1, R2, R3 and R5 as requested; R4 remains deferred
 - R5: Adjacent disallowed characters coalesce into one DAC036 with a full-run UTF-16 range and code-point underline. Single-character catalog wording is unchanged. Added mixed Unicode/token/comment/string recovery coverage and updated the decision note above.
 
 All checks pass: `pnpm test` (142 workspace tests, 137 compiler), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `git diff --check`. No other agents started. Ready for lead re-review.
+
+## Re-review 2
+
+Reviewer: Claude (Sonnet 5.5), 2026-11-08, `git diff d30f90c..f09ac11`. Verdict: **approved**. No blocking findings.
+
+Checks: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check` pass. Probes ran in an uncommitted scratch test, since deleted.
+
+- R1 fixed. Lexer cleans each line once; `renderFrame` only formats. Single line of bad chars: 80k → 5 ms, 320k → 8–24 ms, 1.28M → 24 ms (one coalesced diagnostic). Separated bad chars (`$ $ $`, `$a$a`, tab-separated, 160k–640k diagnostics): 80k → 25–45 ms, 320k → 82–275 ms, 1.28M → 0.5–1.2 s. Roughly 3–6x per 4x input, not 16x; no quadratic behaviour. 80k/320k/1.28M lines of `gap: $$`: 69 / 351 / 1174 ms, linear. Parse on the same inputs is the same order.
+- R2 fixed. `screen Home` with `children` plus an indented body gives only DAC027 at the `children` token (2:3–2:11); the body is skipped and the following `Stack` is kept.
+- R3 fixed. `component Foo` / `screen Home` with no body: DAC001 at the keyword (1:1) with hint "Indent at least one child by 2 spaces under this line." Bare `component`, `component\n`, `screen\n`: one DAC036 "needs a name" at the keyword, no second DAC001.
+- R5 fixed. `!!!` → one DAC036, range 2:8–2:11, underline `^~~`. `! ! !` → three single-character diagnostics. `!!a!!` → two. `!!:!!` → two. `!!-1` → one (stops before a negative number). `é😀€ x ñ` → "é😀€" (code-point width 3) and "ñ". `😀😀 "ok" ##` → one diagnostic, strings and comments untouched. NUL/SOH run coalesced. CRLF: no `\r` in frame. Tab-separated: DAC002 and DAC036 interleave, tabs shown as `→`.
+
+### Non-blocking
+
+- N1. Coalescing continues across a no-break space or other non-ASCII space: `!!<U+00A0>!!` is one diagnostic with a JSON-quoted message, which hides the NBSP. Fine; consider naming whitespace-like characters in a later pass (DES-14/LSP).
+- N2. R4 (generic hints) still deferred, as agreed.
