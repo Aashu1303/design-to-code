@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        font: 13px system-ui;
+        padding: 16px;
+        color: var(--figma-color-text, #222);
+        background: var(--figma-color-bg, white);
+      }
+      textarea {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 150px;
+        margin: 12px 0;
+      }
+      button {
+        padding: 8px 12px;
+      }
+      section {
+        border-top: 1px solid #888;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Design-as-Code</h1>
+    <p>
+      Load a bundle to review screens for export. Frame creation comes later.
+    </p>
+    <label
+      >Choose bundle JSON
+      <input id="file" type="file" accept=".json,application/json"
+    /></label>
+    <label for="source">Or paste bundle JSON</label>
+    <textarea id="source" spellcheck="false"></textarea>
+    <button id="validate" type="button">Validate and list screens</button>
+    <div id="output" aria-live="polite"></div>
+    <script>
+      /* UI_SCRIPT */
+    </script>
+  </body>
+</html>

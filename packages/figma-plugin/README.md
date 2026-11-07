@@ -1,0 +1,46 @@
+# Figma plugin scaffold
+
+One-way IR consumer: validates a bundle and lists screens for export. It does not create nodes, import libraries, or sync Figma edits back to source.
+
+## Build and load locally
+
+From the repository root, install with the pinned pnpm and Node versions, then run:
+
+```sh
+pnpm install
+pnpm --filter @dac/figma-plugin build
+```
+
+In Figma desktop, open a design file. Choose **Plugins → Development → Import plugin from manifest…**, and select this package's **dist/manifest.json**. Run **Design-as-Code** from Development. Choose `fixtures/listing.bundle.json`, or paste its JSON, then validate. The UI shows errors with field paths or screens with targets and selected profile viewport sizes. No network access is needed.
+
+Rebuild after edits and rerun the development plugin. The build bundles both browser scripts and copies the manifest and UI into `dist/`; generated files are ignored locally. The source manifest uses paths relative to that distribution folder.
+
+## Bundle contract (version 1)
+
+`Bundle`, `buildBundle`, `parseBundle`, and `listScreens` are exported from `@dac/figma-plugin`. `Bundle` is a strict Zod schema; validation includes `ir.checkProject` from `@dac/compiler`.
+
+```ts
+import { buildBundle } from '@dac/figma-plugin';
+
+const bundle = buildBundle(project, { Button: 'published-figma-component-key' });
+const json = JSON.stringify(bundle, null, 2);
+```
+
+The future CLI can call this builder directly with a compiled IR project and a component key map. The returned shape is:
+
+- `bundleVersion`: literal `"1"`, independent of the IR's version.
+- `ir`: a complete IR project, including its canonical profile definitions.
+- `profiles`: a nonempty, unique list of IR profile names selected for export; defaults to all project profiles. A screen matches the intersection of this list and its targets. Screens with no matches remain visible and are labelled accordingly.
+- `figmaKeys`: DS component name → opaque nonempty published Figma component key. Unknown names are rejected. Partial/empty maps are allowed for screen review; completeness and remote key validity belong to the later node-export implementation.
+
+No extra fields are introduced. Profile names select export scope without duplicating the IR's profile definitions. The sample intentionally has an empty key map because the hand-written listing DS does not include published Figma keys.
+
+Regenerate the committed sample from `fixtures/listing/ir/ListingDetail.ir.json`:
+
+```sh
+pnpm --filter @dac/figma-plugin sample
+```
+
+Pure logic tests run with `pnpm --filter @dac/figma-plugin test`. They require no Figma runtime. The UI treats bundle contents as text when rendering.
+
+Future export work will need token/asset payloads or resolvers, published component mappings, and decisions about state export. The current IR carries token and asset references rather than their resolved visual payloads.
