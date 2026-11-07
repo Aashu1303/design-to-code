@@ -12,11 +12,12 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Spec v0.2.1 (lead default, spec 13 items 20-21): slot children get a `children/` id segment; component-ref values use `#prop[n]`. The IR schema's id regex and `ListingDetail.ir.json` still need the `children/` segment: fold into DES-14.
 - **Wave 4 in progress (2026-11-08):** DES-13 parser (codex, hc `codex-des13`, branch `codex/DES-13`), DES-23 preview primitives (claude, `claude-des23`, `claude/DES-23`), DES-36 Figma plugin scaffold (codex, `codex-des36`, `codex/DES-36`). DES-23/36 build against the hand-written IR (Linear blocks them on DES-21; human approved starting early). Both may touch `pnpm-lock.yaml`: lead regenerates it at merge. Codex runs with `--approve-for-me --add-dir <repo>/.git` (human asked for auto mode).
 - DES-36 merged: Figma plugin scaffold (bundle format + `buildBundle`, validating UI, plugin build in `packages/figma-plugin/dist/plugin/`). Needs a human smoke test in Figma desktop (README). Root now formats `.tsx/.mjs/.html` and allows the esbuild build script.
+- DES-23 merged: `apps/preview` (React + Vite) renders IR layout primitives as flexbox, DTCG tokens → `--dac-*` CSS vars (re-themes on token file change), DS components as placeholders, profile viewport. `pnpm --filter @dac/preview dev`. Open: IR doesn't carry token values or a token file location (preview pairs by fixture folder): decide in DES-14/DES-17.
 - Next after wave 4: DES-14 lowering (fold in `children/` id segment).
 - Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
 - Tooling notes: Codex workers can't write git metadata from a worktree (sandbox); the lead commits for them after checking the diff. Workers' permission prompts need the human (the lead can't press keys in their panes). Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
-- Linear: DES-5, 6, 7, 9, 10, 11, 12, 36, 41 Done.
+- Linear: DES-5, 6, 7, 9, 10, 11, 12, 23, 36, 41 Done.
 
 ## First session (lead, run once)
 
