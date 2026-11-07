@@ -1,3 +1,4 @@
+/** Same shape as the IR's `Span` positions. Columns count UTF-16 units, like offsets. */
 export interface SourcePosition {
   line: number;
   column: number;
@@ -12,6 +13,7 @@ export interface SourceRange {
   end: SourcePosition;
 }
 
+/** `line`/`column` are for display and count code points (docs/errors.md); `range` is UTF-16. */
 export interface Diagnostic {
   file: string;
   line: number;

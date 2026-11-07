@@ -4,7 +4,7 @@ Status: DES-41 catalog for the draft [language spec v0.2](spec.md); no compiler 
 
 ## Diagnostic format
 
-A diagnostic has `file`, `line`, `column`, `code`, `severity`, `message`, `hint`, and `frame`. The file is relative to the compilation root when possible; line and column are 1-based. Columns count Unicode code points in the original line, not bytes or rendered width. CRLF counts as one line break. A frame shows the offending source line and a caret span under the offending text; indentation errors underline the leading whitespace. Spans are at least one character wide, including at end of line. For display only, a tab is shown as `→` occupying one column; locations still refer to the original text.
+A diagnostic has `file`, `line`, `column`, `code`, `severity`, `message`, `hint`, and `frame`. The file is relative to the compilation root when possible; line and column are 1-based. Columns count Unicode code points in the original line, not bytes or rendered width. The displayed `line:column` uses code points; the machine-readable `range` (shared with the IR and the language server) counts columns and offsets in UTF-16 units. CRLF counts as one line break. A frame shows the offending source line and a caret span under the offending text; indentation errors underline the leading whitespace. Spans are at least one character wide, including at end of line. For display only, a tab is shown as `→` occupying one column; locations still refer to the original text.
 
 Plain-text rendering (the examples below show exact messages and hints):
 

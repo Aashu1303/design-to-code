@@ -145,9 +145,10 @@ describe('tokens', () => {
       offset: 1,
     });
     const comment = result.tokens.find((token) => token.kind === 'COMMENT')!;
+    // Range columns are UTF-16 units: the emoji counts as 2.
     expect(comment.range.start).toEqual({
       line: 2,
-      column: 13,
+      column: 14,
       offset: source.indexOf('#'),
     });
     for (const token of result.tokens) {

@@ -7,15 +7,14 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Phase 0 done. **Spec frozen at v0.2** (tag `spec-v0.2`). Human decision: no readability sessions before building; feedback comes from the public release (DES-8 rescoped). Language stays v0.x and unstable; later syntax changes should ship with a `dac fmt` migration.
 - Error catalog v0.2 (DES-41): DAC001-DAC033, warnings DAC1xx (DAC100). Deferred: codes for `native` outside DS source and `screen X extends Y` without a dot.
 - Editor tooling planned: DES-42 language server, DES-34 thin VS Code client. DES-13/14/16 criteria extended (partial AST, name ranges, comments, symbol index, warnings).
-- **Wave 3 in progress** (Phase 1, compiler core):
-  - DES-11 lexer. Codex, hc `codex-des11`, branch `codex/DES-11`, worktree `~/Projects/design-to-code-codex-DES-11`. Reviewer: Claude.
-  - DES-12 IR schema. Claude worker, hc `claude-des12`, branch `claude/DES-12`, worktree `~/Projects/design-to-code-claude-DES-12`. Reviewer: Codex.
-  - No file overlap. At merge the lead wires `packages/compiler/src/index.ts` exports and reconciles the source-range type (`src/diagnostics.ts` from DES-11 vs the IR's location schema).
-- Next after Wave 3: DES-13 parser (needs DES-11), then DES-14 lowering (needs DES-12, DES-13).
+- **Wave 3 merged:** DES-11 lexer (Codex, Claude-reviewed) and DES-12 IR schema (Claude, Codex-reviewed). `@dac/compiler` exports `lex`, the diagnostic and range types, and `ir` (Zod schema, `checkProject`, `applyState`). Ranges everywhere count UTF-16 columns and offsets; diagnostic display `line:column` counts code points. A test keeps the lexer `SourceRange` equal to the IR `Span`.
+- Lexer review items deferred to the parser: `Photo-1` lexes as UPPER plus NUMBER and reserved words inside profile names are accepted lexically (parser must reject); invalid-character run coalescing; shared frame rendering. See `.agents/handoff/DES-11.md`.
+- IR open: id of a component used as a prop value is a provisional `#prop[n]` segment (needs a spec note); slot-child vs body-root id collision (spec 8 bug) goes to an RFC before composed-slot lowering.
+- Next: DES-13 parser, then DES-14 lowering. RFC 0003 on slot-child ids.
 - Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
 - Tooling notes: Codex workers can't write git metadata from a worktree (sandbox); the lead commits for them after checking the diff. Workers' permission prompts need the human (the lead can't press keys in their panes). Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
-- Linear: DES-5, 6, 7, 9, 10, 41 Done.
+- Linear: DES-5, 6, 7, 9, 10, 11, 12, 41 Done.
 
 ## First session (lead, run once)
 
@@ -46,6 +45,7 @@ Wave 1 tickets don't share files, so they run in parallel. Wave 2 starts once DE
 
 ## Log
 
+- 2026-11-08: Wave 3 merged (DES-11, DES-12). Lead reconciled range columns to UTF-16 and wired compiler exports.
 - 2026-11-07: Spec frozen at v0.2 without readability sessions (human decision). DES-9 Done, DES-8 rescoped. Wave 3 started: DES-11 (Codex), DES-12 (Claude).
 - 2026-11-07: Editor tooling planned: DES-42 language server (new), DES-34 now a thin VS Code client, DES-13/14/16 criteria extended for partial ASTs, name ranges, comments, symbol index, warnings.
 - 2026-11-04: DES-41 merged (Codex, Claude-reviewed, 11 non-blocking fixes applied). DES-8 session kit written.

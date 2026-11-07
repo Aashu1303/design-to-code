@@ -103,9 +103,10 @@ export function lex(source: string, file: string): LexResult {
     }
     columns[end - lineStart] = column;
     const displayLine = text.replaceAll('\t', '→');
+    // Ranges count UTF-16 units (IR, LSP); diagnostics show code-point columns (errors.md).
     const position = (at: number): SourcePosition => ({
       line,
-      column: columns[at - lineStart]!,
+      column: at - lineStart + 1,
       offset: at,
     });
     const range = (start: number, finish: number): SourceRange => ({
@@ -134,17 +135,18 @@ export function lex(source: string, file: string): LexResult {
       hint: string,
     ) => {
       const location = range(start, finish);
-      const width = Math.max(1, location.end.column - location.start.column);
+      const startColumn = columns[start - lineStart]!;
+      const width = Math.max(1, columns[finish - lineStart]! - startColumn);
       diagnostics.push({
         file,
         line,
-        column: location.start.column,
+        column: startColumn,
         code,
         severity: 'error',
         message,
         hint,
         range: location,
-        frame: `  ${line} | ${displayLine}\n${' '.repeat(String(line).length + 3)}| ${' '.repeat(location.start.column - 1)}^${'~'.repeat(width - 1)}`,
+        frame: `  ${line} | ${displayLine}\n${' '.repeat(String(line).length + 3)}| ${' '.repeat(startColumn - 1)}^${'~'.repeat(width - 1)}`,
       });
     };
     let cursor = lineStart;
