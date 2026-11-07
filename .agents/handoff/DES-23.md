@@ -18,7 +18,7 @@ Agent: claude   Branch: claude/DES-23   Commit: 66c81cc
 ## Decisions I made (and why)
 
 - **`align` default is `start`** (spec 5 lists no default). Matches Figma auto layout, which spec 5 says primitives map to 1:1, and keeps `width: hug` children hugging. CSS's own default would be `stretch`.
-- **Screen root stretches top-level elements to the frame width.** Spec doesn't say; device screens read this way. Safe areas are padding on the frame.
+- **Screen root aligns to start** (changed after review: top-level elements hug like everywhere else; use `width: fill` to span the frame). Safe areas are padding on the frame.
 - **`fill`** = `flex-grow: 1; flex-basis: 0; min-*: 0` on the parent's main axis, `align-self: stretch` on the cross axis. A size token is a fixed length with `flex-shrink: 0`. `Space` sizes along its parent's axis.
 - **`List overflow: scroll`** = vertical `overflow: auto`; `clip` = `overflow: hidden`. `snap` only applies when `scroll` is set; snapping children get `scroll-snap-align: start`.
 - **Composed instances also render as placeholders** (with their expanded body inside), per "non-primitive DS components render as a labelled placeholder box".
@@ -54,3 +54,12 @@ Codex review of `git diff main...HEAD` on `claude/DES-23` (2026-11-08).
 Verified by inspection: Stack/Row/List direction; spacing-token gap/padding and Space axis; align/justify mapping; main-axis fill growth and cross-axis fill stretch; explicit scroll/snap and List overflow CSS; labelled native/composed placeholders retain their children; profile selection, viewport dimensions and safe-area padding. DTCG conversion covers every token type currently in `fixtures/listing/ds/tokens`: color, dimension (spacing/radius), and typography (font shorthand plus letter-spacing variable). Theme generation reads the token files without hard-coding their individual names. No source-text parsing or IR-schema changes were introduced.
 
 Validation: `pnpm test` passed (96 tests overall, including 16 preview tests); `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm exec prettier --check 'apps/preview/**/*.tsx' 'apps/preview/**/*.html'`, and `pnpm --filter @dac/preview exec vite build` all passed. Existing tests cover the requested style mapping, token-file data changes, placeholders, empty List and profile selection, but jsdom does not compute flex geometry; the two layout findings above follow from the emitted CSS and need sizing regressions. No browser geometry verification was performed. Environment: pnpm 12.16.1 matches the pin; installed Node is 26.12.0 versus `.nvmrc` 26.13.0 (no nvm-managed version is installed).
+
+## Fixes (377de5f)
+
+- Blocking 1: `hug` (default or explicit) now emits `width`/`height: fit-content`, which beats `align: stretch` and keeps parent alignment; `fill` unchanged (main-axis grow, cross-axis `align-self: stretch`). Screen root `alignItems` is now `flex-start`. Tests: `layout.test.ts` (hug vs fill on both axes) and `Render.test.tsx` (top-level hug/fill Rows; hug, fill and placeholder children under `Stack align: stretch`).
+- Blocking 2: List separators get `align-self: stretch; flex: none` plus the 1px top border. Test checks the separator styles under a default (`flex-start`) List.
+- Non-blocking: `App.test.tsx` loads the listing IR with a screen targeting `ios/nope` (valid shape); asserts `unknown profile "ios/nope"` is shown and no viewport renders.
+- Root format globs: skipped (lead widened them on main).
+- Checks: `pnpm test` (preview 20 tests), `lint`, `typecheck`, `format:check`, Prettier on `apps/preview/**/*.tsx` + `index.html`, `vite build`: all pass.
+
