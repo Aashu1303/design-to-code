@@ -406,3 +406,36 @@ test.each([
     expect(elapsed).toBeLessThan(500);
   },
 );
+
+test('coalesces adjacent disallowed characters and resumes at valid tokens', () => {
+  const result = scan('!!!😀?Text ! -2 # !!!\n"!!!"');
+  expect(
+    result.diagnostics.map((d) => ({
+      code: d.code,
+      start: d.range.start.offset,
+      end: d.range.end.offset,
+    })),
+  ).toEqual([
+    { code: 'DAC036', start: 0, end: 6 },
+    { code: 'DAC036', start: 11, end: 12 },
+  ]);
+  expect(
+    result.tokens
+      .filter((t) => ['UPPER', 'NUMBER', 'COMMENT', 'STRING'].includes(t.kind))
+      .map((t) => t.text),
+  ).toEqual(['Text', '-2', '# !!!', '"!!!"']);
+  expect(result.diagnostics[0]!.frame).toContain('^~~~~');
+});
+
+test.each([
+  ['$'.repeat(320_000), 1],
+  ['$ '.repeat(160_000), 160_000],
+] as const)(
+  'bad-character lines stay within a linear scanning budget (%#)',
+  (source, count) => {
+    const start = performance.now();
+    const result = scan(source);
+    expect(result.diagnostics).toHaveLength(count);
+    expect(performance.now() - start).toBeLessThan(1000);
+  },
+);

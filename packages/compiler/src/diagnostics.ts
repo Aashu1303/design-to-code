@@ -26,13 +26,12 @@ export interface Diagnostic {
   range: SourceRange;
 }
 
-/** Display columns and width count code points; tabs occupy one visible arrow. */
+/** The caller cleans the display line once; columns and width count code points. */
 export function renderFrame(
-  line: string,
+  displayLine: string,
   lineNumber: number,
   column: number,
   width = 1,
 ): string {
-  const text = line.replace(/\r$/, '').replaceAll('\t', '→');
-  return `  ${lineNumber} | ${text}\n${' '.repeat(String(lineNumber).length + 3)}| ${' '.repeat(column - 1)}^${'~'.repeat(Math.max(1, width) - 1)}`;
+  return `  ${lineNumber} | ${displayLine}\n${' '.repeat(String(lineNumber).length + 3)}| ${' '.repeat(column - 1)}^${'~'.repeat(Math.max(1, width) - 1)}`;
 }

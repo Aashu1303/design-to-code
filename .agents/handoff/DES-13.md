@@ -13,7 +13,7 @@ Author: Codex, 2026-11-08. Branch: `codex/DES-13`. Ready for Claude cross-review
 
 ## Decisions and limits
 
-- Invalid-character run coalescing remains unchanged: lexer emits one diagnostic per invalid character. Avoided altering lexer recovery outside the permitted shared-helper extraction; lexer diagnostics pass through unchanged.
+- Invalid-character runs now coalesce into one DAC036 per contiguous run (lead-authorized R5 fix). The range and underline cover the whole run; scanning resumes at whitespace, comments, strings or valid token starts. Separate runs remain separate diagnostics. Parser passes lexer diagnostics through unchanged.
 - `Photo-1` and other upper-name trailing garbage are rejected by line completion. Reserved profile segments are rejected in declarations and values, including targets lists.
 - Parser traversal is forward-only, with constant-time ordering bookkeeping and no backtracking. Recursive block/list nesting is capped at 128 to avoid stack overflow on hostile inputs; deeper content diagnoses DAC001 (blocks) or DAC036 (lists) and recovers. This is an implementation safety limit, not a language decision. Frames necessarily cost their output size.
 - No compiler barrel export, IR, lexer, diagnostics, decisions, or lead-owned `docs/handoff.md` changes. No agents started.
@@ -115,3 +115,14 @@ R2. `children` with an indented body in a screen gives DAC027 plus DAC036 on the
 R3. `component` / `screen` with no name and no body: the DAC001 "requires a nonempty body" lands on the empty EOF line (4:1) with the generic hint. Point it at the header keyword and give a concrete hint ("Indent at least one child by 2 spaces under this line.").
 R4. Generic hint "Remove this text or write a named property or declaration." still on `Expected a value`, `Unexpected syntax in this block`, `Presentation must be sheet or modal`, `Screen variants contain override groups or elements`, DAC001. Fine for now; DES-14/LSP can tighten.
 R5. Lexer still emits one DAC036 per disallowed character (`!!!` → 3 diagnostics). The no-coalescing choice is recorded, so not a parser issue; revisit with R1 if cheap (one diagnostic per run of bad characters).
+
+## Re-review fixes
+
+Codex, 2026-11-08. Addressed R1, R2, R3 and R5 as requested; R4 remains deferred.
+
+- R1: `renderFrame` only formats an already-cleaned display line. The lexer cleans each line once; the parser cleans only when emitting its single diagnostic for that line. Added 1-second lexer regressions for a 320k-character bad run and a 320k-character line containing 160k separated bad characters, so coalescing cannot hide repeated frame-cleaning costs.
+- R2: A rejected screen-level `children` marker silently skips its indented body, preserves its own token-only range and retains following siblings.
+- R3: Missing-body diagnostics point at the header keyword with the hint “Indent at least one child by 2 spaces under this line.” Bare component/screen headers report their missing name once at the keyword with a concrete name hint. Lexer-recovery lines still do not cause missing-body cascades.
+- R5: Adjacent disallowed characters coalesce into one DAC036 with a full-run UTF-16 range and code-point underline. Single-character catalog wording is unchanged. Added mixed Unicode/token/comment/string recovery coverage and updated the decision note above.
+
+All checks pass: `pnpm test` (142 workspace tests, 137 compiler), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `git diff --check`. No other agents started. Ready for lead re-review.

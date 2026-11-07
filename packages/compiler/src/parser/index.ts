@@ -23,7 +23,8 @@ export function parse(source: string, file = '<input>'): ParseResult {
   const diagnostics = result.diagnostics;
   const tokens = result.tokens.filter((t) => t.kind !== 'COMMENT');
   const lines = source.split('\n');
-  const flaggedLines = new Set(diagnostics.map((d) => d.line));
+  const lexerLines = new Set(diagnostics.map((d) => d.line));
+  const flaggedLines = new Set(lexerLines);
   let lastSignificant: Token | undefined;
   let i = 0;
   let depth = 0;
@@ -76,7 +77,12 @@ export function parse(source: string, file = '<input>'): ParseResult {
       message,
       hint,
       range,
-      frame: renderFrame(line, range.start.line, column, width),
+      frame: renderFrame(
+        line.replaceAll('\t', '→'),
+        range.start.line,
+        column,
+        width,
+      ),
     });
   };
   const expectedWords: Partial<Record<TokenKind, string>> = {
@@ -417,7 +423,9 @@ export function parse(source: string, file = '<input>'): ParseResult {
         );
       take();
       finish();
-      return { kind: 'children', range: span(t) };
+      const range = span(t);
+      if (context === 'screen' && at('INDENT')) skipBlock();
+      return { kind: 'children', range };
     }
     let kind: Block['kind'] | undefined;
     if (!parent && ['component', 'screen', 'profile'].includes(t.kind))
@@ -451,6 +459,16 @@ export function parse(source: string, file = '<input>'): ParseResult {
     }
     if (kind !== 'element' && kind !== 'group') take();
     const block: Block = { kind, body: [], range: t.range };
+    if (
+      ['component', 'screen'].includes(kind) &&
+      ['NEWLINE', 'EOF'].includes(peek().kind)
+    )
+      error(
+        'DAC036',
+        `This ${kind} needs a name.`,
+        t,
+        `Add a name starting with a capital letter after ${kind}.`,
+      );
     const blockName =
       kind === 'profile'
         ? profileName()
@@ -520,10 +538,12 @@ export function parse(source: string, file = '<input>'): ParseResult {
         expect('DEDENT');
       }
       depth--;
-    } else if (kind !== 'element')
+    } else if (kind !== 'element' && !lexerLines.has(peek().range.start.line))
       error(
         'DAC001',
         'This declaration requires a nonempty body indented by 2 spaces.',
+        t,
+        'Indent at least one child by 2 spaces under this line.',
       );
     block.range = span(t);
     return block;

@@ -190,7 +190,7 @@ profile ios/phone
     expect(indent.diagnostics[0]).toMatchObject({ line: 2, column: 3 });
   });
   it('renders spans with tildes and visible tabs, without carriage returns', () => {
-    expect(renderFrame('a\tb😀c\r', 2, 3, 2)).toBe('  2 | a→b😀c\n    |   ^~');
+    expect(renderFrame('a→b😀c', 2, 3, 2)).toBe('  2 | a→b😀c\n    |   ^~');
     const d = parse('screen Home\r\n  Stack\r\n    on tapp: back\r\n')
       .diagnostics[0]!;
     expect(d).toMatchObject({ line: 3, column: 8 });
@@ -265,6 +265,37 @@ profile ios/phone
       'children',
     ]);
   });
+  it('skips the rejected screen children body without a cascade', () => {
+    const result = parse(
+      'screen Home\n  children\n    Stack\n      Text\n  Row\n',
+    );
+    expect(result.diagnostics).toHaveLength(1);
+    expect(result.diagnostics[0]).toMatchObject({
+      code: 'DAC027',
+      line: 2,
+      column: 3,
+    });
+    expect((result.ast.body[0] as Block).body).toMatchObject([
+      { kind: 'children' },
+      { kind: 'element', name: { text: 'Row' } },
+    ]);
+  });
+  it.each(['component', 'screen'])(
+    'points empty %s errors at the header',
+    (kind) => {
+      for (const header of [kind, `${kind} Empty`]) {
+        const result = parse(`${header}\n\n\n`);
+        expect(result.diagnostics).toHaveLength(1);
+        expect(result.diagnostics[0]).toMatchObject({ line: 1, column: 1 });
+        if (header !== kind) {
+          expect(result.diagnostics[0]!.code).toBe('DAC001');
+          expect(result.diagnostics[0]!.hint).toBe(
+            'Indent at least one child by 2 spaces under this line.',
+          );
+        } else expect(result.diagnostics[0]!.hint).toContain('Add a name');
+      }
+    },
+  );
   it('stays fast on a long error-dense line and emits one diagnostic', () => {
     const source = `screen Home\n  targets: [${','.repeat(80000)}]\n  Stack\n`;
     const start = performance.now();
