@@ -34,4 +34,39 @@ Machine Node is 26.12.0; `.nvmrc` requests 26.13.0. Used installed Node and pinn
 
 ## Review
 
-Pending Claude cross-review by the lead.
+Reviewer: Claude (Opus 5.5), 2026-11-08, branch `codex/DES-13` at 8933457. Verdict: **changes requested** (2 blocking, rest non-blocking).
+
+Checks: `pnpm test` (109 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` all pass. Scratch probes (≈40 spec/edge inputs, perf runs) were run in an uncommitted test file and deleted.
+
+Criteria:
+
+- [x] `parse(source, file)` returns `{ ast, diagnostics }` with lexer diagnostics included.
+- [x] Top-level forms, component headers (native/extends), props/variant/root order, screen variants, profile and groups. Grammar matches EBNF on every production I tried: nested lists, `[]`, all literal kinds, `Slot<X>`, `T[]`, `go X.v as sheet|modal`, `back`, `state default`, slot marker, screen variant forms, state blocks rejected in variants, properties rejected in screen variants, elements rejected in component variants.
+- [x] Properties before children (DAC003, incl. after slot marker and screen properties after elements); elements before states.
+- [ ] Recovery: several errors per file and never throws: yes. No cascades: **no** (blocking 1).
+- [x] Partial AST on broken input: declarations after errors survive; partially typed lines keep what parsed.
+- [x] Per-name ranges: checked offsets for use name/version, screen/element name+variant, prop names, event, go target name+variant, presentation, profile values. All exact, UTF-16, BOM handled.
+- [x] Comments: positioned side list, all trailing and whole-line comments kept.
+- [x] Lexer deferrals: `Photo-1` rejected in headers, element lines, values and `go` targets; reserved profile segments rejected; no-coalescing choice recorded.
+- [x] Listing fixtures parse clean; one failing fixture per emitted code.
+- [ ] Linear time: linear on valid and junk-heavy input; **quadratic on error-dense lines** (blocking 2).
+
+### Blocking
+
+1. **Cascading diagnostics at the same spot.** The parser adds its own error on top of a lexer error or its own earlier error on the same line:
+   - Lexer error then parser DAC036: `gap: md, padding: sm` gives DAC015 **and** DAC036 "Unexpected text after this line" at 4:12. Tab line gives DAC002 + DAC001 "requires a nonempty body" + DAC036. Bad dedent gives the lexer's DAC001 + DAC036 at 4:1.
+   - `expect`/`value` failure then `finish()`: `on tap: go home`, `gap: state`, `on tap: state Saved`, `gap md` each give two DAC036 at the same column ("Expected UPPER…" + "Unexpected text…"). `gap: ,` gives three (DAC015 + "Expected a value" + "Unexpected text").
+   - An unexpected header with a body: `state s` inside a screen variant gives 3 errors (header, trailing text, then the INDENT at column 1). An over-indented line (`    Stack` under a screen) is reported at 3:1 (the INDENT) instead of at `Stack`.
+   errors.md says "avoid follow-on errors caused by that failure". Suggested fix: at most one parser diagnostic per line, and none on a line the lexer already flagged; `finish()` skips silently when the line already has an error; when a statement is rejected, skip its indented block without a second error; report INDENT-led errors at the first real token.
+2. **Quadratic time on many errors in one line.** `targets: [,,,,…]`: 5k commas 21 ms, 20k 277 ms, 80k 4.6 s (16x per 4x). Each `error()` re-slices and spreads the whole line to compute the code-point column and copies the line into the frame. The 20k-element test only covers valid input. Fix 1 (one diagnostic per line) also fixes this; alternatively stop the list at its first bad item. Please add a test on an error-dense long line.
+
+### Non-blocking
+
+3. **Frame helper not shared and off-format.** The brief allowed extracting the lexer frame code into `diagnostics.ts`; the parser has its own copy that draws a single `^` (no `~` span), shows tabs raw instead of `→`, and keeps the `\r` of CRLF lines in the frame. Extract one helper and use the token range width.
+4. **Messages and hints.** Every diagnostic has the same generic hint. Some messages leak token kinds or raw newlines (`Expected ], found \n.`, `Expected UPPER, found home.`). DAC003 drops the property name the catalog uses ("The gap property comes after…"). Use plain words ("a screen name", "end of line") and fill the hint with the concrete edit where cheap.
+5. **DAC020 location.** Catalog points at `native` (1:21 in its example); the parser points at `extends` (fixture expects 1:23). For `extends B native` the trailing `native` is consumed but not kept in the AST.
+6. **Event error location.** `on tapp: back` is reported at `on`, not at `tapp`; the event name has its own range.
+7. **Empty-text names in partial AST.** `go home` / `go` produce `target.name = { text: '', range: <next token> }` instead of omitting the name. The handoff says missing names may be absent; make that the only form so DES-14/DES-42 have one check.
+8. **Node ranges include the trailing comment and NEWLINE.** `use acme-ds@3.2 # c\n` has range 0–20, so comment `# c` lies inside the `use` node and the range covers the line break. End statement ranges at the last significant token (before `finish()`), which also makes comment attachment for DES-15 unambiguous.
+9. **Catalog codes for syntax cases the catalog names.** `children` directly in a screen body gets DAC036; errors.md scope notes say DAC027 covers a children marker in a screen. Multiple `use` lines are not reported (spec 3.1 calls it an error, no code); fine for DES-14 but list it under open questions. `children: x` as an element property is accepted and left for DAC024 in DES-14: fine, note it.
+10. **`on` accepted in profile bodies and screen property position.** EBNF allows it (`property` includes interactions), so not a parser bug; DES-14 must reject it. Worth a line in open questions.
