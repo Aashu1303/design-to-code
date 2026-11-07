@@ -81,3 +81,22 @@ Reviewed `main...HEAD` at `d807537` against the brief, AGENTS.md, spec v0.2 sect
 - JSON Schema matches current generation from ProjectShape; absence of cross-reference checks there is documented. Closed shapes/actions/triggers provide no expression, binding, condition, loop or visibility mechanism. Props/slots remain static composition allowed by decisions 0002/0005.
 - All project/profile/component/screen/variant/native/slot/value/navigation forms have shapes. Resolved composed-state effects are the material coverage gap; nested template-list substitution needs follow-up.
 - Compared ListingDetail and ContactSheet trees, defaults, composed substitutions, variants, ten component declarations, three profiles and saved-state heart-filled/state-default overrides against fixtures/listing. No content discrepancy found. Optional badge correctly remains unused, without conditional rendering. Omitting unrelated ListingList/ListingDetail.empty is appropriate for this focused example. Example path/pin ids follow spec 8 except the disclosed #empty extension. All 220 spans were checked against source line/column/offset in UTF-16.
+
+## Review resolution
+
+Agent: claude   Commit: e47adea
+
+1. **Fixed (blocking).** `State` now has `effects: { target, element }[]` beside the source `overrides`, one per group in the same order. `element` is the target's whole subtree with the override applied and re-substituted through any expanded component body. `applyState(screen, name)` (`apply.ts`, exported) replaces each target subtree in order. New test pins the ListingDetail `HostCard` as `host`, renames it in a state and checks the nested `Text.title` in `applyState` output. The fixture's `saved` state carries its effect.
+2. **Fixed (blocking).** `Override.target` and `Effect.target` must be screen pins (`Screen:name`), so automatic paths and component-body ids are rejected by shape. Tests cover `ListingDetail:NavBar[1]` and the body-authored `Label`. Sources and effects stay separate. The checker requires effect targets to match the override targets in order, the effect element to be the target (same id/type/variant), and every override value and interaction to be in the effect.
+3. **Fixed (blocking).** Override props go through the same `checkRefs` as elements, and every effect element through `checkElement` in the screen/state context. Each state's effective tree (`applyEffects`) is re-checked for unique, prefixed ids, so replacing a subtree isn't a duplicate. Test: override `attributes.empty` with a `Missing` reference is rejected.
+4. **Done.** README has "What `Project.parse` guarantees, and what it trusts", listing each probe class from the review as trusted from DES-14.
+5. **Fixed.** `TemplateValue` lists recurse through `TemplateValue`, and `checkPropRef` recurses into them. Test included.
+6. **Fixed.** `Span` refines `end >= start` (offset, and line/column). It's a Zod refinement, so not in the JSON Schema; README says so.
+7. **Fixed.** `index.ts` no longer re-exports `json-schema.ts`. Generation stays dev tooling.
+8. No action.
+- **Q1 fixed.** Reference element ids are `<owner>#<prop>` plus `[n]` per list level (`#items[2]`); the id regex allows it, and the checker requires the exact id. Tests cover both forms. Still provisional pending a spec 8 note.
+- **Q2 left for the lead** (spec fix), as instructed.
+
+Not checked, trusted (in README): that effect descendants are correctly re-substituted. The checker verifies the target's own props/interactions only.
+
+Verify: `pnpm test` (compiler 30 tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` all pass; `pnpm --filter @dac/compiler ir:schema` leaves no diff.
