@@ -6,6 +6,17 @@
   "exports": "./src/index.ts",
   "scripts": {
     "test": "vitest run src",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "build": "node build.mjs",
+    "sample": "node build.mjs --sample && prettier --write fixtures/listing.bundle.json"
+  },
+  "dependencies": {
+    "@dac/compiler": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.142.0",
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2"
   }
 }
