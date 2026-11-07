@@ -86,3 +86,32 @@ Codex, 2026-11-08, following Claude review. Addressed blocking 1–2 and non-blo
 - Missing reference/declaration names are omitted rather than represented by empty text. Statement/block ranges end at the last significant token, excluding trailing comments, newlines and dedents. Added DAC027 handling and a failing fixture for screen-level children markers.
 
 Verification: `pnpm test` (136 workspace tests, 131 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` pass. Same installed Node/pnpm versions as above. No other agents started. Ready for lead re-review.
+
+## Re-review
+
+Reviewer: Claude (Opus 5.5), 2026-11-08, `git diff 60a29f7..539929d`. Verdict: **changes requested** (1 blocking, small; rest non-blocking).
+
+Checks: `pnpm test` (131 compiler tests, all workspaces pass), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `git diff --check` pass. Probes (≈35 cascade inputs, parser/lexer perf, old-vs-new lexer comparison) ran in uncommitted scratch tests, since deleted.
+
+Findings 1–9:
+
+- [x] 1 Cascades. Every earlier probe now yields one diagnostic at the right spot: `gap: md, padding: sm` → DAC015 only; `on tap: go home`, `gap: state`, `on tap: state Saved`, `gap md`, `gap: ,` → one each; tab line, bad dedent, over-indent → lexer diagnostic only; `state s` in a screen variant → one error, body skipped, sibling `Stack` kept.
+- [x] 2 Parser perf. `targets: [,,,…]` 80k → 11 ms, 320k → 43 ms, one diagnostic. 32k bad lines → 77–120 ms. Valid 320k-item list 112 ms. Linear.
+- [x] 3 Frame helper shared; tildes, `→` tabs, no `\r`. `lexer/index.test.ts` untouched and passes. Lexer output identical to 60a29f7 on tab/CRLF/emoji/dedent/comma inputs; only change is a lone `\r` at EOF with no `\n` now dropped from the frame (improvement). But see blocking R1.
+- [x] 4 Messages: no token kinds or raw newlines leak; DAC003 names the property; expected-token hints concrete.
+- [x] 5 DAC020 at `native` in both orders, `native` kept in AST.
+- [x] 6 Event errors at the event name.
+- [x] 7 Missing names omitted (`Reference.name?`).
+- [x] 8 Ranges end at the last significant token (checked via the new CRLF/comment test and probes).
+- [x] 9 DAC027 for screen-level `children` with fixture; open questions list multiple `use` and `on` placement.
+
+### Blocking
+
+R1. **Lexer perf regression from the frame extraction.** `renderFrame` runs `replace(/\r$/)` and `replaceAll('\t', '→')` on the whole line for every diagnostic; before, the lexer built `displayLine` once per line. The lexer emits one diagnostic per bad character, so an error-dense line is now quadratic: `gap: $$$…` 80k → 146 ms (was 60), 320k → 1.79 s (was 211 ms), ~12x per 4x. Same criterion as review 2. Fix: let `renderFrame` take the already-cleaned display line (lexer computes it once per line as before; parser renders at most once per line anyway), or memoise by line. Add a lexer test on a long line of bad characters with a time budget.
+
+### Non-blocking
+
+R2. `children` with an indented body in a screen gives DAC027 plus DAC036 on the body line; skip the body like other rejected statements.
+R3. `component` / `screen` with no name and no body: the DAC001 "requires a nonempty body" lands on the empty EOF line (4:1) with the generic hint. Point it at the header keyword and give a concrete hint ("Indent at least one child by 2 spaces under this line.").
+R4. Generic hint "Remove this text or write a named property or declaration." still on `Expected a value`, `Unexpected syntax in this block`, `Presentation must be sheet or modal`, `Screen variants contain override groups or elements`, DAC001. Fine for now; DES-14/LSP can tighten.
+R5. Lexer still emits one DAC036 per disallowed character (`!!!` → 3 diagnostics). The no-coalescing choice is recorded, so not a parser issue; revisit with R1 if cheap (one diagnostic per run of bad characters).
