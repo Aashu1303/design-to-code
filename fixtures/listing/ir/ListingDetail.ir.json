@@ -1,0 +1,4810 @@
+{
+  "version": "0.2",
+  "ds": {
+    "name": "acme-ds",
+    "version": "3.2"
+  },
+  "profiles": [
+    {
+      "name": "ios/iphone-15",
+      "platform": "ios",
+      "viewport": {
+        "width": 393,
+        "height": 852
+      },
+      "density": 3,
+      "safeArea": {
+        "top": 59,
+        "bottom": 34,
+        "leading": 0,
+        "trailing": 0
+      },
+      "span": {
+        "file": "ds/profiles/ios-iphone-15.dac",
+        "start": {
+          "line": 1,
+          "column": 1,
+          "offset": 0
+        },
+        "end": {
+          "line": 7,
+          "column": 15,
+          "offset": 108
+        }
+      }
+    },
+    {
+      "name": "android/compact",
+      "platform": "android",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "density": 2.75,
+      "safeArea": {
+        "top": 24,
+        "bottom": 0,
+        "leading": 0,
+        "trailing": 0
+      },
+      "span": {
+        "file": "ds/profiles/android-compact.dac",
+        "start": {
+          "line": 1,
+          "column": 1,
+          "offset": 0
+        },
+        "end": {
+          "line": 7,
+          "column": 14,
+          "offset": 116
+        }
+      }
+    },
+    {
+      "name": "web/desktop",
+      "platform": "web",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "density": 1,
+      "safeArea": {
+        "top": 0,
+        "bottom": 0,
+        "leading": 0,
+        "trailing": 0
+      },
+      "span": {
+        "file": "ds/profiles/web-desktop.dac",
+        "start": {
+          "line": 1,
+          "column": 1,
+          "offset": 0
+        },
+        "end": {
+          "line": 4,
+          "column": 13,
+          "offset": 69
+        }
+      }
+    }
+  ],
+  "components": [
+    {
+      "name": "AttributeRow",
+      "native": false,
+      "extends": null,
+      "props": [
+        {
+          "name": "icon",
+          "type": {
+            "kind": "icon"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/AttributeRow.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 52
+            },
+            "end": {
+              "line": 5,
+              "column": 15,
+              "offset": 62
+            }
+          }
+        },
+        {
+          "name": "label",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/AttributeRow.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 67
+            },
+            "end": {
+              "line": 6,
+              "column": 16,
+              "offset": 78
+            }
+          }
+        },
+        {
+          "name": "value",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/AttributeRow.dac",
+            "start": {
+              "line": 7,
+              "column": 5,
+              "offset": 83
+            },
+            "end": {
+              "line": 7,
+              "column": 16,
+              "offset": 94
+            }
+          }
+        },
+        {
+          "name": "badge",
+          "type": {
+            "kind": "text"
+          },
+          "default": {
+            "kind": "none"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/AttributeRow.dac",
+            "start": {
+              "line": 8,
+              "column": 5,
+              "offset": 99
+            },
+            "end": {
+              "line": 8,
+              "column": 23,
+              "offset": 117
+            }
+          }
+        }
+      ],
+      "variants": [],
+      "slot": null,
+      "root": {
+        "localId": "Row[1]",
+        "kind": "primitive",
+        "type": "Row",
+        "variant": null,
+        "props": {
+          "justify": {
+            "value": {
+              "kind": "enum",
+              "type": "Justify",
+              "value": "between"
+            },
+            "span": {
+              "file": "ds/components/AttributeRow.dac",
+              "start": {
+                "line": 10,
+                "column": 5,
+                "offset": 128
+              },
+              "end": {
+                "line": 10,
+                "column": 21,
+                "offset": 144
+              }
+            }
+          },
+          "padding": {
+            "value": {
+              "kind": "token",
+              "category": "spacing",
+              "name": "xs"
+            },
+            "span": {
+              "file": "ds/components/AttributeRow.dac",
+              "start": {
+                "line": 11,
+                "column": 5,
+                "offset": 149
+              },
+              "end": {
+                "line": 11,
+                "column": 16,
+                "offset": 160
+              }
+            }
+          }
+        },
+        "interactions": [],
+        "children": [
+          {
+            "localId": "Row[1]/Label[1]",
+            "kind": "native",
+            "type": "Label",
+            "variant": null,
+            "props": {
+              "icon": {
+                "value": {
+                  "kind": "prop",
+                  "name": "icon"
+                },
+                "span": {
+                  "file": "ds/components/AttributeRow.dac",
+                  "start": {
+                    "line": 13,
+                    "column": 7,
+                    "offset": 177
+                  },
+                  "end": {
+                    "line": 13,
+                    "column": 17,
+                    "offset": 187
+                  }
+                }
+              },
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "label"
+                },
+                "span": {
+                  "file": "ds/components/AttributeRow.dac",
+                  "start": {
+                    "line": 14,
+                    "column": 7,
+                    "offset": 194
+                  },
+                  "end": {
+                    "line": 14,
+                    "column": 18,
+                    "offset": 205
+                  }
+                }
+              },
+              "tone": {
+                "value": {
+                  "kind": "enum",
+                  "type": "Tone",
+                  "value": "secondary"
+                },
+                "span": {
+                  "file": "ds/components/AttributeRow.dac",
+                  "start": {
+                    "line": 15,
+                    "column": 7,
+                    "offset": 212
+                  },
+                  "end": {
+                    "line": 15,
+                    "column": 22,
+                    "offset": 227
+                  }
+                }
+              }
+            },
+            "interactions": [],
+            "children": [],
+            "span": {
+              "file": "ds/components/AttributeRow.dac",
+              "start": {
+                "line": 12,
+                "column": 5,
+                "offset": 165
+              },
+              "end": {
+                "line": 15,
+                "column": 22,
+                "offset": 227
+              }
+            }
+          },
+          {
+            "localId": "Row[1]/Text[1]",
+            "kind": "native",
+            "type": "Text",
+            "variant": "body",
+            "props": {
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "value"
+                },
+                "span": {
+                  "file": "ds/components/AttributeRow.dac",
+                  "start": {
+                    "line": 17,
+                    "column": 7,
+                    "offset": 248
+                  },
+                  "end": {
+                    "line": 17,
+                    "column": 18,
+                    "offset": 259
+                  }
+                }
+              }
+            },
+            "interactions": [],
+            "children": [],
+            "span": {
+              "file": "ds/components/AttributeRow.dac",
+              "start": {
+                "line": 16,
+                "column": 5,
+                "offset": 232
+              },
+              "end": {
+                "line": 17,
+                "column": 18,
+                "offset": 259
+              }
+            }
+          }
+        ],
+        "span": {
+          "file": "ds/components/AttributeRow.dac",
+          "start": {
+            "line": 9,
+            "column": 3,
+            "offset": 120
+          },
+          "end": {
+            "line": 17,
+            "column": 18,
+            "offset": 259
+          }
+        }
+      },
+      "span": {
+        "file": "ds/components/AttributeRow.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 17,
+          "column": 18,
+          "offset": 259
+        }
+      }
+    },
+    {
+      "name": "Button",
+      "native": true,
+      "extends": null,
+      "props": [
+        {
+          "name": "label",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Button.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 53
+            },
+            "end": {
+              "line": 5,
+              "column": 16,
+              "offset": 64
+            }
+          }
+        },
+        {
+          "name": "tone",
+          "type": {
+            "kind": "ds",
+            "name": "Tone"
+          },
+          "default": {
+            "kind": "enum",
+            "type": "Tone",
+            "value": "primary"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Button.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 69
+            },
+            "end": {
+              "line": 6,
+              "column": 25,
+              "offset": 89
+            }
+          }
+        }
+      ],
+      "variants": [
+        {
+          "name": "primary",
+          "values": {
+            "tone": {
+              "value": {
+                "kind": "enum",
+                "type": "Tone",
+                "value": "primary"
+              },
+              "span": {
+                "file": "ds/components/Button.dac",
+                "start": {
+                  "line": 8,
+                  "column": 5,
+                  "offset": 112
+                },
+                "end": {
+                  "line": 8,
+                  "column": 18,
+                  "offset": 125
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Button.dac",
+            "start": {
+              "line": 7,
+              "column": 3,
+              "offset": 92
+            },
+            "end": {
+              "line": 8,
+              "column": 18,
+              "offset": 125
+            }
+          }
+        },
+        {
+          "name": "secondary",
+          "values": {
+            "tone": {
+              "value": {
+                "kind": "enum",
+                "type": "Tone",
+                "value": "secondary"
+              },
+              "span": {
+                "file": "ds/components/Button.dac",
+                "start": {
+                  "line": 10,
+                  "column": 5,
+                  "offset": 150
+                },
+                "end": {
+                  "line": 10,
+                  "column": 20,
+                  "offset": 165
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Button.dac",
+            "start": {
+              "line": 9,
+              "column": 3,
+              "offset": 128
+            },
+            "end": {
+              "line": 10,
+              "column": 20,
+              "offset": 165
+            }
+          }
+        },
+        {
+          "name": "ghost",
+          "values": {
+            "tone": {
+              "value": {
+                "kind": "enum",
+                "type": "Tone",
+                "value": "ghost"
+              },
+              "span": {
+                "file": "ds/components/Button.dac",
+                "start": {
+                  "line": 12,
+                  "column": 5,
+                  "offset": 186
+                },
+                "end": {
+                  "line": 12,
+                  "column": 16,
+                  "offset": 197
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Button.dac",
+            "start": {
+              "line": 11,
+              "column": 3,
+              "offset": 168
+            },
+            "end": {
+              "line": 12,
+              "column": 16,
+              "offset": 197
+            }
+          }
+        }
+      ],
+      "slot": null,
+      "root": null,
+      "span": {
+        "file": "ds/components/Button.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 12,
+          "column": 16,
+          "offset": 197
+        }
+      }
+    },
+    {
+      "name": "EmptyState",
+      "native": false,
+      "extends": null,
+      "props": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/EmptyState.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 50
+            },
+            "end": {
+              "line": 5,
+              "column": 16,
+              "offset": 61
+            }
+          }
+        },
+        {
+          "name": "body",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/EmptyState.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 66
+            },
+            "end": {
+              "line": 6,
+              "column": 15,
+              "offset": 76
+            }
+          }
+        }
+      ],
+      "variants": [
+        {
+          "name": "noAttributes",
+          "values": {
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "No details yet"
+              },
+              "span": {
+                "file": "ds/components/EmptyState.dac",
+                "start": {
+                  "line": 8,
+                  "column": 5,
+                  "offset": 104
+                },
+                "end": {
+                  "line": 8,
+                  "column": 28,
+                  "offset": 127
+                }
+              }
+            },
+            "body": {
+              "value": {
+                "kind": "string",
+                "value": "The host has not added any details."
+              },
+              "span": {
+                "file": "ds/components/EmptyState.dac",
+                "start": {
+                  "line": 9,
+                  "column": 5,
+                  "offset": 132
+                },
+                "end": {
+                  "line": 9,
+                  "column": 48,
+                  "offset": 175
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/EmptyState.dac",
+            "start": {
+              "line": 7,
+              "column": 3,
+              "offset": 79
+            },
+            "end": {
+              "line": 9,
+              "column": 48,
+              "offset": 175
+            }
+          }
+        },
+        {
+          "name": "noListings",
+          "values": {
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "No listings yet"
+              },
+              "span": {
+                "file": "ds/components/EmptyState.dac",
+                "start": {
+                  "line": 11,
+                  "column": 5,
+                  "offset": 201
+                },
+                "end": {
+                  "line": 11,
+                  "column": 29,
+                  "offset": 225
+                }
+              }
+            },
+            "body": {
+              "value": {
+                "kind": "string",
+                "value": "Check back soon."
+              },
+              "span": {
+                "file": "ds/components/EmptyState.dac",
+                "start": {
+                  "line": 12,
+                  "column": 5,
+                  "offset": 230
+                },
+                "end": {
+                  "line": 12,
+                  "column": 29,
+                  "offset": 254
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/EmptyState.dac",
+            "start": {
+              "line": 10,
+              "column": 3,
+              "offset": 178
+            },
+            "end": {
+              "line": 12,
+              "column": 29,
+              "offset": 254
+            }
+          }
+        }
+      ],
+      "slot": null,
+      "root": {
+        "localId": "Stack[1]",
+        "kind": "primitive",
+        "type": "Stack",
+        "variant": null,
+        "props": {
+          "gap": {
+            "value": {
+              "kind": "token",
+              "category": "spacing",
+              "name": "sm"
+            },
+            "span": {
+              "file": "ds/components/EmptyState.dac",
+              "start": {
+                "line": 14,
+                "column": 5,
+                "offset": 267
+              },
+              "end": {
+                "line": 14,
+                "column": 12,
+                "offset": 274
+              }
+            }
+          },
+          "padding": {
+            "value": {
+              "kind": "token",
+              "category": "spacing",
+              "name": "lg"
+            },
+            "span": {
+              "file": "ds/components/EmptyState.dac",
+              "start": {
+                "line": 15,
+                "column": 5,
+                "offset": 279
+              },
+              "end": {
+                "line": 15,
+                "column": 16,
+                "offset": 290
+              }
+            }
+          },
+          "align": {
+            "value": {
+              "kind": "enum",
+              "type": "Align",
+              "value": "center"
+            },
+            "span": {
+              "file": "ds/components/EmptyState.dac",
+              "start": {
+                "line": 16,
+                "column": 5,
+                "offset": 295
+              },
+              "end": {
+                "line": 16,
+                "column": 18,
+                "offset": 308
+              }
+            }
+          }
+        },
+        "interactions": [],
+        "children": [
+          {
+            "localId": "Stack[1]/Text[1]",
+            "kind": "native",
+            "type": "Text",
+            "variant": "title",
+            "props": {
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "title"
+                },
+                "span": {
+                  "file": "ds/components/EmptyState.dac",
+                  "start": {
+                    "line": 18,
+                    "column": 7,
+                    "offset": 330
+                  },
+                  "end": {
+                    "line": 18,
+                    "column": 18,
+                    "offset": 341
+                  }
+                }
+              }
+            },
+            "interactions": [],
+            "children": [],
+            "span": {
+              "file": "ds/components/EmptyState.dac",
+              "start": {
+                "line": 17,
+                "column": 5,
+                "offset": 313
+              },
+              "end": {
+                "line": 18,
+                "column": 18,
+                "offset": 341
+              }
+            }
+          },
+          {
+            "localId": "Stack[1]/Text[2]",
+            "kind": "native",
+            "type": "Text",
+            "variant": "body",
+            "props": {
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "body"
+                },
+                "span": {
+                  "file": "ds/components/EmptyState.dac",
+                  "start": {
+                    "line": 20,
+                    "column": 7,
+                    "offset": 362
+                  },
+                  "end": {
+                    "line": 20,
+                    "column": 17,
+                    "offset": 372
+                  }
+                }
+              }
+            },
+            "interactions": [],
+            "children": [],
+            "span": {
+              "file": "ds/components/EmptyState.dac",
+              "start": {
+                "line": 19,
+                "column": 5,
+                "offset": 346
+              },
+              "end": {
+                "line": 20,
+                "column": 17,
+                "offset": 372
+              }
+            }
+          }
+        ],
+        "span": {
+          "file": "ds/components/EmptyState.dac",
+          "start": {
+            "line": 13,
+            "column": 3,
+            "offset": 257
+          },
+          "end": {
+            "line": 20,
+            "column": 17,
+            "offset": 372
+          }
+        }
+      },
+      "span": {
+        "file": "ds/components/EmptyState.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 20,
+          "column": 17,
+          "offset": 372
+        }
+      }
+    },
+    {
+      "name": "HostCard",
+      "native": false,
+      "extends": null,
+      "props": [
+        {
+          "name": "name",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/HostCard.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 48
+            },
+            "end": {
+              "line": 5,
+              "column": 15,
+              "offset": 58
+            }
+          }
+        },
+        {
+          "name": "since",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/HostCard.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 63
+            },
+            "end": {
+              "line": 6,
+              "column": 16,
+              "offset": 74
+            }
+          }
+        }
+      ],
+      "variants": [],
+      "slot": null,
+      "root": {
+        "localId": "Row[1]",
+        "kind": "primitive",
+        "type": "Row",
+        "variant": null,
+        "props": {
+          "gap": {
+            "value": {
+              "kind": "token",
+              "category": "spacing",
+              "name": "md"
+            },
+            "span": {
+              "file": "ds/components/HostCard.dac",
+              "start": {
+                "line": 8,
+                "column": 5,
+                "offset": 85
+              },
+              "end": {
+                "line": 8,
+                "column": 12,
+                "offset": 92
+              }
+            }
+          },
+          "padding": {
+            "value": {
+              "kind": "token",
+              "category": "spacing",
+              "name": "md"
+            },
+            "span": {
+              "file": "ds/components/HostCard.dac",
+              "start": {
+                "line": 9,
+                "column": 5,
+                "offset": 97
+              },
+              "end": {
+                "line": 9,
+                "column": 16,
+                "offset": 108
+              }
+            }
+          },
+          "align": {
+            "value": {
+              "kind": "enum",
+              "type": "Align",
+              "value": "center"
+            },
+            "span": {
+              "file": "ds/components/HostCard.dac",
+              "start": {
+                "line": 10,
+                "column": 5,
+                "offset": 113
+              },
+              "end": {
+                "line": 10,
+                "column": 18,
+                "offset": 126
+              }
+            }
+          }
+        },
+        "interactions": [],
+        "children": [
+          {
+            "localId": "Row[1]/Stack[1]",
+            "kind": "primitive",
+            "type": "Stack",
+            "variant": null,
+            "props": {
+              "gap": {
+                "value": {
+                  "kind": "token",
+                  "category": "spacing",
+                  "name": "xs"
+                },
+                "span": {
+                  "file": "ds/components/HostCard.dac",
+                  "start": {
+                    "line": 12,
+                    "column": 7,
+                    "offset": 143
+                  },
+                  "end": {
+                    "line": 12,
+                    "column": 14,
+                    "offset": 150
+                  }
+                }
+              }
+            },
+            "interactions": [],
+            "children": [
+              {
+                "localId": "Row[1]/Stack[1]/Text[1]",
+                "kind": "native",
+                "type": "Text",
+                "variant": "title",
+                "props": {
+                  "text": {
+                    "value": {
+                      "kind": "prop",
+                      "name": "name"
+                    },
+                    "span": {
+                      "file": "ds/components/HostCard.dac",
+                      "start": {
+                        "line": 14,
+                        "column": 9,
+                        "offset": 176
+                      },
+                      "end": {
+                        "line": 14,
+                        "column": 19,
+                        "offset": 186
+                      }
+                    }
+                  }
+                },
+                "interactions": [],
+                "children": [],
+                "span": {
+                  "file": "ds/components/HostCard.dac",
+                  "start": {
+                    "line": 13,
+                    "column": 7,
+                    "offset": 157
+                  },
+                  "end": {
+                    "line": 14,
+                    "column": 19,
+                    "offset": 186
+                  }
+                }
+              },
+              {
+                "localId": "Row[1]/Stack[1]/Text[2]",
+                "kind": "native",
+                "type": "Text",
+                "variant": "caption",
+                "props": {
+                  "text": {
+                    "value": {
+                      "kind": "prop",
+                      "name": "since"
+                    },
+                    "span": {
+                      "file": "ds/components/HostCard.dac",
+                      "start": {
+                        "line": 16,
+                        "column": 9,
+                        "offset": 214
+                      },
+                      "end": {
+                        "line": 16,
+                        "column": 20,
+                        "offset": 225
+                      }
+                    }
+                  }
+                },
+                "interactions": [],
+                "children": [],
+                "span": {
+                  "file": "ds/components/HostCard.dac",
+                  "start": {
+                    "line": 15,
+                    "column": 7,
+                    "offset": 193
+                  },
+                  "end": {
+                    "line": 16,
+                    "column": 20,
+                    "offset": 225
+                  }
+                }
+              }
+            ],
+            "span": {
+              "file": "ds/components/HostCard.dac",
+              "start": {
+                "line": 11,
+                "column": 5,
+                "offset": 131
+              },
+              "end": {
+                "line": 16,
+                "column": 20,
+                "offset": 225
+              }
+            }
+          }
+        ],
+        "span": {
+          "file": "ds/components/HostCard.dac",
+          "start": {
+            "line": 7,
+            "column": 3,
+            "offset": 77
+          },
+          "end": {
+            "line": 16,
+            "column": 20,
+            "offset": 225
+          }
+        }
+      },
+      "span": {
+        "file": "ds/components/HostCard.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 16,
+          "column": 20,
+          "offset": 225
+        }
+      }
+    },
+    {
+      "name": "IconButton",
+      "native": true,
+      "extends": null,
+      "props": [
+        {
+          "name": "icon",
+          "type": {
+            "kind": "icon"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/IconButton.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 57
+            },
+            "end": {
+              "line": 5,
+              "column": 15,
+              "offset": 67
+            }
+          }
+        }
+      ],
+      "variants": [],
+      "slot": null,
+      "root": null,
+      "span": {
+        "file": "ds/components/IconButton.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 5,
+          "column": 15,
+          "offset": 67
+        }
+      }
+    },
+    {
+      "name": "ImagePager",
+      "native": true,
+      "extends": null,
+      "props": [
+        {
+          "name": "images",
+          "type": {
+            "kind": "list",
+            "of": {
+              "kind": "image"
+            }
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/ImagePager.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 57
+            },
+            "end": {
+              "line": 5,
+              "column": 20,
+              "offset": 72
+            }
+          }
+        },
+        {
+          "name": "ratio",
+          "type": {
+            "kind": "ratio"
+          },
+          "default": {
+            "kind": "ratio",
+            "width": 16,
+            "height": 9
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/ImagePager.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 77
+            },
+            "end": {
+              "line": 6,
+              "column": 24,
+              "offset": 96
+            }
+          }
+        },
+        {
+          "name": "scroll",
+          "type": {
+            "kind": "ds",
+            "name": "Scroll"
+          },
+          "default": {
+            "kind": "enum",
+            "type": "Scroll",
+            "value": "horizontal"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/ImagePager.dac",
+            "start": {
+              "line": 7,
+              "column": 5,
+              "offset": 101
+            },
+            "end": {
+              "line": 7,
+              "column": 32,
+              "offset": 128
+            }
+          }
+        },
+        {
+          "name": "snap",
+          "type": {
+            "kind": "bool"
+          },
+          "default": {
+            "kind": "bool",
+            "value": true
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/ImagePager.dac",
+            "start": {
+              "line": 8,
+              "column": 5,
+              "offset": 133
+            },
+            "end": {
+              "line": 8,
+              "column": 22,
+              "offset": 150
+            }
+          }
+        }
+      ],
+      "variants": [],
+      "slot": null,
+      "root": null,
+      "span": {
+        "file": "ds/components/ImagePager.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 8,
+          "column": 22,
+          "offset": 150
+        }
+      }
+    },
+    {
+      "name": "Label",
+      "native": true,
+      "extends": null,
+      "props": [
+        {
+          "name": "icon",
+          "type": {
+            "kind": "icon"
+          },
+          "default": {
+            "kind": "none"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Label.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 52
+            },
+            "end": {
+              "line": 5,
+              "column": 22,
+              "offset": 69
+            }
+          }
+        },
+        {
+          "name": "text",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Label.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 74
+            },
+            "end": {
+              "line": 6,
+              "column": 15,
+              "offset": 84
+            }
+          }
+        },
+        {
+          "name": "tone",
+          "type": {
+            "kind": "ds",
+            "name": "Tone"
+          },
+          "default": {
+            "kind": "enum",
+            "type": "Tone",
+            "value": "primary"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Label.dac",
+            "start": {
+              "line": 7,
+              "column": 5,
+              "offset": 89
+            },
+            "end": {
+              "line": 7,
+              "column": 25,
+              "offset": 109
+            }
+          }
+        }
+      ],
+      "variants": [],
+      "slot": null,
+      "root": null,
+      "span": {
+        "file": "ds/components/Label.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 7,
+          "column": 25,
+          "offset": 109
+        }
+      }
+    },
+    {
+      "name": "NavBar",
+      "native": true,
+      "extends": null,
+      "props": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/NavBar.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 53
+            },
+            "end": {
+              "line": 5,
+              "column": 16,
+              "offset": 64
+            }
+          }
+        },
+        {
+          "name": "leading",
+          "type": {
+            "kind": "ds",
+            "name": "Leading"
+          },
+          "default": {
+            "kind": "none"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/NavBar.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 69
+            },
+            "end": {
+              "line": 6,
+              "column": 28,
+              "offset": 92
+            }
+          }
+        }
+      ],
+      "variants": [],
+      "slot": {
+        "accepts": "IconButton",
+        "span": {
+          "file": "ds/components/NavBar.dac",
+          "start": {
+            "line": 7,
+            "column": 5,
+            "offset": 97
+          },
+          "end": {
+            "line": 7,
+            "column": 31,
+            "offset": 123
+          }
+        }
+      },
+      "root": null,
+      "span": {
+        "file": "ds/components/NavBar.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 7,
+          "column": 31,
+          "offset": 123
+        }
+      }
+    },
+    {
+      "name": "Sheet",
+      "native": true,
+      "extends": null,
+      "props": [
+        {
+          "name": "title",
+          "type": {
+            "kind": "text"
+          },
+          "default": {
+            "kind": "none"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Sheet.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 52
+            },
+            "end": {
+              "line": 5,
+              "column": 23,
+              "offset": 70
+            }
+          }
+        }
+      ],
+      "variants": [],
+      "slot": {
+        "accepts": null,
+        "span": {
+          "file": "ds/components/Sheet.dac",
+          "start": {
+            "line": 6,
+            "column": 5,
+            "offset": 75
+          },
+          "end": {
+            "line": 6,
+            "column": 19,
+            "offset": 89
+          }
+        }
+      },
+      "root": null,
+      "span": {
+        "file": "ds/components/Sheet.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 6,
+          "column": 19,
+          "offset": 89
+        }
+      }
+    },
+    {
+      "name": "Text",
+      "native": true,
+      "extends": null,
+      "props": [
+        {
+          "name": "text",
+          "type": {
+            "kind": "text"
+          },
+          "default": null,
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Text.dac",
+            "start": {
+              "line": 5,
+              "column": 5,
+              "offset": 51
+            },
+            "end": {
+              "line": 5,
+              "column": 15,
+              "offset": 61
+            }
+          }
+        },
+        {
+          "name": "style",
+          "type": {
+            "kind": "ds",
+            "name": "TextStyle"
+          },
+          "default": {
+            "kind": "token",
+            "category": "type",
+            "name": "body"
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Text.dac",
+            "start": {
+              "line": 6,
+              "column": 5,
+              "offset": 66
+            },
+            "end": {
+              "line": 6,
+              "column": 28,
+              "offset": 89
+            }
+          }
+        }
+      ],
+      "variants": [
+        {
+          "name": "title",
+          "values": {
+            "style": {
+              "value": {
+                "kind": "token",
+                "category": "type",
+                "name": "title"
+              },
+              "span": {
+                "file": "ds/components/Text.dac",
+                "start": {
+                  "line": 8,
+                  "column": 5,
+                  "offset": 110
+                },
+                "end": {
+                  "line": 8,
+                  "column": 17,
+                  "offset": 122
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Text.dac",
+            "start": {
+              "line": 7,
+              "column": 3,
+              "offset": 92
+            },
+            "end": {
+              "line": 8,
+              "column": 17,
+              "offset": 122
+            }
+          }
+        },
+        {
+          "name": "body",
+          "values": {
+            "style": {
+              "value": {
+                "kind": "token",
+                "category": "type",
+                "name": "body"
+              },
+              "span": {
+                "file": "ds/components/Text.dac",
+                "start": {
+                  "line": 10,
+                  "column": 5,
+                  "offset": 142
+                },
+                "end": {
+                  "line": 10,
+                  "column": 16,
+                  "offset": 153
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Text.dac",
+            "start": {
+              "line": 9,
+              "column": 3,
+              "offset": 125
+            },
+            "end": {
+              "line": 10,
+              "column": 16,
+              "offset": 153
+            }
+          }
+        },
+        {
+          "name": "caption",
+          "values": {
+            "style": {
+              "value": {
+                "kind": "token",
+                "category": "type",
+                "name": "caption"
+              },
+              "span": {
+                "file": "ds/components/Text.dac",
+                "start": {
+                  "line": 12,
+                  "column": 5,
+                  "offset": 176
+                },
+                "end": {
+                  "line": 12,
+                  "column": 19,
+                  "offset": 190
+                }
+              }
+            }
+          },
+          "inheritedFrom": null,
+          "span": {
+            "file": "ds/components/Text.dac",
+            "start": {
+              "line": 11,
+              "column": 3,
+              "offset": 156
+            },
+            "end": {
+              "line": 12,
+              "column": 19,
+              "offset": 190
+            }
+          }
+        }
+      ],
+      "slot": null,
+      "root": null,
+      "span": {
+        "file": "ds/components/Text.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 12,
+          "column": 19,
+          "offset": 190
+        }
+      }
+    }
+  ],
+  "screens": [
+    {
+      "name": "ListingDetail",
+      "variantOf": null,
+      "targets": ["ios/iphone-15", "android/compact", "web/desktop"],
+      "elements": [
+        {
+          "id": "ListingDetail:NavBar[1]",
+          "kind": "native",
+          "type": "NavBar",
+          "variant": null,
+          "props": {
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "Listing"
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 7,
+                  "column": 5,
+                  "offset": 109
+                },
+                "end": {
+                  "line": 7,
+                  "column": 21,
+                  "offset": 125
+                }
+              }
+            },
+            "leading": {
+              "value": {
+                "kind": "enum",
+                "type": "Leading",
+                "value": "back"
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 8,
+                  "column": 5,
+                  "offset": 130
+                },
+                "end": {
+                  "line": 8,
+                  "column": 18,
+                  "offset": 143
+                }
+              }
+            }
+          },
+          "interactions": [],
+          "children": [
+            {
+              "id": "ListingDetail:save",
+              "kind": "native",
+              "type": "IconButton",
+              "variant": null,
+              "props": {
+                "icon": {
+                  "value": {
+                    "kind": "asset",
+                    "assetKind": "icon",
+                    "name": "heart"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 11,
+                      "column": 7,
+                      "offset": 180
+                    },
+                    "end": {
+                      "line": 11,
+                      "column": 18,
+                      "offset": 191
+                    }
+                  }
+                }
+              },
+              "interactions": [
+                {
+                  "trigger": "tap",
+                  "action": {
+                    "kind": "state",
+                    "state": "saved"
+                  },
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 12,
+                      "column": 7,
+                      "offset": 198
+                    },
+                    "end": {
+                      "line": 12,
+                      "column": 26,
+                      "offset": 217
+                    }
+                  }
+                }
+              ],
+              "children": [],
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 9,
+                  "column": 5,
+                  "offset": 148
+                },
+                "end": {
+                  "line": 12,
+                  "column": 26,
+                  "offset": 217
+                }
+              }
+            }
+          ],
+          "span": {
+            "file": "screens/ListingDetail.dac",
+            "start": {
+              "line": 6,
+              "column": 3,
+              "offset": 98
+            },
+            "end": {
+              "line": 12,
+              "column": 26,
+              "offset": 217
+            }
+          }
+        },
+        {
+          "id": "ListingDetail:Space[1]",
+          "kind": "primitive",
+          "type": "Space",
+          "variant": null,
+          "props": {
+            "size": {
+              "value": {
+                "kind": "token",
+                "category": "spacing",
+                "name": "md"
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 15,
+                  "column": 5,
+                  "offset": 231
+                },
+                "end": {
+                  "line": 15,
+                  "column": 13,
+                  "offset": 239
+                }
+              }
+            }
+          },
+          "interactions": [],
+          "children": [],
+          "span": {
+            "file": "screens/ListingDetail.dac",
+            "start": {
+              "line": 14,
+              "column": 3,
+              "offset": 221
+            },
+            "end": {
+              "line": 15,
+              "column": 13,
+              "offset": 239
+            }
+          }
+        },
+        {
+          "id": "ListingDetail:ImagePager[1]",
+          "kind": "native",
+          "type": "ImagePager",
+          "variant": null,
+          "props": {
+            "images": {
+              "value": {
+                "kind": "list",
+                "items": [
+                  {
+                    "kind": "asset",
+                    "assetKind": "image",
+                    "name": "photo-1"
+                  },
+                  {
+                    "kind": "asset",
+                    "assetKind": "image",
+                    "name": "photo-2"
+                  },
+                  {
+                    "kind": "asset",
+                    "assetKind": "image",
+                    "name": "photo-3"
+                  }
+                ]
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 18,
+                  "column": 5,
+                  "offset": 258
+                },
+                "end": {
+                  "line": 18,
+                  "column": 40,
+                  "offset": 293
+                }
+              }
+            },
+            "ratio": {
+              "value": {
+                "kind": "ratio",
+                "width": 16,
+                "height": 9
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 19,
+                  "column": 5,
+                  "offset": 298
+                },
+                "end": {
+                  "line": 19,
+                  "column": 16,
+                  "offset": 309
+                }
+              }
+            },
+            "scroll": {
+              "value": {
+                "kind": "enum",
+                "type": "Scroll",
+                "value": "horizontal"
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 20,
+                  "column": 5,
+                  "offset": 314
+                },
+                "end": {
+                  "line": 20,
+                  "column": 23,
+                  "offset": 332
+                }
+              }
+            },
+            "snap": {
+              "value": {
+                "kind": "bool",
+                "value": true
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 21,
+                  "column": 5,
+                  "offset": 337
+                },
+                "end": {
+                  "line": 21,
+                  "column": 15,
+                  "offset": 347
+                }
+              }
+            }
+          },
+          "interactions": [],
+          "children": [],
+          "span": {
+            "file": "screens/ListingDetail.dac",
+            "start": {
+              "line": 17,
+              "column": 3,
+              "offset": 243
+            },
+            "end": {
+              "line": 21,
+              "column": 15,
+              "offset": 347
+            }
+          }
+        },
+        {
+          "id": "ListingDetail:Stack[1]",
+          "kind": "primitive",
+          "type": "Stack",
+          "variant": null,
+          "props": {
+            "gap": {
+              "value": {
+                "kind": "token",
+                "category": "spacing",
+                "name": "sm"
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 24,
+                  "column": 5,
+                  "offset": 361
+                },
+                "end": {
+                  "line": 24,
+                  "column": 12,
+                  "offset": 368
+                }
+              }
+            },
+            "padding": {
+              "value": {
+                "kind": "token",
+                "category": "spacing",
+                "name": "md"
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 25,
+                  "column": 5,
+                  "offset": 373
+                },
+                "end": {
+                  "line": 25,
+                  "column": 16,
+                  "offset": 384
+                }
+              }
+            }
+          },
+          "interactions": [],
+          "children": [
+            {
+              "id": "ListingDetail:Stack[1]/Text[1]",
+              "kind": "native",
+              "type": "Text",
+              "variant": "title",
+              "props": {
+                "text": {
+                  "value": {
+                    "kind": "string",
+                    "value": "₹28,000 / month"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 27,
+                      "column": 7,
+                      "offset": 406
+                    },
+                    "end": {
+                      "line": 27,
+                      "column": 30,
+                      "offset": 429
+                    }
+                  }
+                },
+                "style": {
+                  "value": {
+                    "kind": "token",
+                    "category": "type",
+                    "name": "title"
+                  },
+                  "from": "variant",
+                  "span": {
+                    "file": "ds/components/Text.dac",
+                    "start": {
+                      "line": 8,
+                      "column": 5,
+                      "offset": 110
+                    },
+                    "end": {
+                      "line": 8,
+                      "column": 17,
+                      "offset": 122
+                    }
+                  }
+                }
+              },
+              "interactions": [],
+              "children": [],
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 26,
+                  "column": 5,
+                  "offset": 389
+                },
+                "end": {
+                  "line": 27,
+                  "column": 30,
+                  "offset": 429
+                }
+              }
+            },
+            {
+              "id": "ListingDetail:attributes",
+              "kind": "primitive",
+              "type": "List",
+              "variant": null,
+              "props": {
+                "divider": {
+                  "value": {
+                    "kind": "bool",
+                    "value": true
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 30,
+                      "column": 7,
+                      "offset": 466
+                    },
+                    "end": {
+                      "line": 30,
+                      "column": 20,
+                      "offset": 479
+                    }
+                  }
+                },
+                "overflow": {
+                  "value": {
+                    "kind": "enum",
+                    "type": "Overflow",
+                    "value": "scroll"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 31,
+                      "column": 7,
+                      "offset": 486
+                    },
+                    "end": {
+                      "line": 31,
+                      "column": 23,
+                      "offset": 502
+                    }
+                  }
+                },
+                "empty": {
+                  "value": {
+                    "kind": "component",
+                    "component": "EmptyState",
+                    "variant": "noAttributes",
+                    "element": {
+                      "id": "ListingDetail:attributes#empty",
+                      "kind": "composed",
+                      "type": "EmptyState",
+                      "variant": "noAttributes",
+                      "props": {
+                        "title": {
+                          "value": {
+                            "kind": "string",
+                            "value": "No details yet"
+                          },
+                          "from": "variant",
+                          "span": {
+                            "file": "ds/components/EmptyState.dac",
+                            "start": {
+                              "line": 8,
+                              "column": 5,
+                              "offset": 104
+                            },
+                            "end": {
+                              "line": 8,
+                              "column": 28,
+                              "offset": 127
+                            }
+                          }
+                        },
+                        "body": {
+                          "value": {
+                            "kind": "string",
+                            "value": "The host has not added any details."
+                          },
+                          "from": "variant",
+                          "span": {
+                            "file": "ds/components/EmptyState.dac",
+                            "start": {
+                              "line": 9,
+                              "column": 5,
+                              "offset": 132
+                            },
+                            "end": {
+                              "line": 9,
+                              "column": 48,
+                              "offset": 175
+                            }
+                          }
+                        }
+                      },
+                      "interactions": [],
+                      "children": [
+                        {
+                          "id": "ListingDetail:attributes#empty/Stack[1]",
+                          "kind": "primitive",
+                          "type": "Stack",
+                          "variant": null,
+                          "props": {
+                            "gap": {
+                              "value": {
+                                "kind": "token",
+                                "category": "spacing",
+                                "name": "sm"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "ds/components/EmptyState.dac",
+                                "start": {
+                                  "line": 14,
+                                  "column": 5,
+                                  "offset": 267
+                                },
+                                "end": {
+                                  "line": 14,
+                                  "column": 12,
+                                  "offset": 274
+                                }
+                              }
+                            },
+                            "padding": {
+                              "value": {
+                                "kind": "token",
+                                "category": "spacing",
+                                "name": "lg"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "ds/components/EmptyState.dac",
+                                "start": {
+                                  "line": 15,
+                                  "column": 5,
+                                  "offset": 279
+                                },
+                                "end": {
+                                  "line": 15,
+                                  "column": 16,
+                                  "offset": 290
+                                }
+                              }
+                            },
+                            "align": {
+                              "value": {
+                                "kind": "enum",
+                                "type": "Align",
+                                "value": "center"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "ds/components/EmptyState.dac",
+                                "start": {
+                                  "line": 16,
+                                  "column": 5,
+                                  "offset": 295
+                                },
+                                "end": {
+                                  "line": 16,
+                                  "column": 18,
+                                  "offset": 308
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [
+                            {
+                              "id": "ListingDetail:attributes#empty/Stack[1]/Text[1]",
+                              "kind": "native",
+                              "type": "Text",
+                              "variant": "title",
+                              "props": {
+                                "text": {
+                                  "value": {
+                                    "kind": "string",
+                                    "value": "No details yet"
+                                  },
+                                  "from": "variant",
+                                  "span": {
+                                    "file": "ds/components/EmptyState.dac",
+                                    "start": {
+                                      "line": 8,
+                                      "column": 5,
+                                      "offset": 104
+                                    },
+                                    "end": {
+                                      "line": 8,
+                                      "column": 28,
+                                      "offset": 127
+                                    }
+                                  }
+                                },
+                                "style": {
+                                  "value": {
+                                    "kind": "token",
+                                    "category": "type",
+                                    "name": "title"
+                                  },
+                                  "from": "variant",
+                                  "span": {
+                                    "file": "ds/components/Text.dac",
+                                    "start": {
+                                      "line": 8,
+                                      "column": 5,
+                                      "offset": 110
+                                    },
+                                    "end": {
+                                      "line": 8,
+                                      "column": 17,
+                                      "offset": 122
+                                    }
+                                  }
+                                }
+                              },
+                              "interactions": [],
+                              "children": [],
+                              "span": {
+                                "file": "ds/components/EmptyState.dac",
+                                "start": {
+                                  "line": 17,
+                                  "column": 5,
+                                  "offset": 313
+                                },
+                                "end": {
+                                  "line": 18,
+                                  "column": 18,
+                                  "offset": 341
+                                }
+                              }
+                            },
+                            {
+                              "id": "ListingDetail:attributes#empty/Stack[1]/Text[2]",
+                              "kind": "native",
+                              "type": "Text",
+                              "variant": "body",
+                              "props": {
+                                "text": {
+                                  "value": {
+                                    "kind": "string",
+                                    "value": "The host has not added any details."
+                                  },
+                                  "from": "variant",
+                                  "span": {
+                                    "file": "ds/components/EmptyState.dac",
+                                    "start": {
+                                      "line": 9,
+                                      "column": 5,
+                                      "offset": 132
+                                    },
+                                    "end": {
+                                      "line": 9,
+                                      "column": 48,
+                                      "offset": 175
+                                    }
+                                  }
+                                },
+                                "style": {
+                                  "value": {
+                                    "kind": "token",
+                                    "category": "type",
+                                    "name": "body"
+                                  },
+                                  "from": "variant",
+                                  "span": {
+                                    "file": "ds/components/Text.dac",
+                                    "start": {
+                                      "line": 10,
+                                      "column": 5,
+                                      "offset": 142
+                                    },
+                                    "end": {
+                                      "line": 10,
+                                      "column": 16,
+                                      "offset": 153
+                                    }
+                                  }
+                                }
+                              },
+                              "interactions": [],
+                              "children": [],
+                              "span": {
+                                "file": "ds/components/EmptyState.dac",
+                                "start": {
+                                  "line": 19,
+                                  "column": 5,
+                                  "offset": 346
+                                },
+                                "end": {
+                                  "line": 20,
+                                  "column": 17,
+                                  "offset": 372
+                                }
+                              }
+                            }
+                          ],
+                          "span": {
+                            "file": "ds/components/EmptyState.dac",
+                            "start": {
+                              "line": 13,
+                              "column": 3,
+                              "offset": 257
+                            },
+                            "end": {
+                              "line": 20,
+                              "column": 17,
+                              "offset": 372
+                            }
+                          }
+                        }
+                      ],
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 32,
+                          "column": 7,
+                          "offset": 509
+                        },
+                        "end": {
+                          "line": 32,
+                          "column": 37,
+                          "offset": 539
+                        }
+                      }
+                    }
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 32,
+                      "column": 7,
+                      "offset": 509
+                    },
+                    "end": {
+                      "line": 32,
+                      "column": 37,
+                      "offset": 539
+                    }
+                  }
+                }
+              },
+              "interactions": [],
+              "children": [
+                {
+                  "id": "ListingDetail:attributes/AttributeRow[1]",
+                  "kind": "composed",
+                  "type": "AttributeRow",
+                  "variant": null,
+                  "props": {
+                    "icon": {
+                      "value": {
+                        "kind": "asset",
+                        "assetKind": "icon",
+                        "name": "bed"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 34,
+                          "column": 9,
+                          "offset": 567
+                        },
+                        "end": {
+                          "line": 34,
+                          "column": 18,
+                          "offset": 576
+                        }
+                      }
+                    },
+                    "label": {
+                      "value": {
+                        "kind": "string",
+                        "value": "Bedrooms"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 35,
+                          "column": 9,
+                          "offset": 585
+                        },
+                        "end": {
+                          "line": 35,
+                          "column": 26,
+                          "offset": 602
+                        }
+                      }
+                    },
+                    "value": {
+                      "value": {
+                        "kind": "string",
+                        "value": "2"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 36,
+                          "column": 9,
+                          "offset": 611
+                        },
+                        "end": {
+                          "line": 36,
+                          "column": 19,
+                          "offset": 621
+                        }
+                      }
+                    },
+                    "badge": {
+                      "value": {
+                        "kind": "none"
+                      },
+                      "from": "default",
+                      "span": {
+                        "file": "ds/components/AttributeRow.dac",
+                        "start": {
+                          "line": 8,
+                          "column": 5,
+                          "offset": 99
+                        },
+                        "end": {
+                          "line": 8,
+                          "column": 23,
+                          "offset": 117
+                        }
+                      }
+                    }
+                  },
+                  "interactions": [],
+                  "children": [
+                    {
+                      "id": "ListingDetail:attributes/AttributeRow[1]/Row[1]",
+                      "kind": "primitive",
+                      "type": "Row",
+                      "variant": null,
+                      "props": {
+                        "justify": {
+                          "value": {
+                            "kind": "enum",
+                            "type": "Justify",
+                            "value": "between"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 10,
+                              "column": 5,
+                              "offset": 128
+                            },
+                            "end": {
+                              "line": 10,
+                              "column": 21,
+                              "offset": 144
+                            }
+                          }
+                        },
+                        "padding": {
+                          "value": {
+                            "kind": "token",
+                            "category": "spacing",
+                            "name": "xs"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 11,
+                              "column": 5,
+                              "offset": 149
+                            },
+                            "end": {
+                              "line": 11,
+                              "column": 16,
+                              "offset": 160
+                            }
+                          }
+                        }
+                      },
+                      "interactions": [],
+                      "children": [
+                        {
+                          "id": "ListingDetail:attributes/AttributeRow[1]/Row[1]/Label[1]",
+                          "kind": "native",
+                          "type": "Label",
+                          "variant": null,
+                          "props": {
+                            "icon": {
+                              "value": {
+                                "kind": "asset",
+                                "assetKind": "icon",
+                                "name": "bed"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 34,
+                                  "column": 9,
+                                  "offset": 567
+                                },
+                                "end": {
+                                  "line": 34,
+                                  "column": 18,
+                                  "offset": 576
+                                }
+                              }
+                            },
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "Bedrooms"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 35,
+                                  "column": 9,
+                                  "offset": 585
+                                },
+                                "end": {
+                                  "line": 35,
+                                  "column": 26,
+                                  "offset": 602
+                                }
+                              }
+                            },
+                            "tone": {
+                              "value": {
+                                "kind": "enum",
+                                "type": "Tone",
+                                "value": "secondary"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "ds/components/AttributeRow.dac",
+                                "start": {
+                                  "line": 15,
+                                  "column": 7,
+                                  "offset": 212
+                                },
+                                "end": {
+                                  "line": 15,
+                                  "column": 22,
+                                  "offset": 227
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 12,
+                              "column": 5,
+                              "offset": 165
+                            },
+                            "end": {
+                              "line": 15,
+                              "column": 22,
+                              "offset": 227
+                            }
+                          }
+                        },
+                        {
+                          "id": "ListingDetail:attributes/AttributeRow[1]/Row[1]/Text[1]",
+                          "kind": "native",
+                          "type": "Text",
+                          "variant": "body",
+                          "props": {
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "2"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 36,
+                                  "column": 9,
+                                  "offset": 611
+                                },
+                                "end": {
+                                  "line": 36,
+                                  "column": 19,
+                                  "offset": 621
+                                }
+                              }
+                            },
+                            "style": {
+                              "value": {
+                                "kind": "token",
+                                "category": "type",
+                                "name": "body"
+                              },
+                              "from": "variant",
+                              "span": {
+                                "file": "ds/components/Text.dac",
+                                "start": {
+                                  "line": 10,
+                                  "column": 5,
+                                  "offset": 142
+                                },
+                                "end": {
+                                  "line": 10,
+                                  "column": 16,
+                                  "offset": 153
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 16,
+                              "column": 5,
+                              "offset": 232
+                            },
+                            "end": {
+                              "line": 17,
+                              "column": 18,
+                              "offset": 259
+                            }
+                          }
+                        }
+                      ],
+                      "span": {
+                        "file": "ds/components/AttributeRow.dac",
+                        "start": {
+                          "line": 9,
+                          "column": 3,
+                          "offset": 120
+                        },
+                        "end": {
+                          "line": 17,
+                          "column": 18,
+                          "offset": 259
+                        }
+                      }
+                    }
+                  ],
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 33,
+                      "column": 7,
+                      "offset": 546
+                    },
+                    "end": {
+                      "line": 36,
+                      "column": 19,
+                      "offset": 621
+                    }
+                  }
+                },
+                {
+                  "id": "ListingDetail:attributes/AttributeRow[2]",
+                  "kind": "composed",
+                  "type": "AttributeRow",
+                  "variant": null,
+                  "props": {
+                    "icon": {
+                      "value": {
+                        "kind": "asset",
+                        "assetKind": "icon",
+                        "name": "area"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 38,
+                          "column": 9,
+                          "offset": 649
+                        },
+                        "end": {
+                          "line": 38,
+                          "column": 19,
+                          "offset": 659
+                        }
+                      }
+                    },
+                    "label": {
+                      "value": {
+                        "kind": "string",
+                        "value": "Area"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 39,
+                          "column": 9,
+                          "offset": 668
+                        },
+                        "end": {
+                          "line": 39,
+                          "column": 22,
+                          "offset": 681
+                        }
+                      }
+                    },
+                    "value": {
+                      "value": {
+                        "kind": "string",
+                        "value": "950 sq ft"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 40,
+                          "column": 9,
+                          "offset": 690
+                        },
+                        "end": {
+                          "line": 40,
+                          "column": 27,
+                          "offset": 708
+                        }
+                      }
+                    },
+                    "badge": {
+                      "value": {
+                        "kind": "string",
+                        "value": "New"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 41,
+                          "column": 9,
+                          "offset": 717
+                        },
+                        "end": {
+                          "line": 41,
+                          "column": 21,
+                          "offset": 729
+                        }
+                      }
+                    }
+                  },
+                  "interactions": [],
+                  "children": [
+                    {
+                      "id": "ListingDetail:attributes/AttributeRow[2]/Row[1]",
+                      "kind": "primitive",
+                      "type": "Row",
+                      "variant": null,
+                      "props": {
+                        "justify": {
+                          "value": {
+                            "kind": "enum",
+                            "type": "Justify",
+                            "value": "between"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 10,
+                              "column": 5,
+                              "offset": 128
+                            },
+                            "end": {
+                              "line": 10,
+                              "column": 21,
+                              "offset": 144
+                            }
+                          }
+                        },
+                        "padding": {
+                          "value": {
+                            "kind": "token",
+                            "category": "spacing",
+                            "name": "xs"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 11,
+                              "column": 5,
+                              "offset": 149
+                            },
+                            "end": {
+                              "line": 11,
+                              "column": 16,
+                              "offset": 160
+                            }
+                          }
+                        }
+                      },
+                      "interactions": [],
+                      "children": [
+                        {
+                          "id": "ListingDetail:attributes/AttributeRow[2]/Row[1]/Label[1]",
+                          "kind": "native",
+                          "type": "Label",
+                          "variant": null,
+                          "props": {
+                            "icon": {
+                              "value": {
+                                "kind": "asset",
+                                "assetKind": "icon",
+                                "name": "area"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 38,
+                                  "column": 9,
+                                  "offset": 649
+                                },
+                                "end": {
+                                  "line": 38,
+                                  "column": 19,
+                                  "offset": 659
+                                }
+                              }
+                            },
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "Area"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 39,
+                                  "column": 9,
+                                  "offset": 668
+                                },
+                                "end": {
+                                  "line": 39,
+                                  "column": 22,
+                                  "offset": 681
+                                }
+                              }
+                            },
+                            "tone": {
+                              "value": {
+                                "kind": "enum",
+                                "type": "Tone",
+                                "value": "secondary"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "ds/components/AttributeRow.dac",
+                                "start": {
+                                  "line": 15,
+                                  "column": 7,
+                                  "offset": 212
+                                },
+                                "end": {
+                                  "line": 15,
+                                  "column": 22,
+                                  "offset": 227
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 12,
+                              "column": 5,
+                              "offset": 165
+                            },
+                            "end": {
+                              "line": 15,
+                              "column": 22,
+                              "offset": 227
+                            }
+                          }
+                        },
+                        {
+                          "id": "ListingDetail:attributes/AttributeRow[2]/Row[1]/Text[1]",
+                          "kind": "native",
+                          "type": "Text",
+                          "variant": "body",
+                          "props": {
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "950 sq ft"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 40,
+                                  "column": 9,
+                                  "offset": 690
+                                },
+                                "end": {
+                                  "line": 40,
+                                  "column": 27,
+                                  "offset": 708
+                                }
+                              }
+                            },
+                            "style": {
+                              "value": {
+                                "kind": "token",
+                                "category": "type",
+                                "name": "body"
+                              },
+                              "from": "variant",
+                              "span": {
+                                "file": "ds/components/Text.dac",
+                                "start": {
+                                  "line": 10,
+                                  "column": 5,
+                                  "offset": 142
+                                },
+                                "end": {
+                                  "line": 10,
+                                  "column": 16,
+                                  "offset": 153
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 16,
+                              "column": 5,
+                              "offset": 232
+                            },
+                            "end": {
+                              "line": 17,
+                              "column": 18,
+                              "offset": 259
+                            }
+                          }
+                        }
+                      ],
+                      "span": {
+                        "file": "ds/components/AttributeRow.dac",
+                        "start": {
+                          "line": 9,
+                          "column": 3,
+                          "offset": 120
+                        },
+                        "end": {
+                          "line": 17,
+                          "column": 18,
+                          "offset": 259
+                        }
+                      }
+                    }
+                  ],
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 37,
+                      "column": 7,
+                      "offset": 628
+                    },
+                    "end": {
+                      "line": 41,
+                      "column": 21,
+                      "offset": 729
+                    }
+                  }
+                },
+                {
+                  "id": "ListingDetail:attributes/AttributeRow[3]",
+                  "kind": "composed",
+                  "type": "AttributeRow",
+                  "variant": null,
+                  "props": {
+                    "icon": {
+                      "value": {
+                        "kind": "asset",
+                        "assetKind": "icon",
+                        "name": "calendar"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 43,
+                          "column": 9,
+                          "offset": 757
+                        },
+                        "end": {
+                          "line": 43,
+                          "column": 23,
+                          "offset": 771
+                        }
+                      }
+                    },
+                    "label": {
+                      "value": {
+                        "kind": "string",
+                        "value": "Available from"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 44,
+                          "column": 9,
+                          "offset": 780
+                        },
+                        "end": {
+                          "line": 44,
+                          "column": 32,
+                          "offset": 803
+                        }
+                      }
+                    },
+                    "value": {
+                      "value": {
+                        "kind": "string",
+                        "value": "1 Dec"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ListingDetail.dac",
+                        "start": {
+                          "line": 45,
+                          "column": 9,
+                          "offset": 812
+                        },
+                        "end": {
+                          "line": 45,
+                          "column": 23,
+                          "offset": 826
+                        }
+                      }
+                    },
+                    "badge": {
+                      "value": {
+                        "kind": "none"
+                      },
+                      "from": "default",
+                      "span": {
+                        "file": "ds/components/AttributeRow.dac",
+                        "start": {
+                          "line": 8,
+                          "column": 5,
+                          "offset": 99
+                        },
+                        "end": {
+                          "line": 8,
+                          "column": 23,
+                          "offset": 117
+                        }
+                      }
+                    }
+                  },
+                  "interactions": [],
+                  "children": [
+                    {
+                      "id": "ListingDetail:attributes/AttributeRow[3]/Row[1]",
+                      "kind": "primitive",
+                      "type": "Row",
+                      "variant": null,
+                      "props": {
+                        "justify": {
+                          "value": {
+                            "kind": "enum",
+                            "type": "Justify",
+                            "value": "between"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 10,
+                              "column": 5,
+                              "offset": 128
+                            },
+                            "end": {
+                              "line": 10,
+                              "column": 21,
+                              "offset": 144
+                            }
+                          }
+                        },
+                        "padding": {
+                          "value": {
+                            "kind": "token",
+                            "category": "spacing",
+                            "name": "xs"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 11,
+                              "column": 5,
+                              "offset": 149
+                            },
+                            "end": {
+                              "line": 11,
+                              "column": 16,
+                              "offset": 160
+                            }
+                          }
+                        }
+                      },
+                      "interactions": [],
+                      "children": [
+                        {
+                          "id": "ListingDetail:attributes/AttributeRow[3]/Row[1]/Label[1]",
+                          "kind": "native",
+                          "type": "Label",
+                          "variant": null,
+                          "props": {
+                            "icon": {
+                              "value": {
+                                "kind": "asset",
+                                "assetKind": "icon",
+                                "name": "calendar"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 43,
+                                  "column": 9,
+                                  "offset": 757
+                                },
+                                "end": {
+                                  "line": 43,
+                                  "column": 23,
+                                  "offset": 771
+                                }
+                              }
+                            },
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "Available from"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 44,
+                                  "column": 9,
+                                  "offset": 780
+                                },
+                                "end": {
+                                  "line": 44,
+                                  "column": 32,
+                                  "offset": 803
+                                }
+                              }
+                            },
+                            "tone": {
+                              "value": {
+                                "kind": "enum",
+                                "type": "Tone",
+                                "value": "secondary"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "ds/components/AttributeRow.dac",
+                                "start": {
+                                  "line": 15,
+                                  "column": 7,
+                                  "offset": 212
+                                },
+                                "end": {
+                                  "line": 15,
+                                  "column": 22,
+                                  "offset": 227
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 12,
+                              "column": 5,
+                              "offset": 165
+                            },
+                            "end": {
+                              "line": 15,
+                              "column": 22,
+                              "offset": 227
+                            }
+                          }
+                        },
+                        {
+                          "id": "ListingDetail:attributes/AttributeRow[3]/Row[1]/Text[1]",
+                          "kind": "native",
+                          "type": "Text",
+                          "variant": "body",
+                          "props": {
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "1 Dec"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 45,
+                                  "column": 9,
+                                  "offset": 812
+                                },
+                                "end": {
+                                  "line": 45,
+                                  "column": 23,
+                                  "offset": 826
+                                }
+                              }
+                            },
+                            "style": {
+                              "value": {
+                                "kind": "token",
+                                "category": "type",
+                                "name": "body"
+                              },
+                              "from": "variant",
+                              "span": {
+                                "file": "ds/components/Text.dac",
+                                "start": {
+                                  "line": 10,
+                                  "column": 5,
+                                  "offset": 142
+                                },
+                                "end": {
+                                  "line": 10,
+                                  "column": 16,
+                                  "offset": 153
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/AttributeRow.dac",
+                            "start": {
+                              "line": 16,
+                              "column": 5,
+                              "offset": 232
+                            },
+                            "end": {
+                              "line": 17,
+                              "column": 18,
+                              "offset": 259
+                            }
+                          }
+                        }
+                      ],
+                      "span": {
+                        "file": "ds/components/AttributeRow.dac",
+                        "start": {
+                          "line": 9,
+                          "column": 3,
+                          "offset": 120
+                        },
+                        "end": {
+                          "line": 17,
+                          "column": 18,
+                          "offset": 259
+                        }
+                      }
+                    }
+                  ],
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 42,
+                      "column": 7,
+                      "offset": 736
+                    },
+                    "end": {
+                      "line": 45,
+                      "column": 23,
+                      "offset": 826
+                    }
+                  }
+                }
+              ],
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 28,
+                  "column": 5,
+                  "offset": 434
+                },
+                "end": {
+                  "line": 45,
+                  "column": 23,
+                  "offset": 826
+                }
+              }
+            },
+            {
+              "id": "ListingDetail:Stack[1]/HostCard[1]",
+              "kind": "composed",
+              "type": "HostCard",
+              "variant": null,
+              "props": {
+                "name": {
+                  "value": {
+                    "kind": "string",
+                    "value": "Meera Rao"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 47,
+                      "column": 7,
+                      "offset": 846
+                    },
+                    "end": {
+                      "line": 47,
+                      "column": 24,
+                      "offset": 863
+                    }
+                  }
+                },
+                "since": {
+                  "value": {
+                    "kind": "string",
+                    "value": "Host since 2021"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 48,
+                      "column": 7,
+                      "offset": 870
+                    },
+                    "end": {
+                      "line": 48,
+                      "column": 31,
+                      "offset": 894
+                    }
+                  }
+                }
+              },
+              "interactions": [],
+              "children": [
+                {
+                  "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]",
+                  "kind": "primitive",
+                  "type": "Row",
+                  "variant": null,
+                  "props": {
+                    "gap": {
+                      "value": {
+                        "kind": "token",
+                        "category": "spacing",
+                        "name": "md"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "ds/components/HostCard.dac",
+                        "start": {
+                          "line": 8,
+                          "column": 5,
+                          "offset": 85
+                        },
+                        "end": {
+                          "line": 8,
+                          "column": 12,
+                          "offset": 92
+                        }
+                      }
+                    },
+                    "padding": {
+                      "value": {
+                        "kind": "token",
+                        "category": "spacing",
+                        "name": "md"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "ds/components/HostCard.dac",
+                        "start": {
+                          "line": 9,
+                          "column": 5,
+                          "offset": 97
+                        },
+                        "end": {
+                          "line": 9,
+                          "column": 16,
+                          "offset": 108
+                        }
+                      }
+                    },
+                    "align": {
+                      "value": {
+                        "kind": "enum",
+                        "type": "Align",
+                        "value": "center"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "ds/components/HostCard.dac",
+                        "start": {
+                          "line": 10,
+                          "column": 5,
+                          "offset": 113
+                        },
+                        "end": {
+                          "line": 10,
+                          "column": 18,
+                          "offset": 126
+                        }
+                      }
+                    }
+                  },
+                  "interactions": [],
+                  "children": [
+                    {
+                      "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]",
+                      "kind": "primitive",
+                      "type": "Stack",
+                      "variant": null,
+                      "props": {
+                        "gap": {
+                          "value": {
+                            "kind": "token",
+                            "category": "spacing",
+                            "name": "xs"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/HostCard.dac",
+                            "start": {
+                              "line": 12,
+                              "column": 7,
+                              "offset": 143
+                            },
+                            "end": {
+                              "line": 12,
+                              "column": 14,
+                              "offset": 150
+                            }
+                          }
+                        }
+                      },
+                      "interactions": [],
+                      "children": [
+                        {
+                          "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[1]",
+                          "kind": "native",
+                          "type": "Text",
+                          "variant": "title",
+                          "props": {
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "Meera Rao"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 47,
+                                  "column": 7,
+                                  "offset": 846
+                                },
+                                "end": {
+                                  "line": 47,
+                                  "column": 24,
+                                  "offset": 863
+                                }
+                              }
+                            },
+                            "style": {
+                              "value": {
+                                "kind": "token",
+                                "category": "type",
+                                "name": "title"
+                              },
+                              "from": "variant",
+                              "span": {
+                                "file": "ds/components/Text.dac",
+                                "start": {
+                                  "line": 8,
+                                  "column": 5,
+                                  "offset": 110
+                                },
+                                "end": {
+                                  "line": 8,
+                                  "column": 17,
+                                  "offset": 122
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/HostCard.dac",
+                            "start": {
+                              "line": 13,
+                              "column": 7,
+                              "offset": 157
+                            },
+                            "end": {
+                              "line": 14,
+                              "column": 19,
+                              "offset": 186
+                            }
+                          }
+                        },
+                        {
+                          "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[2]",
+                          "kind": "native",
+                          "type": "Text",
+                          "variant": "caption",
+                          "props": {
+                            "text": {
+                              "value": {
+                                "kind": "string",
+                                "value": "Host since 2021"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "screens/ListingDetail.dac",
+                                "start": {
+                                  "line": 48,
+                                  "column": 7,
+                                  "offset": 870
+                                },
+                                "end": {
+                                  "line": 48,
+                                  "column": 31,
+                                  "offset": 894
+                                }
+                              }
+                            },
+                            "style": {
+                              "value": {
+                                "kind": "token",
+                                "category": "type",
+                                "name": "caption"
+                              },
+                              "from": "variant",
+                              "span": {
+                                "file": "ds/components/Text.dac",
+                                "start": {
+                                  "line": 12,
+                                  "column": 5,
+                                  "offset": 176
+                                },
+                                "end": {
+                                  "line": 12,
+                                  "column": 19,
+                                  "offset": 190
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [],
+                          "span": {
+                            "file": "ds/components/HostCard.dac",
+                            "start": {
+                              "line": 15,
+                              "column": 7,
+                              "offset": 193
+                            },
+                            "end": {
+                              "line": 16,
+                              "column": 20,
+                              "offset": 225
+                            }
+                          }
+                        }
+                      ],
+                      "span": {
+                        "file": "ds/components/HostCard.dac",
+                        "start": {
+                          "line": 11,
+                          "column": 5,
+                          "offset": 131
+                        },
+                        "end": {
+                          "line": 16,
+                          "column": 20,
+                          "offset": 225
+                        }
+                      }
+                    }
+                  ],
+                  "span": {
+                    "file": "ds/components/HostCard.dac",
+                    "start": {
+                      "line": 7,
+                      "column": 3,
+                      "offset": 77
+                    },
+                    "end": {
+                      "line": 16,
+                      "column": 20,
+                      "offset": 225
+                    }
+                  }
+                }
+              ],
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 46,
+                  "column": 5,
+                  "offset": 831
+                },
+                "end": {
+                  "line": 48,
+                  "column": 31,
+                  "offset": 894
+                }
+              }
+            },
+            {
+              "id": "ListingDetail:Stack[1]/Button[1]",
+              "kind": "native",
+              "type": "Button",
+              "variant": "primary",
+              "props": {
+                "label": {
+                  "value": {
+                    "kind": "string",
+                    "value": "Contact owner"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 50,
+                      "column": 7,
+                      "offset": 920
+                    },
+                    "end": {
+                      "line": 50,
+                      "column": 29,
+                      "offset": 942
+                    }
+                  }
+                },
+                "tone": {
+                  "value": {
+                    "kind": "enum",
+                    "type": "Tone",
+                    "value": "primary"
+                  },
+                  "from": "variant",
+                  "span": {
+                    "file": "ds/components/Button.dac",
+                    "start": {
+                      "line": 8,
+                      "column": 5,
+                      "offset": 112
+                    },
+                    "end": {
+                      "line": 8,
+                      "column": 18,
+                      "offset": 125
+                    }
+                  }
+                },
+                "width": {
+                  "value": {
+                    "kind": "enum",
+                    "type": "Sizing",
+                    "value": "fill"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 51,
+                      "column": 7,
+                      "offset": 949
+                    },
+                    "end": {
+                      "line": 51,
+                      "column": 18,
+                      "offset": 960
+                    }
+                  }
+                }
+              },
+              "interactions": [
+                {
+                  "trigger": "tap",
+                  "action": {
+                    "kind": "go",
+                    "screen": "ContactSheet",
+                    "presentation": "sheet"
+                  },
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 52,
+                      "column": 7,
+                      "offset": 967
+                    },
+                    "end": {
+                      "line": 52,
+                      "column": 39,
+                      "offset": 999
+                    }
+                  }
+                }
+              ],
+              "children": [],
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 49,
+                  "column": 5,
+                  "offset": 899
+                },
+                "end": {
+                  "line": 52,
+                  "column": 39,
+                  "offset": 999
+                }
+              }
+            }
+          ],
+          "span": {
+            "file": "screens/ListingDetail.dac",
+            "start": {
+              "line": 23,
+              "column": 3,
+              "offset": 351
+            },
+            "end": {
+              "line": 52,
+              "column": 39,
+              "offset": 999
+            }
+          }
+        }
+      ],
+      "states": [
+        {
+          "name": "saved",
+          "overrides": [
+            {
+              "target": "ListingDetail:save",
+              "props": {
+                "icon": {
+                  "value": {
+                    "kind": "asset",
+                    "assetKind": "icon",
+                    "name": "heart-filled"
+                  },
+                  "from": "override",
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 56,
+                      "column": 7,
+                      "offset": 1030
+                    },
+                    "end": {
+                      "line": 56,
+                      "column": 25,
+                      "offset": 1048
+                    }
+                  }
+                }
+              },
+              "interactions": [
+                {
+                  "trigger": "tap",
+                  "action": {
+                    "kind": "state",
+                    "state": "default"
+                  },
+                  "span": {
+                    "file": "screens/ListingDetail.dac",
+                    "start": {
+                      "line": 57,
+                      "column": 7,
+                      "offset": 1055
+                    },
+                    "end": {
+                      "line": 57,
+                      "column": 28,
+                      "offset": 1076
+                    }
+                  }
+                }
+              ],
+              "span": {
+                "file": "screens/ListingDetail.dac",
+                "start": {
+                  "line": 55,
+                  "column": 5,
+                  "offset": 1019
+                },
+                "end": {
+                  "line": 57,
+                  "column": 28,
+                  "offset": 1076
+                }
+              }
+            }
+          ],
+          "effects": [
+            {
+              "target": "ListingDetail:save",
+              "element": {
+                "id": "ListingDetail:save",
+                "kind": "native",
+                "type": "IconButton",
+                "variant": null,
+                "props": {
+                  "icon": {
+                    "value": {
+                      "kind": "asset",
+                      "assetKind": "icon",
+                      "name": "heart-filled"
+                    },
+                    "from": "override",
+                    "span": {
+                      "file": "screens/ListingDetail.dac",
+                      "start": {
+                        "line": 56,
+                        "column": 7,
+                        "offset": 1030
+                      },
+                      "end": {
+                        "line": 56,
+                        "column": 25,
+                        "offset": 1048
+                      }
+                    }
+                  }
+                },
+                "interactions": [
+                  {
+                    "trigger": "tap",
+                    "action": {
+                      "kind": "state",
+                      "state": "default"
+                    },
+                    "span": {
+                      "file": "screens/ListingDetail.dac",
+                      "start": {
+                        "line": 57,
+                        "column": 7,
+                        "offset": 1055
+                      },
+                      "end": {
+                        "line": 57,
+                        "column": 28,
+                        "offset": 1076
+                      }
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "file": "screens/ListingDetail.dac",
+                  "start": {
+                    "line": 9,
+                    "column": 5,
+                    "offset": 148
+                  },
+                  "end": {
+                    "line": 12,
+                    "column": 26,
+                    "offset": 217
+                  }
+                }
+              }
+            }
+          ],
+          "inheritedFrom": null,
+          "span": {
+            "file": "screens/ListingDetail.dac",
+            "start": {
+              "line": 54,
+              "column": 3,
+              "offset": 1003
+            },
+            "end": {
+              "line": 57,
+              "column": 28,
+              "offset": 1076
+            }
+          }
+        }
+      ],
+      "span": {
+        "file": "screens/ListingDetail.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 57,
+          "column": 28,
+          "offset": 1076
+        }
+      }
+    },
+    {
+      "name": "ContactSheet",
+      "variantOf": null,
+      "targets": ["ios/iphone-15", "android/compact", "web/desktop"],
+      "elements": [
+        {
+          "id": "ContactSheet:Sheet[1]",
+          "kind": "native",
+          "type": "Sheet",
+          "variant": null,
+          "props": {
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "Contact owner"
+              },
+              "from": "instance",
+              "span": {
+                "file": "screens/ContactSheet.dac",
+                "start": {
+                  "line": 7,
+                  "column": 5,
+                  "offset": 107
+                },
+                "end": {
+                  "line": 7,
+                  "column": 27,
+                  "offset": 129
+                }
+              }
+            }
+          },
+          "interactions": [],
+          "children": [
+            {
+              "id": "ContactSheet:Sheet[1]/Stack[1]",
+              "kind": "primitive",
+              "type": "Stack",
+              "variant": null,
+              "props": {
+                "gap": {
+                  "value": {
+                    "kind": "token",
+                    "category": "spacing",
+                    "name": "md"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ContactSheet.dac",
+                    "start": {
+                      "line": 9,
+                      "column": 7,
+                      "offset": 146
+                    },
+                    "end": {
+                      "line": 9,
+                      "column": 14,
+                      "offset": 153
+                    }
+                  }
+                },
+                "padding": {
+                  "value": {
+                    "kind": "token",
+                    "category": "spacing",
+                    "name": "md"
+                  },
+                  "from": "instance",
+                  "span": {
+                    "file": "screens/ContactSheet.dac",
+                    "start": {
+                      "line": 10,
+                      "column": 7,
+                      "offset": 160
+                    },
+                    "end": {
+                      "line": 10,
+                      "column": 18,
+                      "offset": 171
+                    }
+                  }
+                }
+              },
+              "interactions": [],
+              "children": [
+                {
+                  "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]",
+                  "kind": "composed",
+                  "type": "HostCard",
+                  "variant": null,
+                  "props": {
+                    "name": {
+                      "value": {
+                        "kind": "string",
+                        "value": "Meera Rao"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 12,
+                          "column": 9,
+                          "offset": 195
+                        },
+                        "end": {
+                          "line": 12,
+                          "column": 26,
+                          "offset": 212
+                        }
+                      }
+                    },
+                    "since": {
+                      "value": {
+                        "kind": "string",
+                        "value": "Host since 2021"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 13,
+                          "column": 9,
+                          "offset": 221
+                        },
+                        "end": {
+                          "line": 13,
+                          "column": 33,
+                          "offset": 245
+                        }
+                      }
+                    }
+                  },
+                  "interactions": [],
+                  "children": [
+                    {
+                      "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]",
+                      "kind": "primitive",
+                      "type": "Row",
+                      "variant": null,
+                      "props": {
+                        "gap": {
+                          "value": {
+                            "kind": "token",
+                            "category": "spacing",
+                            "name": "md"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/HostCard.dac",
+                            "start": {
+                              "line": 8,
+                              "column": 5,
+                              "offset": 85
+                            },
+                            "end": {
+                              "line": 8,
+                              "column": 12,
+                              "offset": 92
+                            }
+                          }
+                        },
+                        "padding": {
+                          "value": {
+                            "kind": "token",
+                            "category": "spacing",
+                            "name": "md"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/HostCard.dac",
+                            "start": {
+                              "line": 9,
+                              "column": 5,
+                              "offset": 97
+                            },
+                            "end": {
+                              "line": 9,
+                              "column": 16,
+                              "offset": 108
+                            }
+                          }
+                        },
+                        "align": {
+                          "value": {
+                            "kind": "enum",
+                            "type": "Align",
+                            "value": "center"
+                          },
+                          "from": "instance",
+                          "span": {
+                            "file": "ds/components/HostCard.dac",
+                            "start": {
+                              "line": 10,
+                              "column": 5,
+                              "offset": 113
+                            },
+                            "end": {
+                              "line": 10,
+                              "column": 18,
+                              "offset": 126
+                            }
+                          }
+                        }
+                      },
+                      "interactions": [],
+                      "children": [
+                        {
+                          "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]/Stack[1]",
+                          "kind": "primitive",
+                          "type": "Stack",
+                          "variant": null,
+                          "props": {
+                            "gap": {
+                              "value": {
+                                "kind": "token",
+                                "category": "spacing",
+                                "name": "xs"
+                              },
+                              "from": "instance",
+                              "span": {
+                                "file": "ds/components/HostCard.dac",
+                                "start": {
+                                  "line": 12,
+                                  "column": 7,
+                                  "offset": 143
+                                },
+                                "end": {
+                                  "line": 12,
+                                  "column": 14,
+                                  "offset": 150
+                                }
+                              }
+                            }
+                          },
+                          "interactions": [],
+                          "children": [
+                            {
+                              "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[1]",
+                              "kind": "native",
+                              "type": "Text",
+                              "variant": "title",
+                              "props": {
+                                "text": {
+                                  "value": {
+                                    "kind": "string",
+                                    "value": "Meera Rao"
+                                  },
+                                  "from": "instance",
+                                  "span": {
+                                    "file": "screens/ContactSheet.dac",
+                                    "start": {
+                                      "line": 12,
+                                      "column": 9,
+                                      "offset": 195
+                                    },
+                                    "end": {
+                                      "line": 12,
+                                      "column": 26,
+                                      "offset": 212
+                                    }
+                                  }
+                                },
+                                "style": {
+                                  "value": {
+                                    "kind": "token",
+                                    "category": "type",
+                                    "name": "title"
+                                  },
+                                  "from": "variant",
+                                  "span": {
+                                    "file": "ds/components/Text.dac",
+                                    "start": {
+                                      "line": 8,
+                                      "column": 5,
+                                      "offset": 110
+                                    },
+                                    "end": {
+                                      "line": 8,
+                                      "column": 17,
+                                      "offset": 122
+                                    }
+                                  }
+                                }
+                              },
+                              "interactions": [],
+                              "children": [],
+                              "span": {
+                                "file": "ds/components/HostCard.dac",
+                                "start": {
+                                  "line": 13,
+                                  "column": 7,
+                                  "offset": 157
+                                },
+                                "end": {
+                                  "line": 14,
+                                  "column": 19,
+                                  "offset": 186
+                                }
+                              }
+                            },
+                            {
+                              "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[2]",
+                              "kind": "native",
+                              "type": "Text",
+                              "variant": "caption",
+                              "props": {
+                                "text": {
+                                  "value": {
+                                    "kind": "string",
+                                    "value": "Host since 2021"
+                                  },
+                                  "from": "instance",
+                                  "span": {
+                                    "file": "screens/ContactSheet.dac",
+                                    "start": {
+                                      "line": 13,
+                                      "column": 9,
+                                      "offset": 221
+                                    },
+                                    "end": {
+                                      "line": 13,
+                                      "column": 33,
+                                      "offset": 245
+                                    }
+                                  }
+                                },
+                                "style": {
+                                  "value": {
+                                    "kind": "token",
+                                    "category": "type",
+                                    "name": "caption"
+                                  },
+                                  "from": "variant",
+                                  "span": {
+                                    "file": "ds/components/Text.dac",
+                                    "start": {
+                                      "line": 12,
+                                      "column": 5,
+                                      "offset": 176
+                                    },
+                                    "end": {
+                                      "line": 12,
+                                      "column": 19,
+                                      "offset": 190
+                                    }
+                                  }
+                                }
+                              },
+                              "interactions": [],
+                              "children": [],
+                              "span": {
+                                "file": "ds/components/HostCard.dac",
+                                "start": {
+                                  "line": 15,
+                                  "column": 7,
+                                  "offset": 193
+                                },
+                                "end": {
+                                  "line": 16,
+                                  "column": 20,
+                                  "offset": 225
+                                }
+                              }
+                            }
+                          ],
+                          "span": {
+                            "file": "ds/components/HostCard.dac",
+                            "start": {
+                              "line": 11,
+                              "column": 5,
+                              "offset": 131
+                            },
+                            "end": {
+                              "line": 16,
+                              "column": 20,
+                              "offset": 225
+                            }
+                          }
+                        }
+                      ],
+                      "span": {
+                        "file": "ds/components/HostCard.dac",
+                        "start": {
+                          "line": 7,
+                          "column": 3,
+                          "offset": 77
+                        },
+                        "end": {
+                          "line": 16,
+                          "column": 20,
+                          "offset": 225
+                        }
+                      }
+                    }
+                  ],
+                  "span": {
+                    "file": "screens/ContactSheet.dac",
+                    "start": {
+                      "line": 11,
+                      "column": 7,
+                      "offset": 178
+                    },
+                    "end": {
+                      "line": 13,
+                      "column": 33,
+                      "offset": 245
+                    }
+                  }
+                },
+                {
+                  "id": "ContactSheet:Sheet[1]/Stack[1]/Button[1]",
+                  "kind": "native",
+                  "type": "Button",
+                  "variant": "primary",
+                  "props": {
+                    "label": {
+                      "value": {
+                        "kind": "string",
+                        "value": "Send message"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 15,
+                          "column": 9,
+                          "offset": 275
+                        },
+                        "end": {
+                          "line": 15,
+                          "column": 30,
+                          "offset": 296
+                        }
+                      }
+                    },
+                    "tone": {
+                      "value": {
+                        "kind": "enum",
+                        "type": "Tone",
+                        "value": "primary"
+                      },
+                      "from": "variant",
+                      "span": {
+                        "file": "ds/components/Button.dac",
+                        "start": {
+                          "line": 8,
+                          "column": 5,
+                          "offset": 112
+                        },
+                        "end": {
+                          "line": 8,
+                          "column": 18,
+                          "offset": 125
+                        }
+                      }
+                    },
+                    "width": {
+                      "value": {
+                        "kind": "enum",
+                        "type": "Sizing",
+                        "value": "fill"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 16,
+                          "column": 9,
+                          "offset": 305
+                        },
+                        "end": {
+                          "line": 16,
+                          "column": 20,
+                          "offset": 316
+                        }
+                      }
+                    }
+                  },
+                  "interactions": [
+                    {
+                      "trigger": "tap",
+                      "action": {
+                        "kind": "back"
+                      },
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 17,
+                          "column": 9,
+                          "offset": 325
+                        },
+                        "end": {
+                          "line": 17,
+                          "column": 21,
+                          "offset": 337
+                        }
+                      }
+                    }
+                  ],
+                  "children": [],
+                  "span": {
+                    "file": "screens/ContactSheet.dac",
+                    "start": {
+                      "line": 14,
+                      "column": 7,
+                      "offset": 252
+                    },
+                    "end": {
+                      "line": 17,
+                      "column": 21,
+                      "offset": 337
+                    }
+                  }
+                },
+                {
+                  "id": "ContactSheet:Sheet[1]/Stack[1]/Button[2]",
+                  "kind": "native",
+                  "type": "Button",
+                  "variant": "ghost",
+                  "props": {
+                    "label": {
+                      "value": {
+                        "kind": "string",
+                        "value": "Cancel"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 19,
+                          "column": 9,
+                          "offset": 365
+                        },
+                        "end": {
+                          "line": 19,
+                          "column": 24,
+                          "offset": 380
+                        }
+                      }
+                    },
+                    "tone": {
+                      "value": {
+                        "kind": "enum",
+                        "type": "Tone",
+                        "value": "ghost"
+                      },
+                      "from": "variant",
+                      "span": {
+                        "file": "ds/components/Button.dac",
+                        "start": {
+                          "line": 12,
+                          "column": 5,
+                          "offset": 186
+                        },
+                        "end": {
+                          "line": 12,
+                          "column": 16,
+                          "offset": 197
+                        }
+                      }
+                    },
+                    "width": {
+                      "value": {
+                        "kind": "enum",
+                        "type": "Sizing",
+                        "value": "fill"
+                      },
+                      "from": "instance",
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 20,
+                          "column": 9,
+                          "offset": 389
+                        },
+                        "end": {
+                          "line": 20,
+                          "column": 20,
+                          "offset": 400
+                        }
+                      }
+                    }
+                  },
+                  "interactions": [
+                    {
+                      "trigger": "tap",
+                      "action": {
+                        "kind": "back"
+                      },
+                      "span": {
+                        "file": "screens/ContactSheet.dac",
+                        "start": {
+                          "line": 21,
+                          "column": 9,
+                          "offset": 409
+                        },
+                        "end": {
+                          "line": 21,
+                          "column": 21,
+                          "offset": 421
+                        }
+                      }
+                    }
+                  ],
+                  "children": [],
+                  "span": {
+                    "file": "screens/ContactSheet.dac",
+                    "start": {
+                      "line": 18,
+                      "column": 7,
+                      "offset": 344
+                    },
+                    "end": {
+                      "line": 21,
+                      "column": 21,
+                      "offset": 421
+                    }
+                  }
+                }
+              ],
+              "span": {
+                "file": "screens/ContactSheet.dac",
+                "start": {
+                  "line": 8,
+                  "column": 5,
+                  "offset": 134
+                },
+                "end": {
+                  "line": 21,
+                  "column": 21,
+                  "offset": 421
+                }
+              }
+            }
+          ],
+          "span": {
+            "file": "screens/ContactSheet.dac",
+            "start": {
+              "line": 6,
+              "column": 3,
+              "offset": 97
+            },
+            "end": {
+              "line": 21,
+              "column": 21,
+              "offset": 421
+            }
+          }
+        }
+      ],
+      "states": [],
+      "span": {
+        "file": "screens/ContactSheet.dac",
+        "start": {
+          "line": 3,
+          "column": 1,
+          "offset": 17
+        },
+        "end": {
+          "line": 21,
+          "column": 21,
+          "offset": 421
+        }
+      }
+    }
+  ]
+}

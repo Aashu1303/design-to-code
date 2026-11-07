@@ -1,0 +1,800 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/Project",
+  "$defs": {
+    "Project": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "string", "const": "0.2" },
+        "ds": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+(?:\\.[0-9]+)?$"
+            }
+          },
+          "required": ["name", "version"],
+          "additionalProperties": false
+        },
+        "profiles": { "type": "array", "items": { "$ref": "#/$defs/Profile" } },
+        "components": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Component" }
+        },
+        "screens": { "type": "array", "items": { "$ref": "#/$defs/Screen" } }
+      },
+      "required": ["version", "ds", "profiles", "components", "screens"],
+      "additionalProperties": false,
+      "title": "Design-as-Code IR",
+      "description": "Fully resolved output of the dac compiler. See packages/compiler/src/ir/README.md."
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*\\/[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
+        "platform": { "type": "string", "enum": ["ios", "android", "web"] },
+        "viewport": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["width", "height"],
+          "additionalProperties": false
+        },
+        "density": { "type": "number", "exclusiveMinimum": 0 },
+        "safeArea": {
+          "type": "object",
+          "properties": {
+            "top": { "type": "number", "minimum": 0 },
+            "bottom": { "type": "number", "minimum": 0 },
+            "leading": { "type": "number", "minimum": 0 },
+            "trailing": { "type": "number", "minimum": 0 }
+          },
+          "required": ["top", "bottom", "leading", "trailing"],
+          "additionalProperties": false
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": [
+        "name",
+        "platform",
+        "viewport",
+        "density",
+        "safeArea",
+        "span"
+      ],
+      "additionalProperties": false
+    },
+    "Span": {
+      "type": "object",
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "start": {
+          "type": "object",
+          "properties": {
+            "line": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "column": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["line", "column", "offset"],
+          "additionalProperties": false
+        },
+        "end": {
+          "type": "object",
+          "properties": {
+            "line": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "column": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["line", "column", "offset"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["file", "start", "end"],
+      "additionalProperties": false
+    },
+    "Component": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+        "native": { "type": "boolean" },
+        "extends": {
+          "anyOf": [
+            { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+            { "type": "null" }
+          ]
+        },
+        "props": { "type": "array", "items": { "$ref": "#/$defs/PropDecl" } },
+        "variants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/VariantDecl" }
+        },
+        "slot": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "accepts": {
+                  "anyOf": [
+                    { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+                    { "type": "null" }
+                  ]
+                },
+                "span": { "$ref": "#/$defs/Span" }
+              },
+              "required": ["accepts", "span"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "root": {
+          "anyOf": [{ "$ref": "#/$defs/TemplateElement" }, { "type": "null" }]
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": [
+        "name",
+        "native",
+        "extends",
+        "props",
+        "variants",
+        "slot",
+        "root",
+        "span"
+      ],
+      "additionalProperties": false
+    },
+    "PropDecl": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
+        "type": { "$ref": "#/$defs/PropType" },
+        "default": {
+          "anyOf": [{ "$ref": "#/$defs/LiteralValue" }, { "type": "null" }]
+        },
+        "inheritedFrom": {
+          "anyOf": [
+            { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+            { "type": "null" }
+          ]
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["name", "type", "default", "inheritedFrom", "span"],
+      "additionalProperties": false
+    },
+    "PropType": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["text", "number", "bool", "ratio", "icon", "image"]
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "ds" },
+            "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" }
+          },
+          "required": ["kind", "name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "component" },
+            "component": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" }
+          },
+          "required": ["kind", "component"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "list" },
+            "of": { "$ref": "#/$defs/PropType" }
+          },
+          "required": ["kind", "of"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "LiteralValue": {
+      "anyOf": [
+        { "$ref": "#/$defs/ScalarValue" },
+        { "$ref": "#/$defs/ComponentRef" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "list" },
+            "items": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/LiteralValue" }
+            }
+          },
+          "required": ["kind", "items"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ScalarValue": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "string" },
+            "value": { "type": "string" }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "number" },
+            "value": { "type": "number" }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "ratio" },
+            "width": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["kind", "width", "height"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "size" },
+            "width": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["kind", "width", "height"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "bool" },
+            "value": { "type": "boolean" }
+          },
+          "required": ["kind", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "type": "string", "const": "none" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "token" },
+            "category": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            }
+          },
+          "required": ["kind", "category", "name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "enum" },
+            "type": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+            "value": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            }
+          },
+          "required": ["kind", "type", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "asset" },
+            "assetKind": { "type": "string", "enum": ["icon", "image"] },
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            }
+          },
+          "required": ["kind", "assetKind", "name"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ComponentRef": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "const": "component" },
+        "component": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            },
+            { "type": "null" }
+          ]
+        }
+      },
+      "required": ["kind", "component", "variant"],
+      "additionalProperties": false
+    },
+    "VariantDecl": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
+        "values": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "value": { "$ref": "#/$defs/LiteralValue" },
+              "span": { "$ref": "#/$defs/Span" }
+            },
+            "required": ["value", "span"],
+            "additionalProperties": false
+          }
+        },
+        "inheritedFrom": {
+          "anyOf": [
+            { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+            { "type": "null" }
+          ]
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["name", "values", "inheritedFrom", "span"],
+      "additionalProperties": false
+    },
+    "TemplateElement": {
+      "type": "object",
+      "properties": {
+        "localId": {
+          "type": "string",
+          "pattern": "^(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)(?:\\/(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)|#[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*(?:\\[[1-9][0-9]*\\])*)*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["primitive", "native", "composed"]
+        },
+        "type": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            },
+            { "type": "null" }
+          ]
+        },
+        "props": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+          },
+          "additionalProperties": { "$ref": "#/$defs/TemplateProperty" }
+        },
+        "interactions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Interaction" }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              { "$ref": "#/$defs/TemplateElement" },
+              { "$ref": "#/$defs/SlotMarker" }
+            ]
+          }
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": [
+        "localId",
+        "kind",
+        "type",
+        "variant",
+        "props",
+        "interactions",
+        "children",
+        "span"
+      ],
+      "additionalProperties": false
+    },
+    "TemplateProperty": {
+      "type": "object",
+      "properties": {
+        "value": { "$ref": "#/$defs/TemplateValue" },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["value", "span"],
+      "additionalProperties": false
+    },
+    "TemplateValue": {
+      "anyOf": [
+        { "$ref": "#/$defs/ScalarValue" },
+        { "$ref": "#/$defs/ComponentRef" },
+        { "$ref": "#/$defs/PropRef" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "list" },
+            "items": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/TemplateValue" }
+            }
+          },
+          "required": ["kind", "items"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PropRef": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "const": "prop" },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        }
+      },
+      "required": ["kind", "name"],
+      "additionalProperties": false
+    },
+    "Interaction": {
+      "type": "object",
+      "properties": {
+        "trigger": { "type": "string", "enum": ["tap", "longpress"] },
+        "action": { "$ref": "#/$defs/Action" },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["trigger", "action", "span"],
+      "additionalProperties": false
+    },
+    "Action": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "go" },
+            "screen": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)?$"
+            },
+            "presentation": {
+              "type": "string",
+              "enum": ["push", "sheet", "modal"]
+            }
+          },
+          "required": ["kind", "screen", "presentation"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "kind": { "type": "string", "const": "back" } },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "state" },
+            "state": {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            }
+          },
+          "required": ["kind", "state"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SlotMarker": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "const": "slot" },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["kind", "span"],
+      "additionalProperties": false
+    },
+    "Screen": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)?$"
+        },
+        "variantOf": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "base": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+                "form": {
+                  "type": "string",
+                  "enum": ["overrides", "replacement"]
+                }
+              },
+              "required": ["base", "form"],
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "targets": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*\\/[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+          }
+        },
+        "elements": { "type": "array", "items": { "$ref": "#/$defs/Element" } },
+        "states": { "type": "array", "items": { "$ref": "#/$defs/State" } },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": [
+        "name",
+        "variantOf",
+        "targets",
+        "elements",
+        "states",
+        "span"
+      ],
+      "additionalProperties": false
+    },
+    "Element": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*:(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)(?:\\/(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)|#[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*(?:\\[[1-9][0-9]*\\])*)*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["primitive", "native", "composed"]
+        },
+        "type": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            },
+            { "type": "null" }
+          ]
+        },
+        "props": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+          },
+          "additionalProperties": { "$ref": "#/$defs/Property" }
+        },
+        "interactions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Interaction" }
+        },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/Element" } },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": [
+        "id",
+        "kind",
+        "type",
+        "variant",
+        "props",
+        "interactions",
+        "children",
+        "span"
+      ],
+      "additionalProperties": false
+    },
+    "Property": {
+      "type": "object",
+      "properties": {
+        "value": { "$ref": "#/$defs/Value" },
+        "from": {
+          "type": "string",
+          "enum": ["default", "variant", "instance", "override"]
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["value", "from", "span"],
+      "additionalProperties": false
+    },
+    "Value": {
+      "anyOf": [
+        { "$ref": "#/$defs/ScalarValue" },
+        { "$ref": "#/$defs/ExpandedComponentRef" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "list" },
+            "items": { "type": "array", "items": { "$ref": "#/$defs/Value" } }
+          },
+          "required": ["kind", "items"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ExpandedComponentRef": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "const": "component" },
+        "component": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
+        "variant": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+            },
+            { "type": "null" }
+          ]
+        },
+        "element": { "$ref": "#/$defs/Element" }
+      },
+      "required": ["kind", "component", "variant", "element"],
+      "additionalProperties": false
+    },
+    "State": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
+        "overrides": {
+          "minItems": 1,
+          "type": "array",
+          "items": { "$ref": "#/$defs/Override" }
+        },
+        "effects": {
+          "minItems": 1,
+          "type": "array",
+          "items": { "$ref": "#/$defs/Effect" }
+        },
+        "inheritedFrom": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)?$"
+            },
+            { "type": "null" }
+          ]
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["name", "overrides", "effects", "inheritedFrom", "span"],
+      "additionalProperties": false
+    },
+    "Override": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
+        "props": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+          },
+          "additionalProperties": { "$ref": "#/$defs/Property" }
+        },
+        "interactions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Interaction" }
+        },
+        "span": { "$ref": "#/$defs/Span" }
+      },
+      "required": ["target", "props", "interactions", "span"],
+      "additionalProperties": false
+    },
+    "Effect": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
+        "element": { "$ref": "#/$defs/Element" }
+      },
+      "required": ["target", "element"],
+      "additionalProperties": false
+    }
+  }
+}
