@@ -7,11 +7,14 @@ import {
   type Component,
   type Element,
   type Interaction,
+  type Property,
   type Project as ProjectIR,
+  type State,
   type TemplateElement,
   type TemplateValue,
   type Value,
 } from './schema.js';
+import { applyEffects } from './apply.js';
 
 type Path = (string | number)[];
 type Report = (message: string, path: Path) => void;
@@ -211,6 +214,10 @@ function checkPropRef(
 ) {
   if (v.kind === 'prop' && !props.has(v.name))
     report(`unknown prop "${v.name}"`, path);
+  if (v.kind === 'list')
+    v.items.forEach((item, i) =>
+      checkPropRef(item, props, [...path, 'items', i], report),
+    );
 }
 
 function collectIds(
@@ -234,16 +241,43 @@ function collectIds(
 
 function eachRef(
   v: Value,
-  fn: (ref: Extract<Value, { kind: 'component' }>) => void,
+  fn: (ref: Extract<Value, { kind: 'component' }>, index: string) => void,
+  index = '',
 ) {
-  if (v.kind === 'component') fn(v);
-  if (v.kind === 'list') v.items.forEach((item) => eachRef(item, fn));
+  if (v.kind === 'component') fn(v, index);
+  if (v.kind === 'list')
+    v.items.forEach((item, i) => eachRef(item, fn, `${index}[${i + 1}]`));
+}
+
+type Ctx = { screens: Set<string>; states: Set<string> };
+
+function checkRefs(
+  ownerId: string,
+  props: Record<string, Property>,
+  components: Map<string, Component>,
+  ctx: Ctx,
+  path: Path,
+  report: Report,
+) {
+  for (const [k, p] of Object.entries(props))
+    eachRef(p.value, (ref, index) => {
+      const at = [...path, k, 'value', 'element'];
+      if (
+        ref.element.type !== ref.component ||
+        ref.element.variant !== ref.variant
+      )
+        report('component reference does not match its element', at);
+      const id = `${ownerId}#${k}${index}`;
+      if (ref.element.id !== id)
+        report(`component reference element id must be "${id}"`, at);
+      checkElement(ref.element, components, ctx, at, report);
+    });
 }
 
 function checkElement(
   el: Element,
   components: Map<string, Component>,
-  ctx: { screens: Set<string>; states: Set<string> },
+  ctx: Ctx,
   path: Path,
   report: Report,
 ) {
@@ -264,16 +298,7 @@ function checkElement(
     report('Space has no children', [...path, 'children']);
   }
   checkInteractions(el, el.interactions, ctx, path, report);
-  for (const [k, p] of Object.entries(el.props))
-    eachRef(p.value, (ref) => {
-      const at = [...path, 'props', k, 'element'];
-      if (
-        ref.element.type !== ref.component ||
-        ref.element.variant !== ref.variant
-      )
-        report('component reference does not match its element', at);
-      checkElement(ref.element, components, ctx, at, report);
-    });
+  checkRefs(el.id, el.props, components, ctx, [...path, 'props'], report);
   el.children.forEach((child, i) =>
     checkElement(child, components, ctx, [...path, 'children', i], report),
   );
@@ -326,11 +351,15 @@ export function checkProject(project: ProjectIR, report: Report) {
         report(`unknown profile "${t}"`, [...path, 'targets', j]);
     });
     const prefix = `${s.variantOf?.base ?? s.name}:`;
-    const ids = new Map<string, Element>();
-    collectIds(s.elements, ids, report, [...path, 'elements']);
-    for (const id of ids.keys())
-      if (!id.startsWith(prefix))
-        report(`id "${id}" must start with "${prefix}"`, path);
+    const checkTree = (elements: Element[], at: Path) => {
+      const ids = new Map<string, Element>();
+      collectIds(elements, ids, report, at);
+      for (const id of ids.keys())
+        if (!id.startsWith(prefix))
+          report(`id "${id}" must start with "${prefix}"`, at);
+      return ids;
+    };
+    const ids = checkTree(s.elements, [...path, 'elements']);
     const states = new Set(s.states.map((st) => st.name));
     checkUnique(
       s.states.map((st) => st.name),
@@ -344,40 +373,79 @@ export function checkProject(project: ProjectIR, report: Report) {
     s.elements.forEach((el, j) =>
       checkElement(el, components, ctx, [...path, 'elements', j], report),
     );
-    s.states.forEach((st, j) => {
-      const at = [...path, 'states', j];
-      checkUnique(
-        st.overrides.map((o) => o.target),
-        'override target',
-        at,
-        report,
-      );
-      st.overrides.forEach((o, k) => {
-        const target = ids.get(o.target);
-        if (!target)
-          return report(`unknown element "${o.target}"`, [
-            ...at,
-            'overrides',
-            k,
-          ]);
-        const c =
-          target.kind === 'primitive' ? undefined : components.get(target.type);
-        checkPropNames(
-          Object.keys(o.props),
-          target.type,
-          c,
-          [...at, 'overrides', k, 'props'],
-          report,
-        );
-        checkInteractions(
-          target,
-          o.interactions,
-          ctx,
-          [...at, 'overrides', k],
-          report,
-        );
-      });
-    });
+    s.states.forEach((st, j) =>
+      checkState(st, ids, components, ctx, [...path, 'states', j], report),
+    );
+    s.states.forEach((st, j) =>
+      checkTree(applyEffects(s.elements, st.effects), [
+        ...path,
+        'states',
+        j,
+        'effects',
+      ]),
+    );
+  });
+}
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+function checkState(
+  st: State,
+  ids: Map<string, Element>,
+  components: Map<string, Component>,
+  ctx: Ctx,
+  path: Path,
+  report: Report,
+) {
+  checkUnique(
+    st.overrides.map((o) => o.target),
+    'override target',
+    [...path, 'overrides'],
+    report,
+  );
+  if (
+    !same(
+      st.effects.map((e) => e.target),
+      st.overrides.map((o) => o.target),
+    )
+  )
+    report('effects must target the override groups, in order', [
+      ...path,
+      'effects',
+    ]);
+  st.overrides.forEach((o, k) => {
+    const at = [...path, 'overrides', k];
+    const target = ids.get(o.target);
+    if (!target) return report(`unknown element "${o.target}"`, at);
+    const c =
+      target.kind === 'primitive' ? undefined : components.get(target.type);
+    checkPropNames(
+      Object.keys(o.props),
+      target.type,
+      c,
+      [...at, 'props'],
+      report,
+    );
+    checkInteractions(target, o.interactions, ctx, at, report);
+    checkRefs(o.target, o.props, components, ctx, [...at, 'props'], report);
+    const effect = st.effects.find((e) => e.target === o.target);
+    if (!effect) return;
+    const el = effect.element;
+    const eat = [...path, 'effects', st.effects.indexOf(effect), 'element'];
+    if (
+      el.id !== o.target ||
+      el.type !== target.type ||
+      el.variant !== target.variant
+    )
+      report('effect element must be the target element', eat);
+    for (const [name, p] of Object.entries(o.props))
+      if (!same(el.props[name]?.value, p.value))
+        report(`effect does not apply override "${name}"`, eat);
+    for (const i of o.interactions)
+      if (!el.interactions.some((e) => same(e, i)))
+        report(`effect does not apply "on ${i.trigger}"`, eat);
+    checkElement(el, components, ctx, eat, report);
   });
 }
 

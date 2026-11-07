@@ -440,7 +440,7 @@
       "properties": {
         "localId": {
           "type": "string",
-          "pattern": "^(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)(?:\\/(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)|#[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)*$"
+          "pattern": "^(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)(?:\\/(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)|#[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*(?:\\[[1-9][0-9]*\\])*)*$"
         },
         "kind": {
           "type": "string",
@@ -502,8 +502,21 @@
     },
     "TemplateValue": {
       "anyOf": [
-        { "$ref": "#/$defs/LiteralValue" },
-        { "$ref": "#/$defs/PropRef" }
+        { "$ref": "#/$defs/ScalarValue" },
+        { "$ref": "#/$defs/ComponentRef" },
+        { "$ref": "#/$defs/PropRef" },
+        {
+          "type": "object",
+          "properties": {
+            "kind": { "type": "string", "const": "list" },
+            "items": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/TemplateValue" }
+            }
+          },
+          "required": ["kind", "items"],
+          "additionalProperties": false
+        }
       ]
     },
     "PropRef": {
@@ -626,7 +639,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^[A-Z][A-Za-z0-9]*:(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)(?:\\/(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)|#[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)*$"
+          "pattern": "^[A-Z][A-Za-z0-9]*:(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)(?:\\/(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)|#[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*(?:\\[[1-9][0-9]*\\])*)*$"
         },
         "kind": {
           "type": "string",
@@ -728,6 +741,11 @@
           "type": "array",
           "items": { "$ref": "#/$defs/Override" }
         },
+        "effects": {
+          "minItems": 1,
+          "type": "array",
+          "items": { "$ref": "#/$defs/Effect" }
+        },
         "inheritedFrom": {
           "anyOf": [
             {
@@ -739,7 +757,7 @@
         },
         "span": { "$ref": "#/$defs/Span" }
       },
-      "required": ["name", "overrides", "inheritedFrom", "span"],
+      "required": ["name", "overrides", "effects", "inheritedFrom", "span"],
       "additionalProperties": false
     },
     "Override": {
@@ -747,7 +765,7 @@
       "properties": {
         "target": {
           "type": "string",
-          "pattern": "^[A-Z][A-Za-z0-9]*:(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)(?:\\/(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)|#[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*)*$"
+          "pattern": "^[A-Z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
         },
         "props": {
           "type": "object",
@@ -764,6 +782,18 @@
         "span": { "$ref": "#/$defs/Span" }
       },
       "required": ["target", "props", "interactions", "span"],
+      "additionalProperties": false
+    },
+    "Effect": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
+        "element": { "$ref": "#/$defs/Element" }
+      },
+      "required": ["target", "element"],
       "additionalProperties": false
     }
   }

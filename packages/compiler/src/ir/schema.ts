@@ -6,7 +6,7 @@ const UPPER = /^[A-Z][A-Za-z0-9]*$/;
 const LOWER_SRC = '[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*';
 const LOWER = new RegExp(`^${LOWER_SRC}$`);
 const SEGMENT = `(?:[A-Z][A-Za-z0-9]*\\[[1-9][0-9]*\\]|${LOWER_SRC})`;
-const PATH = `${SEGMENT}(?:/${SEGMENT}|#${LOWER_SRC})*`;
+const PATH = `${SEGMENT}(?:/${SEGMENT}|#${LOWER_SRC}(?:\\[[1-9][0-9]*\\])*)*`;
 
 const upper = z.string().regex(UPPER);
 const lower = z.string().regex(LOWER);
@@ -15,6 +15,7 @@ const screenName = z
   .regex(new RegExp(`^[A-Z][A-Za-z0-9]*(?:\\.${LOWER_SRC})?$`));
 const profileName = z.string().regex(new RegExp(`^${LOWER_SRC}/${LOWER_SRC}$`));
 const elementId = z.string().regex(new RegExp(`^[A-Z][A-Za-z0-9]*:${PATH}$`));
+const pinId = z.string().regex(new RegExp(`^[A-Z][A-Za-z0-9]*:${LOWER_SRC}$`));
 const localId = z.string().regex(new RegExp(`^${PATH}$`));
 const count = z.number().int().nonnegative();
 
@@ -26,6 +27,13 @@ export const Position = z.strictObject({
 
 export const Span = z
   .strictObject({ file: z.string().min(1), start: Position, end: Position })
+  .refine(
+    ({ start, end }) =>
+      end.offset >= start.offset &&
+      (end.line > start.line ||
+        (end.line === start.line && end.column >= start.column)),
+    'span end must not precede its start',
+  )
   .meta({ id: 'Span' });
 
 const StringValue = z.strictObject({
@@ -109,9 +117,21 @@ export const PropRef = z
   .meta({ id: 'PropRef' });
 export type PropRef = z.infer<typeof PropRef>;
 
-export type TemplateValue = LiteralValue | PropRef;
+export type TemplateValue =
+  | ScalarValue
+  | ComponentRef
+  | PropRef
+  | { kind: 'list'; items: TemplateValue[] };
 export const TemplateValue: z.ZodType<TemplateValue> = z
-  .union([LiteralValue, PropRef])
+  .union([
+    ScalarValue,
+    ComponentRef,
+    PropRef,
+    z.strictObject({
+      kind: z.literal('list'),
+      items: z.array(z.lazy(() => TemplateValue)),
+    }),
+  ])
   .meta({ id: 'TemplateValue' });
 
 export const Action = z
@@ -288,7 +308,7 @@ export type Component = z.infer<typeof Component>;
 
 export const Override = z
   .strictObject({
-    target: elementId,
+    target: pinId,
     props: z.record(propName, Property),
     interactions: z.array(Interaction),
     span: Span,
@@ -296,10 +316,16 @@ export const Override = z
   .meta({ id: 'Override' });
 export type Override = z.infer<typeof Override>;
 
+export const Effect = z
+  .strictObject({ target: pinId, element: Element })
+  .meta({ id: 'Effect' });
+export type Effect = z.infer<typeof Effect>;
+
 export const State = z
   .strictObject({
     name: lower,
     overrides: z.array(Override).min(1),
+    effects: z.array(Effect).min(1),
     inheritedFrom: screenName.nullable(),
     span: Span,
   })

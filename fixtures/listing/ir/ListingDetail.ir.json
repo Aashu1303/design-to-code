@@ -4041,6 +4041,76 @@
               }
             }
           ],
+          "effects": [
+            {
+              "target": "ListingDetail:save",
+              "element": {
+                "id": "ListingDetail:save",
+                "kind": "native",
+                "type": "IconButton",
+                "variant": null,
+                "props": {
+                  "icon": {
+                    "value": {
+                      "kind": "asset",
+                      "assetKind": "icon",
+                      "name": "heart-filled"
+                    },
+                    "from": "override",
+                    "span": {
+                      "file": "screens/ListingDetail.dac",
+                      "start": {
+                        "line": 56,
+                        "column": 7,
+                        "offset": 1030
+                      },
+                      "end": {
+                        "line": 56,
+                        "column": 25,
+                        "offset": 1048
+                      }
+                    }
+                  }
+                },
+                "interactions": [
+                  {
+                    "trigger": "tap",
+                    "action": {
+                      "kind": "state",
+                      "state": "default"
+                    },
+                    "span": {
+                      "file": "screens/ListingDetail.dac",
+                      "start": {
+                        "line": 57,
+                        "column": 7,
+                        "offset": 1055
+                      },
+                      "end": {
+                        "line": 57,
+                        "column": 28,
+                        "offset": 1076
+                      }
+                    }
+                  }
+                ],
+                "children": [],
+                "span": {
+                  "file": "screens/ListingDetail.dac",
+                  "start": {
+                    "line": 9,
+                    "column": 5,
+                    "offset": 148
+                  },
+                  "end": {
+                    "line": 12,
+                    "column": 26,
+                    "offset": 217
+                  }
+                }
+              }
+            }
+          ],
           "inheritedFrom": null,
           "span": {
             "file": "screens/ListingDetail.dac",

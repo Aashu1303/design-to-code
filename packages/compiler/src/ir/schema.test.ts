@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, test } from 'vitest';
 
-import { Project, type Element } from './index.js';
+import {
+  applyState,
+  Project,
+  TemplateValue,
+  type Element,
+  type Property,
+} from './index.js';
 
 const fixture = JSON.parse(
   readFileSync(
@@ -313,6 +319,183 @@ describe('screen variants', () => {
         p.screens[2]!.variantOf = null;
       }),
       'needs variantOf',
+    );
+  });
+});
+
+describe('states (review items 1-3)', () => {
+  const hostId = 'ListingDetail:Stack[1]/HostCard[1]';
+  const rename = (el: Element): Element => ({
+    ...el,
+    id: el.id.replace(hostId, 'ListingDetail:host'),
+    children: el.children.map(rename),
+  });
+  const ravi = (span: Property['span']): Property => ({
+    value: { kind: 'string', value: 'Ravi Iyer' },
+    from: 'override',
+    span,
+  });
+
+  // Pins the HostCard as `host` and adds a state that renames it.
+  const withHostState = (fn: (p: Project) => void = () => {}) =>
+    mutate((p) => {
+      const stack = detail(p).elements[3]!;
+      const host = rename(stack.children[2]!);
+      stack.children[2] = host;
+      const span = detail(p).states[0]!.span;
+      const changed = structuredClone(host);
+      changed.props.name = ravi(span);
+      const title = changed.children[0]!.children[0]!.children[0]!;
+      title.props.text = ravi(span);
+      detail(p).states.push({
+        name: 'hosted',
+        overrides: [
+          {
+            target: 'ListingDetail:host',
+            props: { name: ravi(span) },
+            interactions: [],
+            span,
+          },
+        ],
+        effects: [{ target: 'ListingDetail:host', element: changed }],
+        inheritedFrom: null,
+        span,
+      });
+      fn(p);
+    });
+
+  test('a composed-instance state carries resolved descendants', () => {
+    const p = withHostState();
+    expect(messages(p)).toEqual([]);
+    const tree = applyState(detail(p), 'hosted');
+    const title = tree[3]!.children[2]!.children[0]!.children[0]!.children[0]!;
+    expect(title.id).toBe('ListingDetail:host/Row[1]/Stack[1]/Text[1]');
+    expect(title.props.text!.value).toEqual({
+      kind: 'string',
+      value: 'Ravi Iyer',
+    });
+    expect(applyState(detail(p), 'default')).toBe(detail(p).elements);
+  });
+
+  test('effects must apply the source overrides to the target', () => {
+    rejects(
+      withHostState((p) => {
+        detail(p).states[1]!.effects[0]!.element.props.name =
+          detail(p).elements[3]!.children[2]!.props.name!;
+      }),
+      'effect does not apply override "name"',
+    );
+    rejects(
+      withHostState((p) => {
+        detail(p).states[1]!.effects = [
+          { target: 'ListingDetail:save', element: save(p) },
+        ];
+      }),
+      'effects must target the override groups',
+    );
+    rejects(
+      mutate((p) => {
+        detail(p).states[0]!.effects[0]!.element.interactions = [];
+      }),
+      'effect does not apply "on tap"',
+    );
+  });
+
+  test('effect trees keep ids unique and prefixed', () => {
+    rejects(
+      withHostState((p) => {
+        const el = detail(p).states[1]!.effects[0]!.element;
+        el.children[0]!.id = 'ListingDetail:NavBar[1]';
+      }),
+      'duplicate element id "ListingDetail:NavBar[1]"',
+    );
+  });
+
+  test('source targets are screen pins only (spec 3.3, 8)', () => {
+    for (const target of [
+      'ListingDetail:NavBar[1]',
+      'ListingDetail:attributes/AttributeRow[1]/Row[1]/Label[1]',
+    ])
+      rejects(
+        mutate((p) => {
+          detail(p).states[0]!.overrides[0]!.target = target;
+        }),
+      );
+  });
+
+  test('component references inside overrides are validated', () => {
+    rejects(
+      mutate((p) => {
+        const list = detail(p).elements[3]!.children[1]!;
+        const empty = structuredClone(list.props.empty!);
+        if (empty.value.kind === 'component') {
+          empty.value.component = 'Missing';
+          empty.value.element.type = 'Missing';
+        }
+        const changed = structuredClone(list);
+        changed.props.empty = empty;
+        const st = detail(p).states[0]!;
+        st.overrides.push({
+          target: 'ListingDetail:attributes',
+          props: { empty },
+          interactions: [],
+          span: st.span,
+        });
+        st.effects.push({
+          target: 'ListingDetail:attributes',
+          element: changed,
+        });
+      }),
+      'unknown component "Missing"',
+    );
+  });
+});
+
+describe('review items 5, 6, Q1', () => {
+  test('template lists may hold prop references', () => {
+    const list = { kind: 'list', items: [{ kind: 'prop', name: 'photo' }] };
+    expect(TemplateValue.safeParse(list).success).toBe(true);
+    rejects(
+      mutate((p) => {
+        const label = component(p, 'AttributeRow').root!.children[0]!;
+        if (label.kind !== 'slot')
+          label.props.text!.value = {
+            kind: 'list',
+            items: [{ kind: 'prop', name: 'caption' }],
+          };
+      }),
+      'unknown prop "caption"',
+    );
+  });
+
+  test('span end cannot precede its start', () => {
+    rejects(
+      mutate((p) => {
+        const span = navBar(p).span;
+        span.end = { ...span.start, offset: span.start.offset - 1 };
+      }),
+      'span end must not precede its start',
+    );
+  });
+
+  test('component reference ids are <owner>#<prop>[<index>]', () => {
+    rejects(
+      mutate((p) => {
+        const empty = detail(p).elements[3]!.children[1]!.props.empty!;
+        if (empty.value.kind === 'component')
+          empty.value.element.id = 'ListingDetail:attributes#other';
+      }),
+      'component reference element id must be "ListingDetail:attributes#empty"',
+    );
+    rejects(
+      mutate((p) => {
+        const list = detail(p).elements[3]!.children[1]!;
+        list.props.empty = {
+          ...list.props.empty!,
+          value: { kind: 'list', items: [list.props.empty!.value] },
+        };
+      }),
+      'element id must be "ListingDetail:attributes#empty[1]"',
     );
   });
 });
