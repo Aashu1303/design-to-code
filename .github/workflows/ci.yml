@@ -4,15 +4,18 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # Prefer the local self-hosted runner; use a GitHub cloud runner only when no
-  # local runner is online. Listing runners needs a token with repository
-  # "Administration: read" (secret RUNNER_STATUS_TOKEN); without it, CI runs in
-  # the cloud as before.
+  # Prefer the local self-hosted runner for pushes and same-repo PRs; always use
+  # a GitHub cloud runner for forked pull requests or when no local runner is
+  # online. Listing runners needs a token with repository "Administration: read"
+  # (secret RUNNER_STATUS_TOKEN); without it, CI runs in the cloud as before.
   pick-runner:
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -22,9 +25,12 @@ jobs:
       - id: pick
         env:
           GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
         run: |
           runner='"ubuntu-latest"'
-          if [ -n "$GH_TOKEN" ]; then
+          if [ -n "$GH_TOKEN" ] && { [ "$EVENT_NAME" != "pull_request" ] || [ "$HEAD_REPO" = "$BASE_REPO" ]; }; then
             online=$(gh api "repos/${{ github.repository }}/actions/runners" \
               --jq '[.runners[] | select(.status == "online" and ([.labels[].name] | index("self-hosted")))] | length' \
               || echo 0)

@@ -1,0 +1,8 @@
+# Default owner for everything in the repository
+* @Aashu1303
+
+# Language specification, architecture decisions, and release workflows
+/docs/spec.md @Aashu1303
+/docs/decisions/ @Aashu1303
+/.github/ @Aashu1303
+/scripts/ @Aashu1303

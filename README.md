@@ -10,6 +10,7 @@ Write screens using strictly your team's design system. Compile to an interactiv
 [![Errors](https://img.shields.io/badge/diagnostics-DAC001--DAC062-informational.svg)](docs/errors.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6.svg)](tsconfig.json)
 [![pnpm](https://img.shields.io/badge/pnpm-12.16.1-F69220.svg)](package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [Quick Start](#-quick-start) · [How It Works](#-how-it-works) · [Language Guide](#-language-overview) · [CLI Reference](#-cli-reference) · [AI & MCP](#-ai-integration-mcp) · [Figma Export](#-figma-export) · [Editor Support](#-editor-support)
 
