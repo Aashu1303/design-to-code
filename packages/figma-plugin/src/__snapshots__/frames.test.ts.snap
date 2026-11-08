@@ -63,6 +63,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "IconButton",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:save",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -83,6 +84,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "NavBar",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/NavBar[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -121,6 +123,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "ImagePager",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/ImagePager[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -176,6 +179,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "Text",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/Text[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -248,6 +252,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[1]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -354,6 +359,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[2]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -444,6 +450,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[3]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -534,6 +541,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "HostCard",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/HostCard[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -588,6 +596,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "Button",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/Button[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -713,6 +722,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "IconButton",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:save",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -733,6 +743,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "NavBar",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/NavBar[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -771,6 +782,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "ImagePager",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/ImagePager[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -826,6 +838,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "Text",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/Text[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -898,6 +911,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[1]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -1004,6 +1018,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[2]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -1094,6 +1109,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[3]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -1184,6 +1200,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "HostCard",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/HostCard[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -1238,6 +1255,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "Button",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/Button[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -1363,6 +1381,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "IconButton",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:save",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -1383,6 +1402,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "NavBar",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/NavBar[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -1421,6 +1441,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "ImagePager",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/ImagePager[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -1476,6 +1497,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "Text",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/Text[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -1548,6 +1570,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[1]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -1654,6 +1677,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[2]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -1744,6 +1768,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                 "counterAxisAlignItems": "MIN",
                 "data": {
                   "dacComponent": "AttributeRow",
+                  "dacFallback": "Library imports unavailable",
                   "dacId": "ListingDetail:attributes/AttributeRow[3]",
                   "dacPlaceholder": "true",
                   "dacStatus": "unmapped",
@@ -1834,6 +1859,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "HostCard",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/HostCard[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",
@@ -1888,6 +1914,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
             "counterAxisAlignItems": "MIN",
             "data": {
               "dacComponent": "Button",
+              "dacFallback": "Library imports unavailable",
               "dacId": "ListingDetail:Stack[1]/Button[1]",
               "dacPlaceholder": "true",
               "dacStatus": "unmapped",

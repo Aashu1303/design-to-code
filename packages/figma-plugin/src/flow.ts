@@ -1,3 +1,4 @@
+import { actualFidelity } from './actual-fidelity.js';
 import { ir } from '@dac/compiler';
 import type { Bundle } from './index.js';
 import {
@@ -396,6 +397,18 @@ export async function buildFlow(
 
   return {
     ...built,
+    fidelity: actualFidelity(
+      bundle,
+      frames.map(({ w, frame }) => ({
+        frame,
+        tree: {
+          screen: w.item.screen.name,
+          state: w.item.state,
+          profile: w.job.profile.name,
+          elements: w.job.elements,
+        },
+      })),
+    ),
     frames: frames.map(({ frame }) => frame),
     warnings: [...built.warnings, ...warnings],
     created,

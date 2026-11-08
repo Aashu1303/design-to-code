@@ -112,3 +112,6 @@ export function parseBundle(
         ),
       };
 }
+
+export { forecastFidelity, fidelityMarkdown } from './fidelity.js';
+export type { FidelityReport } from './fidelity.js';
