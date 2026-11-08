@@ -12,6 +12,7 @@ export const FigmaMapping = z.strictObject({
     z.string().regex(/^[A-Z][A-Za-z0-9]*$/),
     z.strictObject({
       key: nonempty,
+      slot: nonempty.optional(),
       variants: z.record(
         nonempty,
         z.strictObject({ properties: z.record(nonempty, nonempty) }),
@@ -97,6 +98,12 @@ export function loadFigmaMapping(
         );
         continue;
       }
+      if (entry.slot && !component.slot)
+        report(
+          file,
+          at(['components', name, 'slot']),
+          `Mapped slot on ${name} requires a slot prop.`,
+        );
       symbols.push({
         kind: 'component',
         name,
