@@ -185,6 +185,7 @@ const iconKeys = [
   'a2a80109bcecbacd25cb042cfb9505437f93e0b3',
   '01f7643f00ae35b0e8b02a19bf0f70a883d0916c',
   addIcon,
+  '9ab6627ab880402f33a9906d784bcd98eb888320',
 ];
 
 const properties = (def: Def) =>
@@ -230,7 +231,7 @@ function build(def: Def, children: Record<string, FakeInstance>) {
   return def.axes ? new FakeSet(combos(def.axes).map(make)) : make({});
 }
 
-async function exportRasoi() {
+async function exportRasoi(exportBundle = bundle) {
   const target = library(bundle);
   target.entries.clear();
   const parts: Record<string, FakeInstance> = {};
@@ -247,7 +248,7 @@ async function exportRasoi() {
   const report = await buildFlow(
     target.api,
     target.page as unknown as FlowPage,
-    bundle,
+    exportBundle,
   );
   return { report, page: target.page };
 }
@@ -346,4 +347,24 @@ test('Rasoi slots replace samples and column bill rows stretch', async () => {
   const rows = all.filter((n) => n.data.dacComponent === 'BillLineRow');
   expect(rows.length).toBeGreaterThan(0);
   for (const row of rows) expect(row.horizontal).toBe('FILL');
+});
+
+test('registered loading state and back icon import as library properties', async () => {
+  const result = compile([
+    ...files,
+    {
+      path: 'screens/Registry.dac',
+      source:
+        'use rasoi-ds@1.0\nscreen Registry\n  targets: [android/compact]\n  AppButton\n    label: "Wait"\n    status: loading\n    icon: back\n',
+    },
+  ]);
+  expect(result.diagnostics).toEqual([]);
+  const { page } = await exportRasoi(
+    buildBundle(result.project!, result.figmaMapping!),
+  );
+  const button = instances(frame(page, 'Registry'))[0]!;
+  expect(prop(button, 'State')).toBe('Loading');
+  expect(prop(button, 'Icon#124:99')).toBe(
+    'id:9ab6627ab880402f33a9906d784bcd98eb888320:{}',
+  );
 });

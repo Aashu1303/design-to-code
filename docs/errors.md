@@ -1336,3 +1336,15 @@ valid for non-Figma consumers. See `packages/compiler/src/figma/README.md` for t
 - DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
 - DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
 - DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
+
+### DAC053 — Unknown enum value
+A DS enum value is absent from its declared list in `ds/enums.json`. Choose a declared value.
+
+### DAC054 — Unknown enum type
+With an enum registry present, a DS enum prop type must have an entry. Declare it in `ds/enums.json`.
+
+### DAC055 — Unknown asset
+An Icon/Image value is absent from `ds/assets.json`. Choose a registered icon/image.
+
+### DAC056 — Malformed registry
+Registry JSON, names or lists are invalid, duplicate list entries exist, or multiple registries of one kind were supplied. Repair the registry; arrays contain unique names.

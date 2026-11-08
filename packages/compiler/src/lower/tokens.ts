@@ -1,3 +1,4 @@
+import type { Registries } from '../metadata/registries.js';
 import type { Value } from '../parser/ast.js';
 import type { Diagnostic } from '../diagnostics.js';
 import type { TemplateValue } from '../ir/index.js';
@@ -13,6 +14,7 @@ export function tokenResolver(
   diagnostics: Diagnostic[],
   symbols: SymbolEntry[],
   componentNames = new Set<string>(),
+  registries: Registries = {},
 ) {
   const seen = new Set<string>();
   const index = tokenIndex(loaded.tokens);
@@ -67,6 +69,26 @@ export function tokenResolver(
           : value.kind !== (kinds[expectedType] ?? 'name')
       )
         typeError();
+    }
+    if (value?.kind === 'name' && expectedType) {
+      const asset = expectedType === 'Icon' || expectedType === 'Image';
+      const allowed = asset
+        ? registries.assets?.[expectedType === 'Icon' ? 'icons' : 'images']
+        : registries.enums?.[expectedType];
+      const key = `${value.range.file}:${value.range.start.offset}`;
+      if (allowed && !allowed.includes(value.value) && !seen.has(key)) {
+        const file = files.find((f) => f.path === value.range.file)!;
+        diagnostics.push(
+          diagnostic(
+            file,
+            value.range,
+            asset ? 'DAC055' : 'DAC053',
+            `Unknown ${expectedType} value ${value.value}.`,
+            `Choose a declared ${expectedType} value.`,
+          ),
+        );
+        seen.add(key);
+      }
     }
     const spec = tokenCategories[expectedType ?? ''];
     if (

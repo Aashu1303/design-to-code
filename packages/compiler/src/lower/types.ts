@@ -15,6 +15,7 @@ export interface SymbolEntry {
 }
 export interface CompileResult {
   project?: Project;
+  registries?: import('../metadata/registries.js').Registries;
   figmaMapping?: import('../figma/index.js').FigmaMapping;
   diagnostics: Diagnostic[];
   symbols: SymbolEntry[];

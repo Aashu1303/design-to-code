@@ -1,0 +1,64 @@
+{
+  "Freshness": [
+    "fresh",
+    "useSoon",
+    "expired"
+  ],
+  "CardKind": [
+    "static",
+    "clickable"
+  ],
+  "SplitMode": [
+    "onePerson",
+    "equal",
+    "byQuantity"
+  ],
+  "FieldState": [
+    "empty",
+    "filled",
+    "focused",
+    "error",
+    "disabled"
+  ],
+  "Destination": [
+    "kitchen",
+    "pantry",
+    "bills",
+    "balances"
+  ],
+  "AmountTone": [
+    "neutral",
+    "owedToYou",
+    "youOwe"
+  ],
+  "ButtonKind": [
+    "primary",
+    "secondary",
+    "text",
+    "destructive"
+  ],
+  "ButtonState": [
+    "enabled",
+    "disabled",
+    "loading"
+  ],
+  "ViewState": [
+    "empty",
+    "loading",
+    "error"
+  ],
+  "ApprovalState": [
+    "pending",
+    "approved",
+    "changesRequested"
+  ],
+  "AvatarSize": [
+    "small",
+    "medium"
+  ],
+  "NoticeTone": [
+    "info",
+    "warning",
+    "danger"
+  ]
+}

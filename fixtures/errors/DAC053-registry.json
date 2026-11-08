@@ -1,0 +1,10 @@
+[
+  {
+    "path": "ds/Button.dac",
+    "source": "use ds@1.0\ncomponent Button native\n  props\n    status: Status = typo\n    icon: Icon = add\n"
+  },
+  {
+    "path": "ds/enums.json",
+    "source": "{\"Status\":[\"enabled\"]}"
+  }
+]
