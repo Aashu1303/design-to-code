@@ -1,10 +1,16 @@
-import type { ir } from '@dac/compiler';
+import type { Change, ir } from '@dac/compiler';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ErrorOverlay } from './ErrorOverlay.js';
 import type { LiveState } from './live.js';
 import { presentationOf, profilesFor } from './project.js';
-import { DeviceFrame, Presenter, Screen } from './Render.js';
+import {
+  DeviceFrame,
+  diffColor,
+  Presenter,
+  Screen,
+  type DiffMark,
+} from './Render.js';
 import {
   entryOf,
   parseEntry,
@@ -24,6 +30,9 @@ export function App({ live }: { live: LiveState | undefined }) {
   const [sel, setSel] = useState<Selection>(() =>
     readSelection(window.location.hash),
   );
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [gitAvailable, setGitAvailable] = useState<boolean>();
+  const [comparison, setComparison] = useState<Comparison>();
   const doPush = useRef(false);
 
   useEffect(() => {
@@ -80,6 +89,38 @@ export function App({ live }: { live: LiveState | undefined }) {
   const hasScreenChoices = (screenChoices?.length ?? 0) > 1;
   const viewValue =
     state ?? (screen?.variantOf ? `screen:${screen.name}` : 'default');
+
+  useEffect(() => {
+    if (!screen) return;
+    fetch(`/__dac/history?screen=${encodeURIComponent(screen.name)}`)
+      .then((r) => (r.ok ? r.json() : { available: false, entries: [] }))
+      .then((data: { available?: boolean; entries?: HistoryEntry[] }) => {
+        setGitAvailable(data.available !== false);
+        setHistory(data.entries ?? []);
+      })
+      .catch(() => setHistory([]));
+  }, [screen?.name]);
+
+  useEffect(() => {
+    const query = new URLSearchParams({
+      before: sel.before ?? 'HEAD',
+      after: sel.after ?? 'WORKTREE',
+    });
+    fetch(`/__dac/diff?${query}`)
+      .then((r) => (r.ok ? r.json() : undefined))
+      .then((data: Comparison | undefined) => setComparison(data))
+      .catch(() => setComparison(undefined));
+  }, [sel.before, sel.after]);
+
+  const changes =
+    comparison?.changes.filter((change) => change.screen === screen?.name) ??
+    [];
+  const afterMarks = marksFor(changes, false);
+  const beforeMarks = marksFor(changes, true);
+  const compareMode =
+    !!comparison &&
+    (!!(sel.before || sel.after) ||
+      comparison.changes.some((change) => change.screen === screen?.name));
 
   const run = (x: ir.Interaction, inOverlay: boolean) => {
     if (!screen) return;
@@ -234,7 +275,7 @@ export function App({ live }: { live: LiveState | undefined }) {
             </select>
           </label>
         )}
-        {screen && (
+        {screen && gitAvailable !== false && (
           <label>
             Profile
             <select
@@ -250,6 +291,46 @@ export function App({ live }: { live: LiveState | undefined }) {
               ))}
             </select>
           </label>
+        )}
+        {screen && (
+          <section aria-label="History">
+            <strong>History</strong>
+            {!comparison && history.length === 0 && (
+              <p>No commits changed this screen.</p>
+            )}
+            {history.map((entry) => (
+              <button
+                type="button"
+                key={entry.hash}
+                disabled={!entry.compiles}
+                onClick={() =>
+                  update(
+                    { before: entry.parent ?? 'ROOT', after: entry.hash },
+                    true,
+                  )
+                }
+                style={{ display: 'block', textAlign: 'left', marginTop: 6 }}
+              >
+                <b>{entry.short}</b> {entry.subject}
+                <small style={{ display: 'block' }}>
+                  {entry.date} · {entry.author}
+                </small>
+                {entry.summary.map((line) => (
+                  <small key={line} style={{ display: 'block' }}>
+                    {line}
+                  </small>
+                ))}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() =>
+                update({ before: 'HEAD', after: 'WORKTREE' }, true)
+              }
+            >
+              Compare working tree
+            </button>
+          </section>
         )}
         {profiles.length > 0 && (
           <label>
@@ -278,76 +359,101 @@ export function App({ live }: { live: LiveState | undefined }) {
           background: '#eef0f3',
         }}
       >
-        {screen && profile && (
-          <div
-            style={{
-              display: allDevices ? 'flex' : 'block',
-              gap: 24,
-              alignItems: 'flex-start',
-              width: 'max-content',
-            }}
-          >
-            {(allDevices ? profiles : [profile]).map((deviceProfile) => (
-              <div
-                key={deviceProfile.name}
-                style={{ position: 'relative', width: 'max-content' }}
-              >
-                <div>
-                  <DeviceFrame
-                    screen={screen}
-                    profile={deviceProfile}
-                    theme={theme}
-                    state={state}
-                    proto={sel.proto}
-                    run={(x) => run(x, false)}
-                    zoom={allDevices && sel.zoom === 1 ? 0.5 : sel.zoom}
-                    inert={!!(sel.overlay && overlayScreen)}
-                    presented={
-                      sel.overlay
-                        ? undefined
-                        : presentationOf(project!, screen.name)
-                    }
-                    overlay={
-                      sel.overlay &&
-                      overlayScreen &&
-                      (() => {
-                        const overlayProfiles = profilesFor(
-                          project!,
-                          overlayScreen,
-                        );
-                        const overlayProfile =
-                          overlayProfiles.find(
-                            (candidate) =>
-                              candidate.name === deviceProfile.name,
-                          ) ??
-                          overlayProfiles[0] ??
-                          deviceProfile;
-                        return (
-                          <div
-                            role="dialog"
-                            aria-modal="true"
-                            aria-label={`${overlayScreen.name} on ${deviceProfile.name}`}
-                          >
-                            <Presenter presentation={sel.overlay.presentation}>
-                              <Screen
-                                screen={overlayScreen}
-                                profile={overlayProfile}
-                                theme={theme}
-                                state={overlayState}
-                                proto={sel.proto}
-                                run={(x) => run(x, true)}
-                                presented={sel.overlay.presentation}
-                              />
-                            </Presenter>
-                          </div>
-                        );
-                      })()
-                    }
-                  />
+        {comparison && (!comparison.before || !comparison.after) ? (
+          <p role="alert">
+            {comparison.error ?? 'The selected revision does not compile.'}
+          </p>
+        ) : compareMode && comparison?.before && comparison.after && profile ? (
+          <ComparisonView
+            before={comparison.before}
+            after={comparison.after}
+            screenName={screen?.name ?? ''}
+            profile={profile}
+            theme={theme}
+            state={state ?? ''}
+            beforeMarks={beforeMarks}
+            afterMarks={afterMarks}
+            changes={changes}
+            onClose={() =>
+              update({ before: undefined, after: undefined }, true)
+            }
+          />
+        ) : (
+          screen &&
+          profile && (
+            <div
+              style={{
+                display: allDevices ? 'flex' : 'block',
+                gap: 24,
+                alignItems: 'flex-start',
+                width: 'max-content',
+              }}
+            >
+              {(allDevices ? profiles : [profile]).map((deviceProfile) => (
+                <div
+                  key={deviceProfile.name}
+                  style={{ position: 'relative', width: 'max-content' }}
+                >
+                  <div>
+                    <DeviceFrame
+                      screen={screen}
+                      profile={deviceProfile}
+                      theme={theme}
+                      state={state}
+                      proto={sel.proto}
+                      run={(x) => run(x, false)}
+                      zoom={allDevices && sel.zoom === 1 ? 0.5 : sel.zoom}
+                      inert={!!(sel.overlay && overlayScreen)}
+                      presented={
+                        sel.overlay
+                          ? undefined
+                          : presentationOf(project!, screen.name)
+                      }
+                      overlay={
+                        sel.overlay &&
+                        overlayScreen &&
+                        (() => {
+                          const overlayProfiles = profilesFor(
+                            project!,
+                            overlayScreen,
+                          );
+                          const overlayProfile =
+                            overlayProfiles.find(
+                              (candidate) =>
+                                candidate.name === deviceProfile.name,
+                            ) ??
+                            overlayProfiles[0] ??
+                            deviceProfile;
+                          return (
+                            <div
+                              role="dialog"
+                              aria-modal="true"
+                              aria-label={`${overlayScreen.name} on ${deviceProfile.name}`}
+                            >
+                              <Presenter
+                                presentation={sel.overlay.presentation}
+                              >
+                                <Screen
+                                  screen={overlayScreen}
+                                  profile={overlayProfile}
+                                  theme={theme}
+                                  state={overlayState}
+                                  proto={sel.proto}
+                                  run={(x) => run(x, true)}
+                                  presented={sel.overlay.presentation}
+                                />
+                              </Presenter>
+                            </div>
+                          );
+                        })()
+                      }
+                      diff={afterMarks}
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )
         )}
       </main>
       {live && <ErrorOverlay diagnostics={live.diagnostics} />}
@@ -357,6 +463,142 @@ export function App({ live }: { live: LiveState | undefined }) {
         .dac-act:focus-visible { outline: 2px solid rgb(59, 130, 246); outline-offset: -2px; }
         .dac-act:active { outline-color: rgba(59, 130, 246, 0.8); filter: brightness(0.96); }
       `}</style>
+    </div>
+  );
+}
+
+interface HistoryEntry {
+  hash: string;
+  short: string;
+  date: string;
+  author: string;
+  subject: string;
+  compiles: boolean;
+  summary: string[];
+  parent?: string;
+}
+
+interface Comparison {
+  before?: ir.Project;
+  after?: ir.Project;
+  changes: Change[];
+  text: string;
+  error?: string;
+}
+
+export function marksFor(
+  changes: Change[],
+  before: boolean,
+): ReadonlyMap<string, DiffMark> {
+  const marks = new Map<string, DiffMark>();
+  const priority: Record<DiffMark, number> = {
+    changed: 1,
+    moved: 2,
+    removed: 3,
+    added: 3,
+  };
+  for (const change of changes) {
+    const id = before
+      ? (change.beforeElementId ??
+        (change.kind === 'element-removed' ? change.elementId : undefined))
+      : change.elementId;
+    if (!id) continue;
+    const mark: DiffMark =
+      change.kind === 'element-added'
+        ? 'added'
+        : change.kind === 'element-removed'
+          ? 'removed'
+          : change.kind === 'element-moved'
+            ? 'moved'
+            : 'changed';
+    if ((priority[mark] ?? 0) >= (priority[marks.get(id)!] ?? 0))
+      marks.set(id, mark);
+  }
+  return marks;
+}
+
+function ComparisonView({
+  before,
+  after,
+  screenName,
+  profile,
+  theme,
+  state,
+  beforeMarks,
+  afterMarks,
+  changes,
+  onClose,
+}: {
+  before: ir.Project;
+  after: ir.Project;
+  screenName?: string;
+  profile: ir.Profile;
+  theme: ReturnType<typeof themeFromTokens>;
+  state: string;
+  beforeMarks: ReadonlyMap<string, DiffMark>;
+  afterMarks: ReadonlyMap<string, DiffMark>;
+  changes: Change[];
+  onClose: () => void;
+}) {
+  const beforeScreen =
+    before.screens.find((candidate) => candidate.name === screenName) ??
+    before.screens[0];
+  const afterScreen =
+    after.screens.find((candidate) => candidate.name === screenName) ??
+    after.screens[0];
+  if (!beforeScreen || !afterScreen)
+    return <p>No comparable revision for this screen.</p>;
+  return (
+    <div>
+      <button type="button" onClick={onClose}>
+        Close comparison
+      </button>
+      <p>
+        <b>Legend:</b> <span style={{ color: diffColor.added }}>added</span> ·{' '}
+        <span style={{ color: diffColor.removed }}>removed</span> ·{' '}
+        <span style={{ color: diffColor.changed }}>changed</span> ·{' '}
+        <span style={{ color: diffColor.moved }}>moved</span>
+      </p>
+      <div style={{ display: 'flex', gap: 24 }}>
+        <DeviceFrame
+          screen={beforeScreen}
+          profile={profile}
+          theme={theme}
+          state={state}
+          diff={beforeMarks}
+        />
+        <div data-testid="after-frame">
+          <DeviceFrame
+            screen={afterScreen}
+            profile={profile}
+            theme={theme}
+            state={state}
+            diff={afterMarks}
+          />
+        </div>
+      </div>
+      <div style={{ maxHeight: 180, overflow: 'auto' }}>
+        {changes
+          .filter((change) => change.elementId)
+          .map((change, index) => (
+            <button
+              type="button"
+              key={`${change.path}-${index}`}
+              onClick={() =>
+                document
+                  .querySelector<HTMLElement>('[data-testid="after-frame"]')
+                  ?.querySelector<HTMLElement>(
+                    `[data-id="${CSS.escape(change.elementId ?? '')}"]`,
+                  )
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              }
+              style={{ display: 'block' }}
+            >
+              {change.path}: {JSON.stringify(change.before)} →{' '}
+              {JSON.stringify(change.after)}
+            </button>
+          ))}
+      </div>
     </div>
   );
 }

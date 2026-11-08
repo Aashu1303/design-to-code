@@ -4,15 +4,18 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import type { Change } from '@dac/compiler';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { App } from './App.js';
+import { App, marksFor } from './App.js';
 import type { LiveState } from './live.js';
 import { listing, listingProject } from './test-project.js';
 
 beforeEach(() => window.history.replaceState(null, '', '#'));
 afterEach(cleanup);
+afterEach(() => vi.unstubAllGlobals());
 
 const error = (file = 'screens/ListingDetail.dac'): LiveState => ({
   ...listing(),
@@ -276,4 +279,101 @@ test('bad device, zoom, and state hashes fall back safely and single targets hid
   expect(
     screen.getByRole('combobox', { name: 'Profile' }).textContent,
   ).not.toContain('All devices');
+});
+
+test('marksFor maps additions, removals, moves and changed records by side', () => {
+  const changes = [
+    { kind: 'element-added', elementId: 'after' },
+    { kind: 'element-removed', elementId: 'removed' },
+    {
+      kind: 'element-moved',
+      elementId: 'after-move',
+      beforeElementId: 'before-move',
+    },
+    { kind: 'prop-changed', elementId: 'changed' },
+    {
+      kind: 'element-moved',
+      elementId: 'changed',
+      beforeElementId: 'before-move-2',
+    },
+  ].map((change) => ({
+    screen: 'ListingDetail',
+    path: '',
+    ...change,
+  })) as Change[];
+  expect(marksFor(changes, false)).toEqual(
+    new Map([
+      ['after', 'added'],
+      ['removed', 'removed'],
+      ['after-move', 'moved'],
+      ['changed', 'moved'],
+    ]),
+  );
+  expect(marksFor(changes, true)).toEqual(
+    new Map([
+      ['removed', 'removed'],
+      ['before-move', 'moved'],
+      ['before-move-2', 'moved'],
+    ]),
+  );
+});
+
+test('history panel renders entries, disables broken commits, and selects a comparison', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      Promise.resolve(
+        url.includes('/history')
+          ? {
+              ok: true,
+              json: () =>
+                Promise.resolve({
+                  available: true,
+                  entries: [
+                    {
+                      hash: 'commit',
+                      short: 'commit',
+                      date: '2026-01-01',
+                      author: 'A',
+                      subject: 'Changed screen',
+                      compiles: true,
+                      summary: ['changed Text'],
+                      parent: 'parent',
+                    },
+                    {
+                      hash: 'broken',
+                      short: 'broken',
+                      date: '2026-01-02',
+                      author: 'A',
+                      subject: 'Broken',
+                      compiles: false,
+                      summary: [],
+                    },
+                  ],
+                }),
+            }
+          : {
+              ok: true,
+              json: () =>
+                Promise.resolve({
+                  before: listingProject,
+                  after: listingProject,
+                  changes: [],
+                  text: '',
+                }),
+            },
+      ),
+    ),
+  );
+  render(<App live={listing()} />);
+  await waitFor(() =>
+    expect(screen.getByText('Changed screen')).not.toBeNull(),
+  );
+  expect(
+    (screen.getByRole('button', { name: /Broken/ }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: /Changed screen/ }));
+  expect(window.location.hash).toContain('before=parent');
+  expect(window.location.hash).toContain('after=commit');
 });
