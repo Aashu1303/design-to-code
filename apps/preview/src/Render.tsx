@@ -404,7 +404,6 @@ export function DeviceFrame({
       )}
       <div
         data-testid="screen-scale"
-        inert={inert}
         tabIndex={0}
         aria-label={`${screen.name} scroll region`}
         style={{

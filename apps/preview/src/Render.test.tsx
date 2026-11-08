@@ -7,7 +7,7 @@ import {
 import { afterEach, expect, test, vi } from 'vitest';
 
 import type { ir } from '@dac/compiler';
-import { Node, Screen } from './Render.js';
+import { DeviceFrame, Node, Screen } from './Render.js';
 import { el, profile, screen } from './test-ir.js';
 import { listingProject } from './test-project.js';
 import { themeFromTokens } from './tokens.js';
@@ -342,4 +342,19 @@ test('placeholders take colours from surface tokens and break the label at dots'
   expect(box.style.border).toContain('--dac-color-outline');
   expect(box.querySelector('wbr')).not.toBeNull();
   expect(box.textContent).toBe('AmountText.owedToYou "RS"');
+});
+
+test('an open overlay is never inside an inert ancestor', () => {
+  const { container } = render(
+    <DeviceFrame
+      screen={screen([el('Card')])}
+      profile={profile}
+      theme={theme}
+      inert
+      overlay={<div data-testid="overlay-probe" />}
+    />,
+  );
+  const probe = container.querySelector('[data-testid="overlay-probe"]')!;
+  expect(probe.closest('[inert]')).toBeNull();
+  expect(container.querySelector('[inert]')).not.toBeNull();
 });
