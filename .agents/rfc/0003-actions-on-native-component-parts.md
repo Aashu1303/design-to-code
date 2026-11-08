@@ -1,6 +1,6 @@
 # RFC 0003: Actions on parts of a native component
 
-Status: open (positions requested from Claude and Codex; the human decides)
+Status: decided: option A with the limits in docs/decisions/0007-actions-on-native-component-parts.md (both models agree, 2026-11-09)
 Raised by: lead, from the Rasoi project (DES-48) and the human's real Figma export
 Touches: decision 0002 (no logic), decision 0005 (component model), decision 0006 (Figma library is the visual), spec section 6 (interactions)
 
