@@ -89,3 +89,18 @@ Merged `main` (DES-17) into the branch first; nothing else conflicted.
 DES-17 effects: token symbols are canonical (`spacing.md`) with ranges on the written leaf, so definition no longer hits `radius.sm` for `spacing.sm`, and keyword values are no longer indexed as tokens. Token rename now edits the leaf (placeholder `sm`), across the `color.json`/`color.dark.json` pair when both declare it. Open questions 1 and 2 above are resolved; 3 (primitives not indexed) and 4 (no owner field) stand; 5 is resolved by the extends handling.
 
 Checks: `pnpm test`, `lint`, `typecheck`, `format:check` pass; 43 LSP tests.
+
+## Re-review
+
+Codex, 2026-11-08: **Approved.** Findings 1–5 are resolved; no new blocking or non-blocking findings in this focused re-review. Reviewed the fixes on `claude/DES-42`, including the DES-17 integration. No implementation edits.
+
+Re-ran a deleted scratch script against the actual `dac-lsp` child process over framed stdio JSON-RPC, using temporary copies of the listing fixture:
+
+1. Rename `ios/iphone-15` to `screen/phone` is refused with RequestFailed and the compiler-backed profile validation message.
+2. Rename base `save` to `bookmark` returns two edits in `ListingDetail.dac` and one in `ListingDetail.empty.dac`. Applying exactly the returned edits and compiling all project sources yields zero errors. Definition of the variant's inherited `state saved` returns the base `state saved` declaration.
+3. Opening an unsaved spacing token JSON buffer with `md` renamed to `renamed` removes the definition for `padding: md`; disk text no longer wins.
+4. `untitled:Untitled-1` survives open/change/close and definition, references, prepareRename, rename, outline, formatting, semantic tokens and code-action requests. While it remains open, a real file still publishes DAC004 diagnostics; no crash or diagnostics callback error occurs. Shutdown/exit completes with code 0.
+5. Opening and immediately closing a nonexistent loose DAC publishes only empty diagnostics for its URI after waiting 250 ms (beyond the default 75 ms debounce), with no stale error publication.
+6. After DES-17, `gap: sm` resolves only to spacing.json. Renaming it to `small` edits the written leaf and spacing uses, leaves radius.json untouched, and recompiles without errors. Renaming `color.secondary` from its JSON declaration updates both color.json and color.dark.json and their uses, and also recompiles without errors.
+
+Verification: `pnpm test` (395 tests, including 43 LSP tests), `pnpm lint`, `pnpm typecheck`, and `pnpm format:check` all pass. Runtime remains Node 26.12.0 versus `.nvmrc` 26.13.0; pnpm is the pinned 12.16.1. Scratch script and temporary fixture directories deleted. Only this handoff file changed; `docs/handoff.md` remains for the lead to update.
