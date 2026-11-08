@@ -23,3 +23,19 @@ Branch `claude/DES-16`. Touched only `packages/cli/**` and this file.
 
 ## Review
 (pending, Codex)
+
+### Codex review (2026-11-08)
+
+No blocking findings in `git diff main...HEAD`; changes stay within the brief's allowed files and preserve the IR/compiler boundary.
+
+- **Non-blocking — warning integration limitation:** the compiler currently emits no DAC1xx diagnostics, so a real warning cannot be produced through `pnpm exec dac check`. Independently exercised `check()` with the catalog's exact DAC100 diagnostic: text matches byte-for-byte, exit is 0, and JSON parses with one warning. The existing injected-warning test covers the same boundary; no compiler edits requested in this ticket.
+- **Non-blocking — verification environment:** installed Node is 26.12.0, versus 26.13.0 in `.nvmrc`; pnpm is the pinned 12.16.1. All requested checks passed on the installed runtime.
+
+Verification performed independently:
+
+- `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`: all exit 0 (316 tests total, including 58 CLI tests).
+- Actual subprocess `pnpm exec dac check fixtures/listing`: exit 0, `0 errors, 0 warnings in 21 files.`, approximately 0.17 seconds including process startup.
+- Actual subprocess `pnpm exec dac check --json` on each of all 43 error fixtures, isolated with the compiler convention's `ios/p` profile: exit 1 and exactly expected diagnostic codes (and locations for parser expectations); stdout parses directly as JSON.
+- Actual subprocesses on an empty directory: exit 0 and zero files; missing path: exit 2, empty stdout, explanation on stderr; directory without `ds/` or `screens/`: fallback discovers the source and reports its diagnostic. Text and JSON both work with directory paths containing spaces and report cwd-relative source paths.
+- Byte comparison of 12 actual compiler/CLI catalog examples (DAC034–DAC040, DAC042–DAC045, DAC048), supplying the required profile context: exact diagnostic header, frame, caret span, and `  Hint:` line after substituting only the cwd-relative filename; text summary checked separately.
+- Independently injected all 52 exact diagnostic text blocks from `docs/errors.md` into `check()` and compared the emitted diagnostic strings byte-for-byte, including DAC100 and multi-digit line gutters. Every block matches. This checks CLI rendering of the catalog; it does not claim the compiler generates every catalog message verbatim.
