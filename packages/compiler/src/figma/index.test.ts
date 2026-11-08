@@ -165,3 +165,40 @@ test('covers the catalog fixture', () => {
     message: 'Unknown mapped prop Button.typo.',
   });
 });
+
+test('slot mapping requires a declared slot; omission is a silent fallback', () => {
+  const mapped = file({
+    ...mapping,
+    components: { Button: { ...entry, slot: 'Content' } },
+  });
+  expect(compile([component, mapped]).diagnostics).toMatchObject([
+    { code: 'DAC052', message: 'Mapped slot on Button requires a slot prop.' },
+  ]);
+  const slotted = {
+    ...component,
+    source: component.source.replace(
+      '    label:',
+      '    children: Slot\n    label:',
+    ),
+  };
+  expect(compile([slotted, mapped]).diagnostics).toEqual([]);
+  expect(compile([slotted, file(mapping)]).diagnostics).toEqual([]);
+  expect(
+    FigmaMapping.safeParse({
+      ...mapping,
+      components: { Button: { ...entry, slot: ' ' } },
+    }).success,
+  ).toBe(false);
+});
+
+test('covers the invalid slot DAC052 fixture', () => {
+  const source = readFileSync(
+    new URL('../../../../fixtures/errors/DAC052-slot.json', import.meta.url),
+    'utf8',
+  );
+  expect(
+    compile([component, { path: 'ds/figma.json', source }]).diagnostics,
+  ).toMatchObject([
+    { code: 'DAC052', message: 'Mapped slot on Button requires a slot prop.' },
+  ]);
+});

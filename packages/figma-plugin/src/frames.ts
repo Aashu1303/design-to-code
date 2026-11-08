@@ -190,8 +190,63 @@ export function buildFrames(
           parent.appendChild(instance);
           identify(instance, el);
           size(instance, el);
+          if (el.children.length) {
+            const name = bundle.figmaMapping?.components[el.type]?.slot;
+            if (!name)
+              throw new Error(
+                'Native slot children have no placement in the mapping',
+              );
+            const find = () => {
+              const matches = instance.findAll((node) => node.name === name);
+              if (matches.length !== 1)
+                throw new Error(
+                  `Cannot resolve unique slot layer ${name}: found ${matches.length} matches`,
+                );
+              const node = matches[0]!;
+              if (node.type !== 'FRAME' && String(node.type) !== 'SLOT')
+                throw new Error(
+                  `Slot layer ${name} has wrong type ${node.type}`,
+                );
+              return node as FrameNode;
+            };
+            const slot = find();
+            if (String(slot.type) !== 'SLOT')
+              throw new Error(
+                `slot layer ${name} is a frame, not an editable slot; make it a Figma slot in the library`,
+              );
+            const staging = createFrame();
+            staging.layoutMode = slot.layoutMode;
+            const saved = {
+              instances: report.instances,
+              placeholders: report.placeholders,
+              fallbacks: report.fallbacks.length,
+              warnings: report.warnings.length,
+              bound: new Set(bound),
+            };
+            const start = created.length;
+            try {
+              for (const child of el.children)
+                element(child, staging, slot.layoutMode === 'HORIZONTAL');
+              for (const child of [...staging.children])
+                slot.appendChild(child);
+            } catch (error) {
+              for (const node of created.slice(start).reverse())
+                if (!node.removed) node.remove();
+              report.instances = saved.instances;
+              report.placeholders = saved.placeholders;
+              report.fallbacks.length = saved.fallbacks;
+              report.warnings.length = saved.warnings;
+              bound.clear();
+              saved.bound.forEach((name) => bound.add(name));
+              throw new Error(
+                `Slot ${name} placement failed: ${error instanceof Error ? error.message : String(error)}`,
+              );
+            } finally {
+              staging.remove();
+            }
+          }
         } catch (error) {
-          instance.remove();
+          if (!instance.removed) instance.remove();
           throw error;
         }
         report.instances++;

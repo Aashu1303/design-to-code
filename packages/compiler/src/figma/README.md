@@ -38,3 +38,12 @@ it does not contact Figma to validate remote keys, property names or property ty
 preserves the mapping as `figmaMapping` for variant/property application by future exporters.
 The listing sample uses deliberately fake `placeholder-*` keys; replace them with published
 library keys before importing instances. No real Figma library or API access is required.
+
+
+Optional component-level `slot: "Content"` names a unique descendant layer that receives
+DAC children. It requires a declared slot prop (otherwise DAC052); omission emits no
+warning and the exporter preserves children in a marked placeholder. Editable Figma
+slot layers preserve the library instance. Ordinary frame layers produce a marked placeholder with a reason to make the layer a
+Figma slot in the library; the exporter never detaches instances. Missing, ambiguous or non-frame layers and rejected
+placement produce a marked placeholder with a reason. The mapping does not validate
+remote layer names until export.
