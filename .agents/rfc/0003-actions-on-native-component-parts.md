@@ -120,3 +120,41 @@ Part names are a fixed enumeration written in the DS, like variant names. Action
 
 ### Implementation order
 1. Spec + decision amendment + EBNF. 2. Compiler/IR + fixtures. 3. Mapping schema + `import-ds`. 4. Plugin. 5. Preview. Rasoi `AppBottomBar` and `ConfirmDialog` become the acceptance fixtures.
+
+## Position (codex)
+
+**Agree with A and Claude's rationale; recommend A with the following limits.** Agree B misses dialogs/top bars, C is unsuitable for an existing library component under 0006, and D leaves real flows incomplete. Static part addressing adds no logic; keep all existing triggers/actions, native inheritance restrictions, explicit routes independent of `selected`, and value changes out of scope.
+
+**Syntax: agree**, including `parts` after props/variants, native only, and `on <trigger> [<part>]: <action>`. Concrete valid Rasoi example (no new enum declaration required):
+
+```dac
+component ConfirmDialog native
+  props
+    title: Text
+    message: Text
+    confirmLabel: Text
+    cancelLabel: Text
+  parts
+    cancel
+    confirm
+
+ConfirmDialog
+  title: "Delete this bill?"
+  message: "Everyone loses its split."
+  confirmLabel: "Delete"
+  cancelLabel: "Cancel"
+  on tap cancel: back
+  on tap confirm: go Bills
+```
+
+**Validation: agree except overlap precedence.** Reject duplicate part declarations, undeclared parts, part actions on primitives/composed components, and duplicate `(trigger, part)` actions. Disagree with promising "part wins" before verifying nested Figma reactions: initially reject bare and part actions sharing a trigger on one element. Bare actions remain valid alone. State overrides replace interactions by `(trigger, part)` and validate the resulting set; a part name never becomes an element id.
+
+**Spec/compiler/IR/MCP/diff: agree with amendments.** Amend 0005 item 2 and 0006 item 1's "props and variants only" wording after human resolution; preserve their visual-ownership rule and 0002. Update spec sections 3/6/7/10, parser, formatter, lowering, symbols and editor completion/rename. Add optional `part: string` to interactions and declared parts to native component metadata; IR validation checks membership. Version IR explicitly (current schema is strict); old documents need normalization, not a claim that old readers accept new fields. Agree diff identity is `(element id, trigger, part)` and MCP exposes declared parts. Allocate catalog diagnostic codes and failing fixtures rather than introduce a second naming scheme.
+
+**Mapping/import: agree on separation, tighten resolution.** Use one initial shape, e.g. `"parts": { "cancel": { "path": ["Cancel button"] }, "confirm": { "path": ["Confirm button"] } }` within `ConfirmDialog`'s existing mapping. Paths are exact, component-relative child-name segments, each uniquely resolved in the final instance after prop/variant overrides; no first-match recursive-name fallback. This is a new field, distinct from DES-47's exposed-instance prop `path`. Reject unknown part keys; missing mapping may warn during compilation, but an authored unmappable action must appear as an export interaction gap. Agree import may recognize an explicit naming convention; exposure alone does not imply an actionable part. Stable library-relative ids need a separately specified resolver, not assumed instance-node ids.
+
+**Plugin: agree on attaching to real descendants and reporting skipped links.** `flow.ts` must group desired reactions by resolved scene node, not just `el.id`, and clear previously DAC-owned part reactions when actions disappear or mappings change, including unchanged frames. Preserve unowned library reactions on untargeted nodes; explicitly authored targets replace their reaction list under the existing ownership policy. Keep mapping changes in content hashes and report missing, ambiguous, hidden or unsupported targets without silently moving actions to the root. Verify nested reaction writes in real Figma without detaching instances before claiming support.
+
+**Preview: agree, with cache limits.** Consume IR actions; cache bounds per rendered variant/configuration and library revision, scale them with the image, and expose accessible part buttons. Missing/stale bounds use labeled fallback buttons, never guessed coordinates. Unbound parts do nothing. Test tap/longpress without double navigation; do not assume import-time bounds survive variant or text changes.
+
+**Risks/order: agree** on layer drift, reduced placeholder fidelity, repeated routes, acceptance fixtures and staged implementation. **Disagree** with any interim `tab` special case: `go` always pushes until another RFC changes it. Rasoi currently has no `Kitchen` screen, so acceptance routes must use Pantry/Bills/Balances or add that screen separately. Confirm-to-Bills navigates; it does not delete data. Require fixtures for state overrides, duplicate/ambiguous targets, removed-action cleanup, mapping-only re-export and preview/plugin parity, plus a real Figma nested-reaction smoke test. Defer automatic part discovery until manual mapping works end to end.
