@@ -4,3 +4,7 @@ component MemberAvatar native
   props
     initials: Text = "AS"
     size: AvatarSize = medium
+  variant small
+    size: small
+  variant medium
+    size: medium

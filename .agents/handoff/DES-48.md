@@ -67,3 +67,16 @@ Done now (independent of DES-47):
 Deferred until DES-47 merges (lead will hand over): Blocking 1 (value maps), 2 (icon assets), 3 (ApprovalBanner `status` → `State` mapping); the importer-level regression test from Non-blocking 1; browser rendering check (Non-blocking 4).
 
 Verified: `dac check examples/rasoi` 0 errors, 0 warnings; `dac fmt --check` clean; `pnpm test`, `lint`, `typecheck`, `format:check` pass.
+
+## Fixes (round 2)
+
+Rebased on main (DES-47 merged). Blocking 1-3 fixed in `examples/rasoi/ds/figma.json`; `dac check` 0/0, `fmt --check` clean.
+
+- **Blocking 1, value maps.** `values` on AppButton `status` (`enabled`→`Enabled`), MemberAvatar `size`, SplitSelector `selected` (`onePerson`→`One person`, `byQuantity`→`By quantity`), AppBottomBar `selected`. Bool axes need no map (`true`/`false` match Figma). Value-map keys must be values the DS itself uses (defaults/variants), so I added DAC variants carrying every enum value to AppBottomBar (4), SplitSelector (3) and MemberAvatar (2), with matching Figma variant mappings.
+- **Limitation:** AppButton `status` maps only `enabled`. `disabled`/`loading` are not valid keys (no DS default or variant uses them, DAC052), and a status variant would clash with the `kind` variants. Screens never use them; a screen setting `status: loading` would export an invalid Figma option until the DS gains a way to carry them.
+- **Blocking 2, icon.** AppButton `icon` `values: { add: <Icon/Add key> }`. Only `add` is a valid key (the only icon asset the DS uses); the other 11 Icon/* keys are unmapped for the same reason.
+- **Blocking 3, status.** `status` → `State` with values on ApprovalBanner, AppTextField and StateViews. Verified: BillDetail `state approved` exports `State=Approved` although the element is `ApprovalBanner.pending` (instance prop wins over variant default).
+- **Nested props with `path`.** PantryItemRow `expiryLabel` → `ExpiryChip` `Label#10:19`; BillLineRow `amount` → `AmountText` `Amount#124:3` and `tone` → `AmountText` `Tone` (with values); ConfirmDialog `confirmLabel`/`cancelLabel` → `Confirm button`/`Cancel button` `Label#10:0`.
+- **Regression:** `packages/figma-plugin/src/rasoi.test.ts`. Compiles `examples/rasoi`, builds a mock library from hard-coded Figma property names and options (not from `figma.json`), runs `buildFlow`. Asserts 0 fallbacks/placeholders, instance count matches, BillDetail approved → `State=Approved` and "3 of 3 approved", `Back=true`, `Selected=Equal/Pantry/Bills/Balances`, `State=Enabled`, Icon/Add swap, nested chip/amount/dialog labels set with no `dacGap`.
+
+Not done: browser render check (no browser here). Verified: `pnpm test`, `lint`, `typecheck`, `format:check` pass.
