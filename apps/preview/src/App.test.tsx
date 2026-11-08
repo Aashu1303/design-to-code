@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { App, marksFor } from './App.js';
 import type { LiveState } from './live.js';
-import { listing, listingProject } from './test-project.js';
+import { listing, listingProject, rasoi } from './test-project.js';
 
 beforeEach(() => window.history.replaceState(null, '', '#'));
 afterEach(cleanup);
@@ -168,7 +168,6 @@ test('view picker reaches only the current screen family and selects variants', 
   expect([...picker.querySelectorAll('option')].map((o) => o.value)).toEqual([
     'default',
     'saved',
-    'screen:ListingDetail',
     'screen:ListingDetail.empty',
   ]);
   fireEvent.change(picker, { target: { value: 'screen:ListingDetail.empty' } });
@@ -376,4 +375,218 @@ test('history panel renders entries, disables broken commits, and selects a comp
   fireEvent.click(screen.getByRole('button', { name: /Changed screen/ }));
   expect(window.location.hash).toContain('before=parent');
   expect(window.location.hash).toContain('after=commit');
+});
+
+const respond = (routes: Record<string, unknown>) =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      const key = Object.keys(routes).find((k) => url.includes(k));
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(key ? routes[key] : {}),
+      });
+    }),
+  );
+
+const dirtyDiff = (screenName: string) => ({
+  before: { ...listingProject, screens: [] },
+  after: listingProject,
+  changes: [
+    {
+      kind: 'screen-added',
+      screen: screenName,
+      path: screenName,
+      elementId: null,
+    },
+  ],
+  text: '',
+});
+
+const tick = () => act(() => new Promise((r) => setTimeout(r, 0)));
+
+test('uncommitted changes never replace the live preview on load', async () => {
+  respond({
+    '/history': { available: true, entries: [] },
+    '/diff': dirtyDiff('ListingDetail'),
+  });
+  window.history.replaceState(null, '', '#screen=ListingDetail');
+  render(<App live={listing()} />);
+  await tick();
+  expect(screen.getAllByTestId('device-frame')).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: 'Close comparison' })).toBeNull();
+});
+
+const addedScreen = () => {
+  const after = listingProject;
+  respond({
+    '/history': { available: true, entries: [] },
+    '/diff': { ...dirtyDiff('ListingDetail'), after },
+  });
+  window.history.replaceState(
+    null,
+    '',
+    '#screen=ListingDetail&before=ROOT&after=abc',
+  );
+};
+
+test('a screen missing from the before revision shows an empty before frame and a close button', async () => {
+  addedScreen();
+  render(<App live={listing()} />);
+  await screen.findByRole('button', { name: 'Close comparison' });
+  expect(screen.getByText(/did not exist/)).not.toBeNull();
+  expect(screen.getAllByTestId('device-frame')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Close comparison' }));
+  expect(window.location.hash).not.toContain('before=');
+});
+
+test('picking a screen in the sidebar exits comparison', async () => {
+  addedScreen();
+  render(<App live={listing()} />);
+  await screen.findByRole('button', { name: 'Close comparison' });
+  fireEvent.click(screen.getByRole('button', { name: 'ContactSheet' }));
+  expect(window.location.hash).not.toContain('before=');
+  expect(window.location.hash).not.toContain('after=');
+  expect(screen.queryByRole('button', { name: 'Close comparison' })).toBeNull();
+});
+
+test('the profile selector does not depend on git', async () => {
+  respond({ '/history': { available: false, entries: [] } });
+  render(<App live={listing()} />);
+  await tick();
+  expect(screen.getByRole('combobox', { name: 'Profile' })).not.toBeNull();
+});
+
+test('state picker has no base-screen option and default returns from a variant', () => {
+  window.history.replaceState(null, '', '#screen=ListingDetail.empty');
+  render(<App live={listing()} />);
+  const picker = screen.getByRole('combobox', { name: 'State' });
+  const values = [...picker.querySelectorAll('option')].map((o) => o.value);
+  expect(values).not.toContain('screen:ListingDetail');
+  expect(values).toContain('screen:ListingDetail.empty');
+  fireEvent.change(picker, { target: { value: 'default' } });
+  expect(screen.getByTestId('viewport').dataset.screen).toBe('ListingDetail');
+});
+
+test('comparison change list is readable text and a clean tree says no changes', async () => {
+  const changes = [
+    {
+      kind: 'element-added',
+      screen: 'ListingDetail',
+      path: 'ListingDetail:Stack[1]/Text[2]',
+      elementId: 'ListingDetail:Stack[1]/Text[2]',
+      after: { big: { nested: 'x'.repeat(40) } },
+    },
+  ];
+  respond({
+    '/history': { available: true, entries: [] },
+    '/diff': {
+      before: listingProject,
+      after: listingProject,
+      changes,
+      text: '',
+    },
+  });
+  window.history.replaceState(
+    null,
+    '',
+    '#screen=ListingDetail&before=HEAD&after=WORKTREE',
+  );
+  const { unmount } = render(<App live={listing()} />);
+  const item = await screen.findByText(/added Text\[2\] in/);
+  expect(item.textContent).not.toContain('{');
+  unmount();
+
+  respond({
+    '/history': { available: true, entries: [] },
+    '/diff': {
+      before: listingProject,
+      after: listingProject,
+      changes: [],
+      text: '',
+    },
+  });
+  render(<App live={listing()} />);
+  expect(await screen.findByText('No changes')).not.toBeNull();
+  expect(screen.getByText('Before')).not.toBeNull();
+  expect(screen.getByText('After')).not.toBeNull();
+});
+
+test('Rasoi dark mode darkens the screen from surface tokens', () => {
+  render(<App live={rasoi()} />);
+  expect(screen.getAllByTestId('viewport')[0]!.style.background).toContain(
+    '--dac-color-surface',
+  );
+  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+    target: { value: 'dark' },
+  });
+  const vp = screen.getAllByTestId('viewport')[0]!;
+  expect(vp.style.getPropertyValue('--dac-color-surface')).toBe('#17130F');
+  const scale = vp.closest('[data-testid="screen-scale"]')!
+    .firstElementChild as HTMLElement;
+  expect(scale.style.getPropertyValue('--dac-color-surface')).toBe('#17130F');
+  expect(scale.style.background).toContain('--dac-color-surface');
+});
+
+test('a compile-failure diff response shows the diagnostic and Close restores the live preview', async () => {
+  respond({
+    '/history': { available: true, entries: [] },
+    '/diff': {
+      before: { ok: true, project: listingProject },
+      after: {
+        ok: false,
+        diagnostics: [{ message: 'Unknown component "Bogus".' }],
+      },
+      changes: [],
+      text: '',
+      error: 'Unknown component "Bogus".',
+    },
+  });
+  window.history.replaceState(
+    null,
+    '',
+    '#screen=ListingDetail&before=HEAD&after=WORKTREE',
+  );
+  render(<App live={listing()} />);
+  expect(await screen.findByText(/Unknown component "Bogus"/)).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Close comparison' }));
+  expect(window.location.hash).not.toContain('before=');
+  expect(screen.getAllByTestId('device-frame')).toHaveLength(1);
+});
+
+test('a failed diff request still offers Close', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      String(url).includes('/diff')
+        ? Promise.resolve({ ok: false, json: async () => ({}) })
+        : Promise.resolve({
+            ok: true,
+            json: async () => ({ available: true, entries: [] }),
+          }),
+    ),
+  );
+  window.history.replaceState(
+    null,
+    '',
+    '#screen=ListingDetail&before=HEAD&after=WORKTREE',
+  );
+  render(<App live={listing()} />);
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Close comparison' }),
+  );
+  expect(window.location.hash).not.toContain('before=');
+});
+
+test('listing dark placeholders use a legible text colour', () => {
+  render(<App live={listing()} />);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+    target: { value: 'dark' },
+  });
+  const vp = screen.getAllByTestId('viewport')[0]!;
+  const scale = vp.closest('[data-testid="screen-scale"]')!
+    .firstElementChild as HTMLElement;
+  const light = '#4a5568';
+  expect(scale.style.getPropertyValue('--dac-text-fallback')).not.toBe('');
+  expect(scale.style.getPropertyValue('--dac-text-fallback')).not.toBe(light);
 });

@@ -18,7 +18,7 @@ import {
   scrollStyle,
   type Axis,
 } from './layout.js';
-import type { Theme } from './tokens.js';
+import { surface, type Theme } from './tokens.js';
 
 type Run = (x: ir.Interaction) => void;
 export type DiffMark = 'added' | 'removed' | 'changed' | 'moved';
@@ -41,7 +41,7 @@ interface NodeProps {
 const divider: CSSProperties = {
   alignSelf: 'stretch',
   flex: 'none',
-  borderTop: '1px solid var(--dac-color-border, rgba(0, 0, 0, 0.12))',
+  borderTop: `1px solid ${surface.border}`,
 };
 
 function Children({
@@ -216,11 +216,11 @@ function Placeholder({ el, parent, snapChild, proto, run, diff }: NodeProps) {
         flexDirection: 'column',
         gap: 4,
         padding: 6,
-        border: '1px dashed #8a94a6',
+        border: `1px dashed ${surface.border}`,
         borderRadius: 4,
         boxSizing: 'border-box',
         font: '11px/1.3 ui-monospace, monospace',
-        color: '#4a5568',
+        color: surface.text,
         ...(snapChild && { scrollSnapAlign: 'start' }),
         ...componentSizing(el, parent),
         ...scrollStyle(el),
@@ -231,10 +231,28 @@ function Placeholder({ el, parent, snapChild, proto, run, diff }: NodeProps) {
       }}
       {...handlers}
     >
-      <span style={{ overflowWrap: 'anywhere' }}>
-        {label(el)}
-        {text !== undefined && ` "${text}"`}
+      <span style={{ display: 'block', overflowWrap: 'break-word' }}>
+        {label(el)
+          .split('.')
+          .map((part, i) => (
+            <Fragment key={i}>
+              {i > 0 && (
+                <>
+                  .<wbr />
+                </>
+              )}
+              {part}
+            </Fragment>
+          ))}
       </span>
+      {text !== undefined && (
+        <>
+          {' '}
+          <span style={{ display: 'block', overflowWrap: 'break-word' }}>
+            "{text}"
+          </span>
+        </>
+      )}
       {[
         ...new Set(el.interactions.flatMap((i) => (i.part ? [i.part] : []))),
       ].map((part) => (
@@ -403,7 +421,8 @@ export function DeviceFrame({
             height: profile.viewport.height,
             transform: `scale(${zoom})`,
             transformOrigin: 'top left',
-            background: 'var(--dac-color-background, #fff)',
+            ...theme,
+            background: surface.background,
           }}
         >
           <div inert={inert}>
@@ -514,7 +533,7 @@ export function Screen({
         alignItems: 'flex-start',
         overflow: 'auto',
         position: 'relative',
-        background: 'var(--dac-color-background, #fff)',
+        background: surface.background,
         font: 'var(--dac-type-body, 16px/1.5 system-ui, sans-serif)',
       }}
     >
