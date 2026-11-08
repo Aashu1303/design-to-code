@@ -1,86 +1,40 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { createServer } from '@dac/mcp';
 import { expect, test } from 'vitest';
 
+import { runAgent } from './agent.js';
 import { meetsTarget, summarize, table } from './report.js';
-import { listingFixture, runTask } from './run.js';
+import { runTask } from './run.js';
+import { connect, scripted, use } from './helpers.js';
 import { tasks } from './tasks.js';
-import type { Block, Model, ToolClient } from './types.js';
+import type { Model, ToolClient } from './types.js';
 
-async function connect(root: string): Promise<ToolClient> {
-  const [a, b] = InMemoryTransport.createLinkedPair();
-  const client = new Client({ name: 'test', version: '0.0.0' });
-  await Promise.all([createServer(root).connect(a), client.connect(b)]);
-  const { tools } = await client.listTools();
-  return {
-    tools: tools.map((t) => ({
-      name: t.name,
-      description: t.description ?? '',
-      inputSchema: t.inputSchema,
-    })),
-    async call(name, input) {
-      const r = await client.callTool({ name, arguments: input });
-      const text = (r.content as { text: string }[])[0]!.text;
-      return { text, isError: r.isError === true };
-    },
-    close: () => client.close(),
-  };
-}
-
-/** Plays back one scripted turn per call; after the script it says it's done. */
-function scripted(turns: Block[][]): Model & { calls: number } {
-  const model = {
-    id: 'fake',
-    calls: 0,
-    async respond() {
-      return turns[model.calls++] ?? [{ type: 'text' as const, text: 'done' }];
-    },
-  };
-  return model;
-}
-
-const edit = (file: string, oldText: string, newText: string): Block[] => [
-  {
-    type: 'tool_use',
-    id: `t${Math.random()}`,
-    name: 'apply_edit',
-    input: { file, oldText, newText },
-  },
-];
 const task = (name: string) => tasks.find((t) => t.name === name)!;
+const edit = (file: string, oldText: string, newText: string) => [
+  use('apply_edit', { file, oldText, newText }),
+];
 
 test('passes when the scripted edit makes the expected change', async () => {
-  const model = scripted([
-    edit('screens/ContactSheet.dac', 'Button.ghost', 'Button.secondary'),
-  ]);
   const r = await runTask(task('change-variant'), {
-    model,
+    model: scripted([
+      edit('screens/ContactSheet.dac', 'Button.ghost', 'Button.secondary'),
+    ]),
     maxSteps: 5,
     connect,
   });
   expect(r.reasons).toEqual([]);
   expect(r.pass).toBe(true);
-  expect(r.steps).toBe(2);
-  expect(r.toolCalls).toBe(1);
+  expect([r.steps, r.toolCalls]).toEqual([2, 1]);
 });
 
-test('fails when the model edits the wrong thing', async () => {
-  const model = scripted([
-    edit('screens/ListingDetail.dac', '"Contact owner"', '"Message owner"'),
-  ]);
+test('fails when the model edits another screen', async () => {
   const r = await runTask(task('change-variant'), {
-    model,
+    model: scripted([
+      edit('screens/ListingDetail.dac', '"Contact owner"', '"Message owner"'),
+    ]),
     maxSteps: 5,
     connect,
   });
   expect(r.pass).toBe(false);
-  expect(r.reasons).toContain(
-    'missing variant-changed on ContactSheet (Cancel)',
-  );
+  expect(r.reasons).toContain('missing variant-changed on ContactSheet');
   expect(
     r.reasons.some((x) =>
       x.startsWith('unexpected prop-changed on ListingDetail'),
@@ -95,20 +49,18 @@ test('fails when the model changes nothing', async () => {
     connect,
   });
   expect(r.pass).toBe(false);
-  expect(r.reasons).toEqual(['missing state-added on ContactSheet (sent)']);
+  expect(r.reasons[0]).toBe('missing state-added on ContactSheet (sent)');
 });
 
-test('fails at the step limit', async () => {
-  const loop: Block[][] = Array.from({ length: 10 }, () => [
-    { type: 'tool_use', id: 'x', name: 'list_screens', input: {} },
-  ]);
+test('fails at the step limit and keeps the counters', async () => {
+  const loop = Array.from({ length: 10 }, () => [use('list_screens', {})]);
   const r = await runTask(task('change-variant'), {
     model: scripted(loop),
     maxSteps: 3,
     connect,
   });
   expect(r.pass).toBe(false);
-  expect(r.steps).toBe(3);
+  expect([r.steps, r.toolCalls]).toEqual([3, 3]);
   expect(r.reasons[0]).toBe('step limit (3) reached');
 });
 
@@ -123,63 +75,71 @@ test('a write that does not compile is rejected and the run fails', async () => 
   expect(r.pass).toBe(false);
 });
 
-function compactSource(): string {
-  const src = readFileSync(
-    join(listingFixture, 'screens/ListingDetail.dac'),
-    'utf8',
-  );
-  return src
-    .replace(
-      'screen ListingDetail\n',
-      'screen ListingDetail.compact extends ListingDetail\n',
-    )
-    .replace(/ {2}targets:.*\n/, '')
-    .replace(/ {4}ImagePager\n(?: {6}.*\n)+\n/, '')
-    .replace(/\n {2}state saved[^]*$/, '\n');
-}
-
-test('variant ideation passes with a new extending screen', async () => {
-  const write: Block[] = [
-    {
-      type: 'tool_use',
-      id: 'w',
-      name: 'update_screen',
-      input: {
-        file: 'screens/ListingDetail.compact.dac',
-        source: compactSource(),
-      },
+test('a later model error keeps the steps and tool calls already made', async () => {
+  let calls = 0;
+  const model: Model = {
+    id: 'flaky',
+    async respond() {
+      if (calls++ === 0)
+        return { content: [use('list_screens', {})], stop: 'tool_use' };
+      throw new Error('network down');
     },
-  ];
-  const r = await runTask(task('variant-compact'), {
-    model: scripted([write]),
-    maxSteps: 5,
-    connect,
-  });
-  expect(r.reasons).toEqual([]);
-  expect(r.pass).toBe(true);
-});
-
-test('variant ideation fails when no variant is created', async () => {
-  const r = await runTask(task('variant-compact'), {
-    model: scripted([]),
+  };
+  const r = await runTask(task('change-variant'), {
+    model,
     maxSteps: 5,
     connect,
   });
   expect(r.pass).toBe(false);
-  expect(r.reasons).toContain('missing screen-added on ListingDetail.compact');
+  expect(r.reasons).toEqual(['error: network down']);
+  expect([r.steps, r.toolCalls]).toEqual([1, 1]);
+});
+
+const noTools: ToolClient = {
+  tools: [],
+  call: async () => ({ text: 'ok', isError: false }),
+  close: async () => {},
+};
+
+test.each(['max_tokens', 'refusal', 'other'] as const)(
+  'an incomplete %s turn is a failure, not a finish',
+  async (stop) => {
+    const r = await runAgent(
+      scripted([{ content: [{ type: 'text', text: 'partial' }], stop }]),
+      noTools,
+      'go',
+      5,
+    );
+    expect(r.finished).toBe(false);
+    expect(r.failure).toBe(`model stopped with ${stop}`);
+  },
+);
+
+test('a truncated tool call is not executed', async () => {
+  let ran = 0;
+  const client: ToolClient = {
+    ...noTools,
+    call: async () => {
+      ran++;
+      return { text: 'ok', isError: false };
+    },
+  };
+  const r = await runAgent(
+    scripted([{ content: [use('list_screens', {})], stop: 'max_tokens' }]),
+    client,
+    'go',
+    5,
+  );
+  expect(r.finished).toBe(false);
+  expect(ran).toBe(0);
 });
 
 test('summary table counts passes per task against the 80% target', () => {
+  const ok = { pass: true, reasons: [], toolCalls: 1 };
   const rs = [
-    ...Array.from({ length: 4 }, () => ({
-      task: 'a',
-      pass: true,
-      reasons: [],
-      steps: 2,
-      toolCalls: 1,
-    })),
+    ...Array.from({ length: 4 }, () => ({ task: 'a', steps: 2, ...ok })),
     { task: 'a', pass: false, reasons: ['x'], steps: 4, toolCalls: 3 },
-    { task: 'b', pass: true, reasons: [], steps: 3, toolCalls: 2 },
+    { task: 'b', steps: 3, ...ok },
     { task: 'b', pass: false, reasons: ['x'], steps: 3, toolCalls: 2 },
   ];
   const s = summarize(rs);

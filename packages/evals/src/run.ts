@@ -7,6 +7,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 import { runAgent } from './agent.js';
+import type { Progress } from './agent.js';
+import { readProject } from '@dac/mcp';
+
 import { compileDir, judge } from './check.js';
 import type { Task } from './tasks.js';
 import type { Model, ToolClient } from './types.js';
@@ -25,7 +28,13 @@ export async function connectStdio(root: string): Promise<ToolClient> {
       stderr: 'ignore',
     }),
   );
-  const { tools } = await client.listTools();
+  let tools;
+  try {
+    ({ tools } = await client.listTools());
+  } catch (e) {
+    await client.close();
+    throw e;
+  }
   return {
     tools: tools.map((t) => ({
       name: t.name,
@@ -68,35 +77,34 @@ export async function runTask(
   }: RunOptions,
 ): Promise<RunResult> {
   const dir = mkdtempSync(join(tmpdir(), 'dac-eval-'));
+  const progress: Progress = { steps: 0, toolCalls: 0 };
   try {
     cpSync(fixture, dir, { recursive: true });
+    const beforeFiles = readProject(dir);
     const before = compileDir(dir);
     if (typeof before === 'string') throw new Error(`fixture ${before}`);
     const client = await connect(dir);
     let agent;
     try {
-      agent = await runAgent(model, client, task.prompt, maxSteps);
+      agent = await runAgent(model, client, task.prompt, maxSteps, progress);
     } finally {
       await client.close();
     }
-    const verdict = judge(task, before, dir);
-    const reasons = agent.finished
-      ? verdict.reasons
-      : [`step limit (${maxSteps}) reached`, ...verdict.reasons];
+    const verdict = judge(task, before, beforeFiles, dir);
     return {
       task: task.name,
       pass: verdict.pass && agent.finished,
-      reasons,
-      steps: agent.steps,
-      toolCalls: agent.toolCalls,
+      reasons: agent.failure
+        ? [agent.failure, ...verdict.reasons]
+        : verdict.reasons,
+      ...progress,
     };
   } catch (e) {
     return {
       task: task.name,
       pass: false,
       reasons: [`error: ${e instanceof Error ? e.message : String(e)}`],
-      steps: 0,
-      toolCalls: 0,
+      ...progress,
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -24,14 +24,22 @@ export interface Message {
   content: Block[];
 }
 
-/** One model turn: the assistant's blocks. No tool_use block means the model is done. */
+export type StopReason =
+  'end_turn' | 'tool_use' | 'max_tokens' | 'refusal' | 'other';
+
+export interface Turn {
+  content: Block[];
+  stop: StopReason;
+}
+
+/** One model turn. Only `end_turn` means done; `tool_use` means run the tools; anything else is an incomplete turn. */
 export interface Model {
   id: string;
   respond(
     system: string,
     messages: Message[],
     tools: ToolSpec[],
-  ): Promise<Block[]>;
+  ): Promise<Turn>;
 }
 
 export interface ToolClient {

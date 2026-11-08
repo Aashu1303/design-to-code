@@ -1,11 +1,21 @@
 import Anthropic from '@anthropic-ai/sdk';
 
-import type { Block, Model } from './types.js';
+import type { Block, Model, StopReason } from './types.js';
 
 export const defaultModel = 'claude-sonnet-5-5';
 
-export function anthropicModel(id: string, apiKey: string): Model {
-  const client = new Anthropic({ apiKey });
+const stops: Record<string, StopReason> = {
+  end_turn: 'end_turn',
+  tool_use: 'tool_use',
+  max_tokens: 'max_tokens',
+  refusal: 'refusal',
+};
+
+export function anthropicModel(
+  id: string,
+  apiKey: string,
+  client: Pick<Anthropic, 'messages'> = new Anthropic({ apiKey }),
+): Model {
   return {
     id,
     async respond(system, messages, tools) {
@@ -20,7 +30,7 @@ export function anthropicModel(id: string, apiKey: string): Model {
           input_schema: t.inputSchema as Anthropic.Tool.InputSchema,
         })),
       });
-      return r.content.flatMap((b): Block[] =>
+      const content = r.content.flatMap((b): Block[] =>
         b.type === 'text'
           ? [{ type: 'text', text: b.text }]
           : b.type === 'tool_use'
@@ -34,6 +44,7 @@ export function anthropicModel(id: string, apiKey: string): Model {
               ]
             : [],
       );
+      return { content, stop: stops[r.stop_reason ?? ''] ?? 'other' };
     },
   };
 }
