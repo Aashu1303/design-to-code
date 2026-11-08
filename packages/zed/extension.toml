@@ -12,5 +12,5 @@ languages = ["Design-as-Code"]
 
 [grammars.dac]
 repository = "https://github.com/Aashu1303/design-to-code"
-rev = "9c19c4a5bb8a3188d7c82c0c3c72e974ea87c946"
+rev = "ca79d7a30adfaea07e032b0b1f9496cab8e3560c"
 path = "packages/tree-sitter-dac"
