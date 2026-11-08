@@ -11,9 +11,13 @@ export function label(element: Element): string {
   for (const key of ['text', 'label', 'title', 'name']) {
     const value = element.props[key]?.value;
     if (value?.kind === 'string' && value.value)
-      return `${element.type}[${value.value}]`;
+      return `${element.type}[${value.value.replaceAll(/\s+/g, ' ').slice(0, 48)}]`;
   }
-  return element.type + (element.variant ? `.${element.variant}` : '');
+  const pin = element.id.match(/^[^:]+:([a-z][A-Za-z0-9-]*)$/)?.[1];
+  return (
+    element.type +
+    (pin ? `[${pin}]` : element.variant ? `.${element.variant}` : '')
+  );
 }
 function flatten(elements: Element[]): Entry[] {
   const entries: Entry[] = [];
@@ -28,7 +32,9 @@ function flatten(elements: Element[]): Entry[] {
         if (value.kind === 'list')
           value.items.forEach((item, i) => refs(item, `${suffix}[${i + 1}]`));
       }
-      for (const [name, prop] of Object.entries(element.props))
+      for (const [name, prop] of Object.entries(element.props).sort(
+        ([a], [b]) => a.localeCompare(b),
+      ))
         refs(prop.value, name);
     });
   }
@@ -86,6 +92,27 @@ export function diffElements(
   const mappedIds = new Map(
     [...matches].map(([a, b]) => [a.element.id, b.element.id]),
   );
+  // A type swap changes an automatic id. Pair remaining siblings by position.
+  const remaining = new Map<string | null, Entry[]>();
+  for (const b of right)
+    if (!used.has(b) && !pinned(b.element.id)) {
+      const group = remaining.get(b.parent) ?? [];
+      group.push(b);
+      remaining.set(b.parent, group);
+    }
+  const positions = new Map<string | null, number>();
+  for (const a of left)
+    if (!matches.has(a) && !pinned(a.element.id)) {
+      const parent = a.parent === null ? null : mappedIds.get(a.parent);
+      if (parent === undefined) continue;
+      const index = positions.get(parent) ?? 0;
+      const b = remaining.get(parent)?.[index];
+      if (b) {
+        bind(a, b);
+        mappedIds.set(a.element.id, b.element.id);
+        positions.set(parent, index + 1);
+      }
+    }
   const changes: Change[] = [];
   function emit(
     kind: Change['kind'],
@@ -108,13 +135,21 @@ export function diffElements(
     newRanks = new Map<Entry, number>();
   const oldCounts = new Map<string | null, number>(),
     newCounts = new Map<string | null, number>();
+  const stationary = new Set(
+    [...matches]
+      .filter(
+        ([a, b]) =>
+          (a.parent === null ? null : mappedIds.get(a.parent)) === b.parent,
+      )
+      .map(([, b]) => b),
+  );
   for (const a of left)
-    if (matches.has(a)) {
+    if (stationary.has(matches.get(a)!)) {
       oldRanks.set(a, oldCounts.get(a.parent) ?? 0);
       oldCounts.set(a.parent, (oldCounts.get(a.parent) ?? 0) + 1);
     }
   for (const b of right)
-    if (used.has(b)) {
+    if (stationary.has(b)) {
       newRanks.set(b, newCounts.get(b.parent) ?? 0);
       newCounts.set(b.parent, (newCounts.get(b.parent) ?? 0) + 1);
     }

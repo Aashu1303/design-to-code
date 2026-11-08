@@ -120,10 +120,43 @@ export function formatDiffJson(changes: Change[]): string {
   return JSON.stringify(output, null, 2) + '\n';
 }
 export function formatDiffText(changes: Change[]): string {
-  return changes
-    .map(
-      (c) =>
-        `${c.screen ?? 'Design system'}: ${c.kind.replaceAll('-', ' ')} ${c.path}${c.before !== undefined && c.after !== undefined ? ` (${JSON.stringify(c.before)} → ${JSON.stringify(c.after)})` : ''}`,
+  const display = (value: unknown): string => {
+    if (typeof value === 'string') return value;
+    if (
+      value &&
+      typeof value === 'object' &&
+      'kind' in value &&
+      'value' in value
     )
+      return display(value.value);
+    return JSON.stringify(value);
+  };
+  return changes
+    .map((c) => {
+      let detail = '';
+      if (
+        [
+          'prop-changed',
+          'variant-changed',
+          'component-swapped',
+          'token-changed',
+          'screen-targets-changed',
+        ].includes(c.kind)
+      )
+        detail = ` (${display(c.before)} → ${display(c.after)})`;
+      if (c.kind === 'navigation-changed') {
+        const actions = (value: unknown) =>
+          Array.isArray(value)
+            ? value
+                .map((interaction) => {
+                  const action = interaction.action;
+                  return `${interaction.trigger}: ${action.kind}${action.screen ? ` ${action.screen} as ${action.presentation}` : action.state ? ` ${action.state}` : ''}`;
+                })
+                .join(', ') || 'none'
+            : 'none';
+        detail = ` (${actions(c.before)} → ${actions(c.after)})`;
+      }
+      return `${c.screen ?? 'Design system'}: ${c.kind.replaceAll('-', ' ')} ${c.path}${detail}`;
+    })
     .join('\n');
 }

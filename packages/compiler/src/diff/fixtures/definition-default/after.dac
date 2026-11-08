@@ -1,0 +1,26 @@
+use ds@1.0
+profile ios/p
+  platform: ios
+  viewport: 390x844
+  density: 1
+profile web/p
+  platform: web
+  viewport: 1000x800
+  density: 1
+component AttributeRow native
+  props
+    label: Text
+component HostCard native
+  props
+    name: Text
+component Button native
+  props
+    label: Text
+  variant primary
+    label: "Next"
+  variant secondary
+    label: "Next"
+screen ListingDetail
+  targets: [ios/p]
+  AttributeRow
+    label: "Bedrooms"
