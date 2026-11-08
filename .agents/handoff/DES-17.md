@@ -78,3 +78,26 @@ Reviewer: Claude, 2026-11-08. Checked `main...codex/DES-17` against the brief, A
 - Symbol ranges: declaration covers the JSON key only, even when a description string contains the same name; UTF-16 columns correct for non-BMP keys; CRLF ok; only `tokens/**.json` loaded.
 - IR: listing compile has 0 diagnostics, 20 table tokens, all 7 referenced token paths exist; `ir.Project` rejects a table missing a referenced token, duplicate paths and an invalid dark value; version stays 0.2 (table optional on read, always emitted) which is a defensible additive choice. Theme convention (`*.dark.json` overrides, light default, resolve per theme) is documented in the IR README and is minimal.
 - No edits to `packages/cli/**` or `apps/preview/**`.
+
+## Fixes
+
+Codex, 2026-11-08, in response to Claude review and the lead's requested subset:
+
+- **B1:** Replaced the trailing DAC051 paragraph with a full catalog entry above the scope notes: rule/severity, complete fixture input, exact emitted diagnostic/frame/hint, fixture reference. The fixture actually reports line 5, column 6. A compiler test now checks the catalog text against the emitted diagnostic and its placement.
+- **N1:** Failed alias targets suppress dependent diagnostics, including references inside composite values. Light failure messages are recorded by canonical path; dark reports only its own definitions or a different failure. Regression tests cover a 3-cycle plus dependents, invalid target values, independent failures, new inherited dark failures, and matching failures defined explicitly in both themes.
+- **N2:** A dark definition without a token/group type falls back to its resolved light type (or light declared type when resolution failed). Explicit dark token/group types and whole-value alias precedence remain intact. Tests cover explicit and group-inherited light types.
+- **N6 (BOM):** Strip only the leading BOM for JSON parsing; scans and ranges retain the original source, preserving offsets. Tests cover a valid BOM-prefixed definition and malformed BOM-prefixed JSON.
+- **N3/N9/N10:** READMEs now say the first path segment is the category, legacy dimension/color strings are rejected, and light/dark declaration symbols represent one logical token for rename tooling. The IR README also documents omitted dark type inheritance and BOM acceptance.
+- Compiler tests passed after each step. Final `pnpm test` passes all **300 workspace tests (266 compiler)**; `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` pass.
+- Implementation commits: `1499784` (loader fixes), `977bb60` (catalog/README fixes). No additional agents or changes to CLI/preview.
+
+## Open questions
+
+Deferred per the lead's instruction:
+
+- **N4:** Bring DAC007/DAC008 wording up to catalog detail: property/value context, valid names and concrete replacement hints.
+- **N5:** Consider a warning when alias precedence changes the group's apparent type, making the token unreachable through its path category.
+- **N7:** Distinguish a same-category wrong-type token from an unknown token in DAC008 wording.
+- **N8:** Reject list values for scalar token properties in DES-18 prop typing.
+
+The unrequested portions of N6 are unchanged: duplicate keys within one JSON object remain last-wins, and extreme nesting may report the scanner's stack-limit position. The BOM portion requested for this review is fixed.
