@@ -7,6 +7,8 @@ import { format } from '@dac/compiler';
 import { exportFigma } from './export.js';
 
 import { check } from './check.js';
+import { diff } from './diff.js';
+import { log } from './log.js';
 import { preview } from './preview.js';
 
 export interface Io {
@@ -20,6 +22,8 @@ Commands:
   export figma [path] [-o file]   Write a Figma plugin bundle
   check [--json] [path]            Compile a project and report diagnostics (exit 1 on errors)
   preview [--port n] [path]        Live preview with hot reload (watches ds/ and screens/)
+  diff [<a> [<b>]] [--json] [path] Semantic diff: working tree vs HEAD, or two git revisions
+  log <Screen> [path] [-n N]       Commits that changed a screen, with design summaries
   fmt [--check] <paths|globs>...   Format .dac files (--check lists unformatted files and exits 1)
 `;
 
@@ -75,6 +79,8 @@ function fmt(args: string[], io: Io): number {
 
 const commands: Record<string, (args: string[], io: Io) => number> = {
   check,
+  diff,
+  log,
   export: exportFigma,
   fmt,
   preview,

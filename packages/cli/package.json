@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./live": "./src/live.ts",
-    "./files": "./src/files.ts"
+    "./files": "./src/files.ts",
+    "./history": "./src/history.ts"
   },
   "scripts": {
     "test": "vitest run src",

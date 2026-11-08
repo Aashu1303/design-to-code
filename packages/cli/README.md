@@ -32,13 +32,22 @@ Consumed by the language server (DES-42) and MCP. Stdout is exactly one JSON lin
 {
   diagnostics: {
     file: string; // relative to the cwd, '/' separators
-    range: { file: string; start: Position; end: Position }; // end exclusive
+    range: {
+      file: string;
+      start: Position;
+      end: Position;
+    } // end exclusive
     code: string; // 'DAC004'
     severity: 'error' | 'warning';
     message: string;
     hint: string;
-  }[];
-  summary: { errors: number; warnings: number; files: number };
+  }
+  [];
+  summary: {
+    errors: number;
+    warnings: number;
+    files: number;
+  }
 }
 // Position = { line: number; column: number; offset: number }
 ```
