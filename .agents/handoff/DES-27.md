@@ -62,3 +62,15 @@ Verdict: changes requested (items 1-5).
 - Expanded preview tests for variants, all-device state/theme consistency, chrome, safe areas, zoom sizing, overlays, malformed hashes, and single-target profile limits.
 
 Verification after fixes: `pnpm test`, `pnpm lint`, `pnpm typecheck`, and `pnpm format:check` all pass; preview tests: 43 passed.
+
+## Re-review
+
+Verified: `pnpm test` (preview 43 passed), `lint`, `typecheck`, `format:check` all pass. Diff `2d0dd66..HEAD` touches only `apps/preview/**` and this file.
+
+1. **Variants in picker: fixed.** `screenChoices` filters by `variantOf.base ?? name` (base included), `viewValue` selects `screen:<name>` on a variant. Test `view picker reaches only the current screen family and selects variants` would fail on the old all-variants list.
+2. **Safe-area chrome: NOT fully fixed (blocking).** Status bar and web URL bar are fine. Home indicator is mispositioned: `Render.tsx` uses `inset: auto 0 ${profile.safeArea.bottom}px`, i.e. `bottom: 34px` with `height: 34px`, so it sits 34-68px above the bottom edge over content, not in the bottom inset. Fix: `inset: 'auto 0 0'`. The test only asserts the testid count (`home-indicator` length 1), so it misses this; add an assertion on its `bottom` style (`0px`/`0`).
+3. **Zoom layout: fixed.** Frame width = `viewport.width*zoom + padding*2 + 2`, `screen-scale` wrapper is `width*zoom x height*zoom` with overflow hidden; `maxWidth: 100%` dropped. Test `frames draw platform chrome... scale without clipping` checks the wrapper style.
+4. **All-devices overlays: fixed.** Overlay is passed into each `DeviceFrame` as a bare `Screen` inside the scale wrapper, profile matched to the device (`deviceProfile.name`), dialog labels `<Screen> on <profile>`. Test `all-device overlays use one dialog and profile per target` (3 dialogs, distinct labels, per-device profile) fails on the old code.
+5. **Tests: fixed enough.** 4 new tests cover variants, chrome/safe areas/state+theme across All, zoom sizing, overlays, bad hashes, single-target limits. Gap: no home-indicator position assertion (see 2).
+
+Verdict: changes requested, one remaining blocking item (2: home indicator `bottom` offset + assertion). Everything else approved.
