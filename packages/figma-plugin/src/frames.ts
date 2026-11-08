@@ -184,7 +184,7 @@ export function buildFrames(
     if (el.kind === 'native') {
       try {
         if (!instanceFor) throw new Error('Library imports unavailable');
-        let instance: InstanceNode | FrameNode = instanceFor(el);
+        const instance = instanceFor(el);
         created.push(instance);
         try {
           parent.appendChild(instance);
@@ -199,7 +199,9 @@ export function buildFrames(
             const find = () => {
               const matches = instance.findAll((node) => node.name === name);
               if (matches.length !== 1)
-                throw new Error(`Cannot resolve unique slot layer ${name}`);
+                throw new Error(
+                  `Cannot resolve unique slot layer ${name}: found ${matches.length} matches`,
+                );
               const node = matches[0]!;
               if (node.type !== 'FRAME' && String(node.type) !== 'SLOT')
                 throw new Error(
@@ -207,20 +209,11 @@ export function buildFrames(
                 );
               return node as FrameNode;
             };
-            let slot = find();
-            const references = slot.componentPropertyReferences as Record<
-              string,
-              string
-            > | null;
-            const editable =
-              String(slot.type) === 'SLOT' || !!references?.slotContentId;
-            const detached = !editable;
-            if (detached) {
-              instance = (instance as InstanceNode).detachInstance();
-              created.push(instance);
-              identify(instance, el);
-              slot = find();
-            }
+            const slot = find();
+            if (String(slot.type) !== 'SLOT')
+              throw new Error(
+                `slot layer ${name} is a frame, not an editable slot; make it a Figma slot in the library`,
+              );
             const staging = createFrame();
             staging.layoutMode = slot.layoutMode;
             const saved = {
@@ -250,12 +243,6 @@ export function buildFrames(
               );
             } finally {
               staging.remove();
-            }
-            if (detached) {
-              instance.setPluginData('dacDetached', 'true');
-              warn(
-                `${el.id}: detached library instance to place children in frame ${name}; library link removed.`,
-              );
             }
           }
         } catch (error) {

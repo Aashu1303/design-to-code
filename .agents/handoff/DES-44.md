@@ -56,3 +56,15 @@ Reviewer: claude · Verdict: **changes requested (1 blocking, rest non-blocking)
 6. **Schema / DAC052.** `slot: nonempty.optional()` plus ranged DAC052 when the DS component has no slot prop is correct; fixture `DAC052-slot.json` and docs OK. Gap: the brief mentions an INSTANCE_SWAP property as an alternative; not implemented (acknowledged in handoff). Also no check that the DS component has exactly one slot prop vs. many, fine.
 7. **Sample mappings.** Sheet `Content` and NavBar `Content` are placeholders for unpublished keys, consistent with `placeholder-*` keys; sensible, but NavBar likely needs separate leading/trailing regions in a real library. A single `slot` per component is a limit worth noting in the README.
 8. Prepare step now imports slot parents when `mapping.slot` is set even if the placement later falls back; harmless.
+
+## Fixes
+
+Worker follow-up (2026-11-08), addressing blocking 1 and requested 2b/2d/3/4/7:
+
+- Removed all exporter detachment. An ordinary FRAME destination now yields the exact reason `slot layer Content is a frame, not an editable slot; make it a Figma slot in the library` (substituting its name). It uses the marked placeholder, preserves child rendering, and counts as a placeholder rather than an instance. This supersedes the detachment behavior and counting described above.
+- Only a `SLOT` node is editable. Removed the `slotContentId` signal from exporter and fake append rules. The fake detachment method now throws to catch any regression that tries to detach.
+- Missing or ambiguous layer messages include the match count. Added a two-matching-layer case asserting the exact `found 2 matches` fallback.
+- Added second-child placement failure coverage: first child moves into the slot, second append rejects, then both temporary child trees are removed. Report counters roll back, the failed instance is removed, pre-existing slot content is untouched by rollback, and each child appears once inside the marked fallback.
+- Updated FRAME test expectations, plugin setup instructions, mapping README and DAC052 notes: library layers must be Figma slots; ordinary frames fall back without detachment. README documents the one-slot-per-component limit.
+
+Verification: plugin tests passed per step (47 then 49); compiler package tests 330; full suite 590 tests passed; lint, typecheck, format check, plugin build and diff check passed. A final test-only non-null assertion fix was followed by plugin tests, lint, typecheck and format check. Real Figma desktop smoke test remains manual. No agents started.
