@@ -1,10 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
 import { compile } from '../index.js';
+import { PRIMITIVES, UNIVERSAL_PROPS } from '../ir/schema.js';
 import {
   componentRefAccepts,
   enumValues,
+  primitiveAcceptsChildren,
+  primitiveAcceptsInteractions,
   primitiveNames,
+  universalProps,
   primitiveProps,
   slotAccepts,
   tokenIndex,
@@ -21,6 +25,18 @@ describe('design-system metadata', () => {
       type: 'Sizing',
       default: 'hug',
     });
+  });
+
+  test('agrees with the IR schema constants and the compiler rules', () => {
+    expect(Object.keys(primitiveProps)).toEqual([...PRIMITIVES]);
+    expect(Object.keys(universalProps)).toEqual([...UNIVERSAL_PROPS]);
+    expect(PRIMITIVES.filter((n) => !primitiveAcceptsChildren(n))).toEqual([
+      'Space',
+    ]);
+    expect(PRIMITIVES.filter((n) => !primitiveAcceptsInteractions(n))).toEqual([
+      'List',
+      'Space',
+    ]);
   });
 
   test('token index follows category, DTCG type and unambiguous leaf', () => {

@@ -1,4 +1,5 @@
-import type { Component, LiteralValue } from '../ir/index.js';
+import { PRIMITIVES, UNIVERSAL_PROPS } from '../ir/schema.js';
+import type { Component, LiteralValue } from '../ir/schema.js';
 import { tokenCategories } from '../tokens/index.js';
 import type { ResolvedToken } from '../tokens/values.js';
 
@@ -42,15 +43,12 @@ export const primitiveProps: Readonly<
   Space: { size: { type: 'Spacing' } },
 };
 
-export const primitiveNames: ReadonlySet<string> = new Set(
-  Object.keys(primitiveProps),
-);
+/** The IR schema owns the name lists; `primitiveProps` must cover exactly these (tested). */
+export const primitiveNames: ReadonlySet<string> = new Set(PRIMITIVES);
 
 /** `width` and `height` are accepted on every element except `Space`. */
-export const universalProps: Readonly<Record<string, PrimitiveProp>> = {
-  width: box.width!,
-  height: box.height!,
-};
+export const universalProps: Readonly<Record<string, PrimitiveProp>> =
+  Object.fromEntries(UNIVERSAL_PROPS.map((n) => [n, box[n]!]));
 
 /** Primitives that take children (`Space` does not); components need a slot. */
 export const primitiveAcceptsChildren = (name: string) => name !== 'Space';

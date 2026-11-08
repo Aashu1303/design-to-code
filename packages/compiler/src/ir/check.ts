@@ -15,38 +15,21 @@ import {
   type Value,
 } from './schema.js';
 import { applyEffects } from './apply.js';
+import {
+  primitiveAcceptsChildren,
+  primitiveAcceptsInteractions,
+  primitiveNames,
+  primitiveProps as metadataProps,
+} from '../metadata/index.js';
 
 type Path = (string | number)[];
 type Report = (message: string, path: Path) => void;
 
 const primitives: readonly string[] = PRIMITIVES;
 const universal: readonly string[] = UNIVERSAL_PROPS;
-const stackProps = [
-  'gap',
-  'padding',
-  'align',
-  'justify',
-  'width',
-  'height',
-  'scroll',
-  'snap',
-];
-const primitiveProps: Record<string, string[]> = {
-  Stack: stackProps,
-  Row: stackProps,
-  List: [
-    'divider',
-    'overflow',
-    'empty',
-    'gap',
-    'padding',
-    'width',
-    'height',
-    'scroll',
-    'snap',
-  ],
-  Space: ['size'],
-};
+const primitiveProps: Record<string, string[]> = Object.fromEntries(
+  Object.entries(metadataProps).map(([n, props]) => [n, Object.keys(props)]),
+);
 
 function accepted(type: string, c: Component | undefined): string[] {
   return c
@@ -117,7 +100,8 @@ function checkInteractions(
   );
   if (
     interactions.length > 0 &&
-    (node.type === 'List' || node.type === 'Space')
+    primitiveNames.has(node.type) &&
+    !primitiveAcceptsInteractions(node.type)
   )
     report(`${node.type} does not accept interactions`, path);
   interactions.forEach(({ action }, i) => {
@@ -294,8 +278,12 @@ function checkElement(
         ...path,
         'children',
       ]);
-  } else if (el.type === 'Space' && el.children.length > 0) {
-    report('Space has no children', [...path, 'children']);
+  } else if (
+    primitiveNames.has(el.type) &&
+    !primitiveAcceptsChildren(el.type) &&
+    el.children.length > 0
+  ) {
+    report(`${el.type} has no children`, [...path, 'children']);
   }
   checkInteractions(el, el.interactions, ctx, path, report);
   checkRefs(el.id, el.props, components, ctx, [...path, 'props'], report);

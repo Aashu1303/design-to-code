@@ -9,7 +9,11 @@ import type {
 import type { Diagnostic, SourceRange } from '../diagnostics.js';
 import type { CompileFile, SymbolEntry } from './types.js';
 import { diagnostic } from './diagnostics.js';
-import { slotAccepts } from '../metadata/index.js';
+import {
+  primitiveAcceptsChildren,
+  slotAccepts,
+  universalProps,
+} from '../metadata/index.js';
 import {
   blocks,
   kids,
@@ -534,7 +538,11 @@ export function resolveDeclarations(
                 `${name(b.name)}.children accepts only ${slot.accepts} and its variants.`,
                 `Replace this child with ${slot.accepts}.`,
               );
-        if (name(b.name) === 'Space' && childElements.length)
+        if (
+          primitiveNames.has(name(b.name)) &&
+          !primitiveAcceptsChildren(name(b.name)) &&
+          childElements.length
+        )
           report(
             file,
             childElements[0]!.name?.range ?? childElements[0]!.range,
@@ -669,8 +677,7 @@ export function resolveDeclarations(
                 ])
               : new Set([
                   'id',
-                  'width',
-                  'height',
+                  ...Object.keys(universalProps),
                   ...(propCache.get(componentName) ?? []),
                 ]);
             if (!valid.has(node.name.text))
