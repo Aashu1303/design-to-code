@@ -26,4 +26,81 @@ Implementation complete. All DES-14 acceptance criteria are covered by the compi
 
 ## Review
 
-Pending cross-review by Claude per the worker protocol.
+Reviewer: Claude (worker), 2026-11-08. Branch `codex/DES-14` @ fd0d17f vs `main`. `pnpm test`, `lint`, `typecheck`, `format:check` all pass (compiler: 152 tests). Probed with uncommitted scratch tests (deleted): constructed projects, ~300 line-deletion mutations of the listing sources (0 throws), file-order reversal.
+
+**Verdict: changes requested. 9 blocking findings.**
+
+### Acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| `compile()` returns `{project?, diagnostics, symbols}`, never throws | **Fail**: stack overflow on recursive components (B1) |
+| Listing project lowers and passes `ir.Project` | Pass (`Project.parse` = schema + `checkProject`) |
+| Path ids incl. `children/`, `#prop[n]`, pin restart, sibling-insert stability, duplicate ids | Mostly pass; pinned slot child of a composed instance is wrong (B3) |
+| `state` blocks resolved into overrides + effects; unknown targets error | **Fail**: effects not re-substituted into composed bodies (B4); slot-child target false positive (B3) |
+| Screen variants, `extends`, slots, children | Partial: variant overrides on composed instances stale (B4); DAC022/DAC023 unreachable (B5) |
+| Name resolution with catalog codes, DES-13 deferrals, order per spec 11 | **Fail**: DAC036 used as a catch-all (B2); `state default` rejected (B6) |
+| Source file + range on every element/declaration | Pass (schema forces it) |
+| Symbol index, exact name ranges | Mostly pass; false token references (N3) |
+| Snapshot per fixture; ListingDetail matches hand-written | Pass; see (d) |
+| Each new error code has a failing fixture | **Fail** (B7) |
+| Linear-ish time test | Pass, but weak (N6) |
+| test/lint/typecheck/format | Pass |
+
+### Blocking
+
+**B1. `compile` throws.** Self- or mutually-recursive component bodies (`component A` / `Stack` / `A`, or A contains B contains A) used from a screen throw `RangeError: Maximum call stack size exceeded` out of `compile`. The only try/catch wraps `Project.parse`. The unused-recursion case compiles silently. Needs a cycle check during `expand`/`materialize` (a catalog code or a clear DAC036-class decision from the lead) plus a top-level try/catch in `compile` that returns a diagnostic instead of rethrowing. Add a test for both.
+
+**B2. `DAC036` ("Unexpected character", a lexer code) is the catch-all for ~12 semantic errors.** AGENTS/task: catalog codes only. Used for: duplicate component/screen/profile/state declarations (`resolveDeclarations` picks `DAC016` only for variants), unknown base component/screen, multiple `use`, missing `use`, interactions in profiles and screen properties, unknown `state` target, `Space` children, duplicate override group, `id:` inside an override group, recursive component reference, and the `semanticDiagnostic` fallback. Each shows the wrong title and hint. Either add catalog codes (RFC/lead decision, update `docs/errors.md`) or map to existing ones; do not reuse a lexer code. The Zod fallback (`semanticDiagnostic`) also reports line 1 col 1 with an empty frame and a JSON dump as the message; reachable today for a composed component with no root (should be DAC021, which is never emitted), `Button` with children and no slot, and `Space` with children.
+
+**B3. Pins on slot children of composed instances are ignored.** `Card` (composed, `children: Slot`) containing `Button` / `id: save` produces `Home:Card[1]/children/Button[1]`, not `Home:save` (spec 8 "a pinned slot child restarts the path"). The same input under a native `Bar` gives `Home:save`. The composed-projection branch of `materialize` (~line 1870) builds `${ownerId}/children/${type}[n]` without checking the pin. Consequence: `state s` / `save` then fails with a false `DAC011`. Needs a test (composed + native, with and without state).
+
+**B4. State effects and overrides-form variants are not re-substituted into component bodies.** README: effect `element` is "the target's whole subtree with the override applied and re-substituted into any expanded component body". `lowerOverrides` only spreads new props onto the top element (`{...original, props: {...}}`). Repro: `component Card / props title: Text / Stack / Text text: title`; `Card id: c title: "a"`; `state s / c / title: "b"`. Effect has `title: "b"` on the Card but its inner `Text.text` is still `"a"`. Same for `screen Home.v extends Home / c / title: "v"`. The listing fixture passes only because its overrides hit native elements. `checkProject` does not catch it (README: "that effect descendants are correctly re-substituted" is trusted from DES-14). Re-materialize the target instance with merged values. Add a composed-target test for both state and variant.
+
+**B5. DAC022, DAC023 and the `Space` check are dead code.** They sit in the first `allBlocks` loop under `block.kind === 'element'`, but that loop only visits top-level blocks, so they never fire. DAC022 (children on a component without a slot) is instead caught by the Zod fallback (B2). DAC023 never fires: `Bar` with `children: Slot<Button>` accepting a `Stack` child compiles clean. Move these into the nested `blocks()` pass.
+
+**B6. `on tap: state default` is rejected** with "Unknown state default" (spec 6/7: `default` is valid as an action; spec 13 grammar allows it). Also the unknown-state check is project-wide (`[...states.keys()].some(s => s.endsWith('.' + state))`), so a state declared on another screen satisfies it; spec 6: "declared on the screen the element belongs to (or on the base screen)". Ignores DAC-level state ownership for variants too.
+
+**B7. Error-code fixtures.** Emitted by the lowerer: DAC004, 005, 009, 010, 011, 012, 013, 014, 016, 017, 018, 019, 022, 023, 024, 025, 026, 027, 028, 029, 031, 032, 033, 036. `fixtures/errors/` has lowerer fixtures only for DAC025 (`-lower`); the parser fixtures cover 027/033/036 for parser-origin paths. Inline tests cover 004, 010, 012, 014, 031 only (and 011/024 incidentally). No failing fixture for: 005, 009, 011, 013, 016, 017, 018, 019, 022, 023, 024, 026, 028, 029, 032, and the lowerer-side 027/033, plus whatever B2 resolves to. The task says "each new error code has a failing fixture". The fixture harness also pins every lowerer fixture to a single `ios/p` profile and a single file; multi-file cases (013 across files) need either a second convention or inline tests. Also a test that DAC022/023 actually fire (they do not today, B5).
+
+**B8. Validation is not strictly phased, and a state error cascades.** Parser errors correctly suppress `resolveDeclarations`. But `resolveDeclarations` finds some errors, `lower` returns, so state/pin/id checks (DAC011/012/031) only run after all name errors are fixed; that matches "first failure per phase". However duplicate-declaration errors do not stop `lowerOverrides` from running with the first declaration, and a deleted prop line in `AttributeRow.dac` yields three identical DAC005 per use (one per instance). Acceptable if intended; please state it. Not the main concern; downgrade if lead agrees. (Listed blocking only because spec 11 order was an explicit acceptance item and no test pins the order.) **Lead may waive.**
+
+**B9. Output depends on input file order.** Reversing the listing file list yields a different `project` with no diagnostics (components/screens/profiles listed in input order, grouped only by kind). The listing test needs a hand-written `rank` sort and a hand-picked subset of files to match the target. `compile` is documented as a pure function of the project; CLI/LSP/MCP will pass file lists in different orders and the diff engine will see spurious changes. Sort declarations deterministically (path, then position) inside `compile`, and drop the test workaround. **Lead may downgrade to non-blocking**, but it must be decided before DES-15/16 consume `compile`.
+
+### Non-blocking
+
+**N1. Token symbols are false-positive for enum keywords.** `Stack gap: md, width: fill` yields `token:fill` as a use. `value()` in `collectSymbols` treats every bare name not equal to an owner prop as a token. Rename of a token called `fill` would rewrite keywords. Use `expectedTypeFor` (or leave to DES-17) and skip keyword types.
+
+**N2. Token symbols are keyed by leaf name only.** `spacing.md` and `radius.md` collide; token JSON ranges are found with `indexOf(JSON.stringify(key), cursor)`, which can match inside a string value. Fine for the seam, note for DES-17/42.
+
+**N3. Component-body pins are indexed as `id` declarations** and uses from state groups only resolve screen pins; rename on a body-local pin would be unsafe. Scope them (`declaration` with a component owner).
+
+**N4. `children` prop in the IR.** Dropping the `children` ban in `check.ts` is justified by the README rule that instances list every declared prop, but instances with real slot children also carry `children: {kind:'none', from:'default'}` (Sheet in ContactSheet). Misleading for consumers; consider omitting the slot prop from `props` or documenting it in the README. The handoff does not justify the `check.ts` change; add a line.
+
+**N5. `nameFromElement`** is a regex hack (`prefix.endsWith(type[n])` returning the prefix to avoid double segments). Hard to follow; compute the segment once at the call site.
+
+**N6. Scale test only covers 10,000 flat `Space` elements** in one file. No components, states, slot children, many files. `lowerOverrides` does `elementById` + `replaceElement` (full-tree rebuild) per override group, so a big state is O(groups × tree). Also `hydrateElement` rebuilds every element, and `diagnostic()` re-splits the whole file source per diagnostic.
+
+**N7. Missing `use` ("A file with components or screens must select a design system") is an invented rule** not in the catalog and, under B2, mislabelled. Confirm against spec 3.1 before keeping.
+
+**N8. Hand-written file order.** Output key order for props changed in `ListingDetail.ir.json` (width before tone); harmless under `toEqual`, but the diff is noisy. Fine.
+
+### Specific questions from the brief
+
+**(a) Codes emitted vs fixtures:** see B7. Only DAC025 was added; most codes have no failing fixture.
+
+**(b) Ids.** Pass: `children/` segment for native slot children; `#prop[n]` including multi-item lists; pin restarts path in nested screen elements (`Home:x`, `Home:top/Card[1]/children/...`); inserting an unrelated sibling above a pinned element leaves `Home:pinned` stable (test); duplicate explicit ids give DAC012 at the pin's value range (screen and component-body scopes). A pinned sibling still consumes an ordinal for later same-type siblings (`Home:Stack[1]/Button[2]` when an earlier `Button` is pinned): consistent with spec "position among siblings with the same Name", but worth one sentence in the README. Fail: B3.
+
+**(c) States/effects/variants.** Mismatch with README: B4. Effects order, targets, `inheritedFrom`, replacement-tree DAC031 behave as specified for native targets. `apply.ts` accepts them because `checkProject` does not verify re-substitution.
+
+**(d) ListingDetail.ir.json changes.** Legit corrections, not bent to bugs: v0.2.1 `children/` ids on ContactSheet slot children, the declared `children` prop on NavBar/Sheet and its default value on instances, and prop key reordering. No span, value or structure edits beyond what the schema and README require. The Figma bundle regeneration is outside the brief's file list but covered by the handoff's lead-authorisation note. Caveat: the equivalence test compares against a hand-ranked subset (B9), and the listing never exercises B3/B4, so the match is not evidence those paths are right.
+
+**(e) Symbol index.** Declarations and uses are covered for components (elements, `extends`, prop types, component-reference values), screens (`go`, `extends`, dotted forms), profiles (`targets`), variants (component and screen), states (declaration, `state x` actions), explicit ids (pin declarations, override group names), tokens (declaration from DTCG JSON, uses in values). Ranges are slices of the exact name (test checks every symbol against source text). Gaps: N1, N2, N3; `state default` is not an entry (fine).
+
+**(f) Validation order / follow-ons / never throws.** Parser errors then declaration resolution then lowering; no cascade seen from deleting lines in the listing sources except repeated DAC005 per use (B8) and parser-origin DAC036 repeats. 0 throws in 302 single-line-deletion mutations, but B1 throws on valid-syntax recursion, and B2 shows the Zod fallback is reachable by ordinary mistakes.
+
+**(g) Code quality of `lower/index.ts` (1958 lines).** One file, one ~600-line `lower()` closure with ~15 nested helpers. Duplication: `['Stack','Row','List','Space']` literal 6 times, `import('../parser/ast.js').PropDeclaration` inline type 6 times, three separate walks computing component props/types/slots (`getComponentProps`, `getPropTypes`, `componentSlot`), primitive prop tables twice (`primitiveProps` in validation and `primitiveTypes` in `expectedTypeFor`), decl lists built twice (`allBlocks`/`decls`), `blocks()`/`nodesDeep()`/`kids()` overlap. Dead code: B5, `toValue` wrapper, unused `source` param on `semanticDiagnostic`, `Number(...)` profile parsing with `|| 0` fallbacks. Several `as unknown as LiteralValue` casts hide type mismatches. Suggest splitting into `lower/{symbols,declarations,templates,materialize,states,diagnostics}.ts` after the correctness fixes; not required to merge if the blocking items are fixed and tests cover them.
+
+### Suggested order of fixes
+
+B1 and B2 (decide codes with the lead), B3, B4, B5, B6, then B7 fixtures/tests for each, then B9. Re-request review after.
