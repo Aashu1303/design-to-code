@@ -117,15 +117,13 @@ function shapeOfName(type: string, catalog: Catalog | undefined): Shape {
 function shapeOf(t: ir.PropType, catalog: Catalog | undefined): Shape {
   switch (t.kind) {
     case 'icon':
-    case 'image':
-      return {
-        k: 'enum',
-        type: t.kind === 'icon' ? 'Icon' : 'Image',
-        values:
-          catalog?.registries?.assets?.[
-            t.kind === 'icon' ? 'icons' : 'images'
-          ] ?? [],
-      };
+    case 'image': {
+      const values =
+        catalog?.registries?.assets?.[t.kind === 'icon' ? 'icons' : 'images'];
+      // Without assets.json, keep the registry-less behaviour (free values).
+      if (!values) return { k: 'free' };
+      return { k: 'enum', type: t.kind === 'icon' ? 'Icon' : 'Image', values };
+    }
     case 'bool':
       return { k: 'bool' };
     case 'ds':
