@@ -10,7 +10,7 @@ type Typography = Extract<Resolved['values']['light'], { fontSize: unknown }>;
 // Material-style `surface`); each role falls back through the common names.
 export const surface = {
   background: 'var(--dac-color-background, var(--dac-color-surface, #fff))',
-  text: 'var(--dac-color-foreground, var(--dac-color-onSurface, #4a5568))',
+  text: 'var(--dac-color-foreground, var(--dac-color-onSurface, var(--dac-text-fallback, #4a5568)))',
   border:
     'var(--dac-color-border, var(--dac-color-outline, rgba(0, 0, 0, 0.12)))',
 };

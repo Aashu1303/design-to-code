@@ -41,3 +41,12 @@ Codex cross-review, 2026-11-09. **Verdict: changes requested.** Reviewed `git di
 - Existing prototype navigation, DES-52 part-button/longpress isolation, and zoom/device tests pass; handlers and zoom calculations are unchanged.
 - Rasoi token roles resolve to dark surface #17130F / onSurface #ECE1D6 / outline #9C9080; supplied dark screenshot is legible. Token-role fallback precedence is correct; listing legibility remains blocking item 2.
 - Additional tests in an isolated HEAD copy under /tmp reproduced the absent Close on request failure and the uncaught TypeError with the real compile-failure response. These temporary tests were not added to this worktree.
+
+## Fixes
+Addressing the Codex review (both blocking items), each with a test that failed first:
+
+1. **Comparison failures.** `apps/preview/src/App.tsx`: the diff response is normalized (`normalizeComparison`); `{ ok, project|diagnostics }` wrappers and non-OK/rejected requests become an error state instead of reaching `ComparisonView`. Whenever comparison is requested but not ready (loading, error, compile failure) the main pane renders `Close comparison` plus the diagnostic text. Tests: compile-failure response shows the diagnostic and Close restores the live preview; failed request still offers Close.
+2. **Listing dark placeholders.** `App.tsx` adds `--dac-text-fallback` to the theme (`#c9d1dc` dark, `#4a5568` light); `tokens.ts` `surface.text` falls back `foreground` → `onSurface` → `--dac-text-fallback`, so explicit tokens keep precedence. Test: listing dark mode sets a non-default fallback.
+3. No non-blocking findings.
+
+Verified: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check` pass.

@@ -527,3 +527,66 @@ test('Rasoi dark mode darkens the screen from surface tokens', () => {
   expect(scale.style.getPropertyValue('--dac-color-surface')).toBe('#17130F');
   expect(scale.style.background).toContain('--dac-color-surface');
 });
+
+test('a compile-failure diff response shows the diagnostic and Close restores the live preview', async () => {
+  respond({
+    '/history': { available: true, entries: [] },
+    '/diff': {
+      before: { ok: true, project: listingProject },
+      after: {
+        ok: false,
+        diagnostics: [{ message: 'Unknown component "Bogus".' }],
+      },
+      changes: [],
+      text: '',
+      error: 'Unknown component "Bogus".',
+    },
+  });
+  window.history.replaceState(
+    null,
+    '',
+    '#screen=ListingDetail&before=HEAD&after=WORKTREE',
+  );
+  render(<App live={listing()} />);
+  expect(await screen.findByText(/Unknown component "Bogus"/)).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Close comparison' }));
+  expect(window.location.hash).not.toContain('before=');
+  expect(screen.getAllByTestId('device-frame')).toHaveLength(1);
+});
+
+test('a failed diff request still offers Close', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      String(url).includes('/diff')
+        ? Promise.resolve({ ok: false, json: async () => ({}) })
+        : Promise.resolve({
+            ok: true,
+            json: async () => ({ available: true, entries: [] }),
+          }),
+    ),
+  );
+  window.history.replaceState(
+    null,
+    '',
+    '#screen=ListingDetail&before=HEAD&after=WORKTREE',
+  );
+  render(<App live={listing()} />);
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Close comparison' }),
+  );
+  expect(window.location.hash).not.toContain('before=');
+});
+
+test('listing dark placeholders use a legible text colour', () => {
+  render(<App live={listing()} />);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+    target: { value: 'dark' },
+  });
+  const vp = screen.getAllByTestId('viewport')[0]!;
+  const scale = vp.closest('[data-testid="screen-scale"]')!
+    .firstElementChild as HTMLElement;
+  const light = '#4a5568';
+  expect(scale.style.getPropertyValue('--dac-text-fallback')).not.toBe('');
+  expect(scale.style.getPropertyValue('--dac-text-fallback')).not.toBe(light);
+});

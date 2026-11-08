@@ -60,7 +60,10 @@ export function App({ live }: { live: LiveState | undefined }) {
 
   const project = live?.project;
   const theme = useMemo(
-    () => themeFromTokens(project?.tokens, sel.mode),
+    () => ({
+      ...themeFromTokens(project?.tokens, sel.mode),
+      '--dac-text-fallback': sel.mode === 'dark' ? '#c9d1dc' : '#4a5568',
+    }),
     [project, sel.mode],
   );
   const screen: ir.Screen | undefined =
@@ -106,15 +109,16 @@ export function App({ live }: { live: LiveState | undefined }) {
   // uncommitted or untracked changes never replace the live preview.
   const compareMode = !!(sel.before || sel.after);
   useEffect(() => {
-    if (!compareMode) return setComparison(undefined);
+    setComparison(undefined);
+    if (!compareMode) return;
     const query = new URLSearchParams({
       before: sel.before ?? 'HEAD',
       after: sel.after ?? 'WORKTREE',
     });
     fetch(`/__dac/diff?${query}`)
       .then((r) => (r.ok ? r.json() : undefined))
-      .then((data: Comparison | undefined) => setComparison(data))
-      .catch(() => setComparison(undefined));
+      .then((data) => setComparison(normalizeComparison(data)))
+      .catch(() => setComparison(normalizeComparison(undefined)));
   }, [compareMode, sel.before, sel.after]);
 
   const changes =
@@ -369,10 +373,25 @@ export function App({ live }: { live: LiveState | undefined }) {
           background: '#eef0f3',
         }}
       >
-        {comparison && (!comparison.before || !comparison.after) ? (
-          <p role="alert">
-            {comparison.error ?? 'The selected revision does not compile.'}
-          </p>
+        {compareMode &&
+        (!comparison || !comparison.before || !comparison.after) ? (
+          <div>
+            <button
+              type="button"
+              onClick={() =>
+                update({ before: undefined, after: undefined }, true)
+              }
+            >
+              Close comparison
+            </button>
+            {comparison ? (
+              <p role="alert">
+                {comparison.error ?? 'The selected revision does not compile.'}
+              </p>
+            ) : (
+              <p>Loading comparison…</p>
+            )}
+          </div>
         ) : compareMode && comparison?.before && comparison.after && profile ? (
           <ComparisonView
             before={comparison.before}
@@ -494,6 +513,27 @@ interface Comparison {
   changes: Change[];
   text: string;
   error?: string;
+}
+
+const isProject = (p: unknown): p is ir.Project =>
+  !!p && Array.isArray((p as ir.Project).screens);
+
+// The diff endpoint answers compile failures with `{ ok: false, diagnostics }`
+// wrappers in place of projects; those and failed requests become an error.
+function normalizeComparison(data: unknown): Comparison {
+  const d = (data ?? {}) as Partial<Comparison>;
+  if (isProject(d.before) && isProject(d.after))
+    return {
+      before: d.before,
+      after: d.after,
+      changes: d.changes ?? [],
+      text: d.text ?? '',
+    };
+  return {
+    changes: [],
+    text: '',
+    error: d.error ?? 'Could not compare these revisions.',
+  };
 }
 
 export function marksFor(
