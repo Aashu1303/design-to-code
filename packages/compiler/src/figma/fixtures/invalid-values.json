@@ -1,0 +1,16 @@
+{
+  "version": "1",
+  "components": {
+    "Button": {
+      "key": "button",
+      "variants": {},
+      "props": {
+        "enabled": {
+          "name": "Enabled",
+          "kind": "variant",
+          "values": { "tru": "True" }
+        }
+      }
+    }
+  }
+}

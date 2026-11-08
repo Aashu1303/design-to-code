@@ -263,3 +263,48 @@ test('none-valued omitted props do not produce property gaps or exporter warning
   ).toBe(false);
   expect(actual.fidelity.unmapped).toEqual([]);
 });
+
+test('nested and value-mapped props are forecast covered; unresolved exposed instances are actual property gaps', async () => {
+  const b = structuredClone(bundle);
+  const mapping = b.figmaMapping!.components.Button!;
+  mapping.props.label = { ...mapping.props.label!, path: 'Confirm button' };
+  mapping.props.tone = {
+    ...mapping.props.tone!,
+    values: { useSoon: 'Use soon' },
+  };
+  b.ir.screens = b.ir.screens.filter((s) => s.name === 'ListingDetail');
+  const t = library(b);
+  const forecast = forecastFidelity(b);
+  expect(
+    forecast.unmapped.some(
+      (u) => u.component === 'Button' && /label|tone/.test(u.reason),
+    ),
+  ).toBe(false);
+  const actual = await buildLibraryFrames(
+    t.api,
+    t.page as unknown as PageNode,
+    b,
+    ['ListingDetail'],
+  );
+  const gaps = actual.fidelity.unmapped.filter((u) =>
+    u.reason.startsWith('Exposed instance '),
+  );
+  expect(gaps).toHaveLength(3);
+  expect(gaps).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        reason:
+          'Exposed instance Confirm button: expected exactly one, found 0',
+      }),
+    ]),
+  );
+  expect(actual.fidelity.instances).toBe(27);
+  expect(actual.fidelity.share).toBe(forecast.share);
+  expect(actual.fidelity.placeholders).toBe(0);
+  expect(gaps.every((u) => u.kind === 'property-gap')).toBe(true);
+  expect(
+    actual.fidelity.unmapped.some(
+      (u) => u.kind === 'blocking' && u.reason.startsWith('Exposed instance '),
+    ),
+  ).toBe(false);
+});
