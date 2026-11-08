@@ -27,3 +27,20 @@ Author: Claude, 2026-11-08. Branch: `claude/DES-15`. Ready for Codex cross-revie
 `pnpm test` (164 compiler, 6 cli), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` all pass.
 
 ## Review
+
+Reviewer: Codex, 2026-11-08, `git diff main...HEAD`. Verdict: **changes requested** (1 blocking, 1 non-blocking).
+
+Checks: `pnpm test` (164 compiler, 6 CLI, all workspace tests pass), `pnpm lint`, `pnpm typecheck`, and `pnpm format:check` pass.
+
+### Blocking
+
+- **The `dac` executable is not installable/runnable from this workspace package.** `packages/cli/src/bin.ts` has a `#!/usr/bin/env tsx` shebang, but `@dac/cli` does not depend on `tsx` and has no build script; `tsx` is only an indirect test/tool dependency elsewhere. No `node_modules/.bin/dac` or `tsx` is present after the workspace install, and `pnpm --filter @dac/cli exec dac fmt --check` fails before reaching the CLI. This blocks the acceptance criterion for the first CLI command. Add a runnable build/runtime setup within the allowed package scope (or otherwise make the bin executable with declared dependencies), and verify invocation through pnpm.
+
+### Non-blocking
+
+- **A final comment in a nested block moves to column 1.** For `screen A` / `Stack` / `Row` followed by an EOF comment indented under `Row`, `collect()` leaves the comment for the global `tail`, and `emitTrivia(tail, '', false)` prints it at top level. The text survives, but its block position/indent does not, contrary to “every comment preserved in place.” Track the owning block/indent for trailing trivia and add a nested EOF-comment case.
+
+### Review probes
+
+- Probed CRLF with escapes and trailing comments, nested blocks/comments, component props/variants/typed slots and slot children, state actions, screen replacement variants, profile groups, BOM handling, idempotence, and parse round-trip. The first ad hoc comparison found the expected AST property-order change (`id` is moved first); the committed tests already call this out as “sorted properties aside.” The combined first probe incorrectly put a BOM after a comment; no finding is based on that malformed BOM setup.
+- Tested command availability: the declared CLI bin cannot currently be invoked from the workspace because its `tsx` interpreter is undeclared/unavailable.
