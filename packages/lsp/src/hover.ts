@@ -239,7 +239,10 @@ export function hover(
     );
   };
 
-  if (!hit) return null;
+  if (!hit) {
+    const entry = entryAt(analysis, file, pos);
+    return entry?.kind === 'token' ? token(entry.name) : null;
+  }
   const top = hit.chain[0];
   switch (hit.kind) {
     case 'block': {
@@ -298,6 +301,15 @@ export function hover(
           ? allSpecs(holder, catalog).find((s) => s.name === hit.prop.name.text)
           : undefined;
         const shape = spec?.shape.k === 'list' ? spec.shape.of : spec?.shape;
+        // The index has no token uses while the file has errors; resolve by category.
+        if (shape?.k === 'token') {
+          const found = [...(catalog?.tokens.keys() ?? [])].filter(
+            (path) =>
+              path.startsWith(`${shape.category}.`) &&
+              path.split('.').at(-1) === v.value,
+          );
+          if (found.length === 1) return token(found[0]!);
+        }
         if (shape?.k === 'enum' && shape.values.includes(v.value))
           return md(`**${v.value}** · ${code(shape.type)} value`);
       }

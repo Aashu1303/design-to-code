@@ -1,12 +1,17 @@
-import { compile } from '@dac/compiler';
-import type {
-  CompileFile,
-  CompileResult,
-  FigmaMapping,
-  ir,
-} from '@dac/compiler';
+import { FigmaMapping, compile } from '@dac/compiler';
+import type { CompileFile, CompileResult, ir } from '@dac/compiler';
 
 type Token = NonNullable<ir.Project['tokens']>[number];
+
+function readMapping(files: CompileFile[]): FigmaMapping | undefined {
+  const file = files.find((f) => /(^|\/)figma\.json$/.test(f.path));
+  try {
+    const parsed = FigmaMapping.safeParse(JSON.parse(file?.source ?? ''));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** What the design system declares, taken from the IR of the last project that compiled. */
 export interface Catalog {
@@ -38,13 +43,17 @@ export function catalogOf(
   result: CompileResult,
   previous: Catalog | undefined,
 ): Catalog | undefined {
-  return (
-    makeCatalog(result) ??
-    makeCatalog(
-      compile(sources.filter((s) => !s.path.startsWith('screens/'))),
-    ) ??
-    previous
+  const ds = sources.filter((s) => !s.path.startsWith('screens/'));
+  const direct = makeCatalog(result) ?? makeCatalog(compile(ds));
+  if (direct) return direct;
+  // A native component without a Figma mapping entry (DAC052) fails the whole
+  // compile; the components are still worth offering, with the mapping as it was.
+  const unmapped = makeCatalog(
+    compile(ds.filter((s) => !s.path.endsWith('figma.json'))),
   );
+  return unmapped
+    ? { ...unmapped, figma: readMapping(ds) ?? previous?.figma }
+    : previous;
 }
 
 // The compiler keeps these tables private (lower/syntax.ts, tokens/index.ts).
