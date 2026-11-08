@@ -1,4 +1,3 @@
-import * as path from 'node:path';
 import { existsSync } from 'node:fs';
 import * as vscode from 'vscode';
 import {
@@ -9,66 +8,89 @@ import {
   type ServerOptions,
   State,
 } from 'vscode-languageclient/node';
+import { resolveServer } from './server-path.js';
 
 let client: LanguageClient | undefined;
+let intentionalStop = false;
+let restartCount = 0;
 
-function serverOptions(): ServerOptions {
+function serverOptions(): ServerOptions & { label: string } {
   const configured = vscode.workspace
     .getConfiguration('dac')
     .get<string>('serverPath', '');
-  const workspace = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  const bundled =
-    workspace && path.join(workspace, 'packages', 'lsp', 'bin', 'dac-lsp.mjs');
-  const command =
-    configured || (bundled && requirePath(bundled) ? bundled : 'dac-lsp');
-  return { command, args: command === 'dac-lsp' ? ['--stdio'] : ['--stdio'] };
-}
-
-function requirePath(file: string): boolean {
-  return existsSync(file);
+  const folders = (vscode.workspace.workspaceFolders ?? []).map(
+    (folder) => folder.uri.fsPath,
+  );
+  return resolveServer(configured, folders, existsSync);
 }
 
 function start(): void {
-  const options = {
-    debounceMs: vscode.workspace
-      .getConfiguration('dac')
-      .get<number>('debounceMs', 75),
-  };
+  const resolution = serverOptions();
   const clientOptions: LanguageClientOptions = {
-    documentSelector: [{ scheme: 'file', language: 'dac' }],
-    initializationOptions: options,
+    documentSelector: [{ language: 'dac' }],
+    initializationOptions: {
+      debounceMs: vscode.workspace
+        .getConfiguration('dac')
+        .get<number>('debounceMs', 75),
+    },
     errorHandler: {
       error: () => ({ action: ErrorAction.Continue }),
-      closed: () => ({ action: CloseAction.Restart }),
+      closed: () => {
+        if (intentionalStop) return { action: CloseAction.DoNotRestart };
+        if (restartCount++ < 3) return { action: CloseAction.Restart };
+        void vscode.window.showErrorMessage(
+          `dac language server stopped (${resolution.label}). Set dac.serverPath or use “dac: Restart language server”.`,
+        );
+        return { action: CloseAction.DoNotRestart };
+      },
     },
   };
-  client = new LanguageClient(
+  const next = new LanguageClient(
     'dac',
     'dac language server',
-    serverOptions(),
+    resolution,
     clientOptions,
   );
-  client.onDidChangeState((event) => {
-    if (event.newState === State.Stopped)
-      void vscode.window.showErrorMessage(
-        'dac language server stopped. Use “dac: Restart language server” to retry.',
-      );
+  next.onDidChangeState((event) => {
+    if (event.newState === State.Stopped && intentionalStop)
+      intentionalStop = false;
   });
-  void client.start();
+  client = next;
+  void next.start().catch((error: unknown) => {
+    void vscode.window.showErrorMessage(
+      `Unable to start dac language server (${resolution.label}): ${String(error)}. Set dac.serverPath.`,
+    );
+  });
 }
 
 export function activate(context: vscode.ExtensionContext): void {
   const restart = vscode.commands.registerCommand(
     'dac.restartLanguageServer',
     async () => {
-      if (client) await client.stop();
+      const old = client;
+      intentionalStop = true;
+      if (old) {
+        await old.stop().catch(() => undefined);
+        old.dispose();
+      }
+      client = undefined;
+      intentionalStop = false;
+      restartCount = 0;
       start();
     },
   );
-  context.subscriptions.push(restart);
+  const settings = vscode.workspace.onDidChangeConfiguration((event) => {
+    if (
+      event.affectsConfiguration('dac.serverPath') ||
+      event.affectsConfiguration('dac.debounceMs')
+    )
+      void vscode.commands.executeCommand('dac.restartLanguageServer');
+  });
+  context.subscriptions.push(restart, settings);
   start();
 }
 
 export function deactivate(): Thenable<void> | undefined {
+  intentionalStop = true;
   return client?.stop();
 }

@@ -4,8 +4,7 @@ await build({
   entryPoints: ['src/extension.ts'],
   bundle: true,
   external: ['vscode'],
-  format: 'esm',
+  format: 'cjs',
   platform: 'node',
   outfile: 'dist/extension.js',
-  sourcemap: true,
 });

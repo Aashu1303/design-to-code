@@ -323,6 +323,9 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
     devDependencies:
+      '@dac/compiler':
+        specifier: workspace:*
+        version: link:../compiler
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6
