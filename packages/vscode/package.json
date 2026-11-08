@@ -2,7 +2,7 @@
   "name": "@dac/vscode",
   "displayName": "Design-as-Code",
   "description": "Language support for Design-as-Code files.",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "publisher": "design-as-code",
   "license": "MIT",
   "repository": "https://github.com/Aashu1303/design-to-code",
@@ -37,6 +37,20 @@
         "path": "./syntaxes/dac.tmLanguage.json"
       }
     ],
+    "jsonValidation": [
+      {
+        "fileMatch": "**/ds/figma.json",
+        "url": "./dist/schemas/figma.schema.json"
+      },
+      {
+        "fileMatch": "**/ds/enums.json",
+        "url": "./dist/schemas/enums.schema.json"
+      },
+      {
+        "fileMatch": "**/ds/assets.json",
+        "url": "./dist/schemas/assets.schema.json"
+      }
+    ],
     "commands": [
       {
         "command": "dac.restartLanguageServer",
@@ -49,7 +63,7 @@
         "dac.serverPath": {
           "type": "string",
           "default": "",
-          "description": "Path to dac-lsp. Empty uses packages/lsp/bin/dac-lsp.mjs in the workspace or dac-lsp on PATH."
+          "description": "Path to dac-lsp. Empty uses packages/lsp/bin/dac-lsp.mjs in the workspace or the bundled language server."
         },
         "dac.debounceMs": {
           "type": "number",

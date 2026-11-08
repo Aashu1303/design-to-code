@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import * as vscode from 'vscode';
 import {
   CloseAction,
@@ -14,18 +15,26 @@ let client: LanguageClient | undefined;
 let intentionalStop = false;
 let restartCount = 0;
 
-function serverOptions(): ServerOptions & { label: string } {
+function serverOptions(
+  extensionPath: string,
+): ServerOptions & { label: string } {
   const configured = vscode.workspace
     .getConfiguration('dac')
     .get<string>('serverPath', '');
   const folders = (vscode.workspace.workspaceFolders ?? []).map(
     (folder) => folder.uri.fsPath,
   );
-  return resolveServer(configured, folders, existsSync);
+  return resolveServer(
+    configured,
+    folders,
+    existsSync,
+    process.execPath,
+    join(extensionPath, 'dist', 'server.js'),
+  );
 }
 
-function start(): void {
-  const resolution = serverOptions();
+function start(extensionPath: string): void {
+  const resolution = serverOptions(extensionPath);
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ language: 'dac' }],
     initializationOptions: {
@@ -76,7 +85,7 @@ export function activate(context: vscode.ExtensionContext): void {
       client = undefined;
       intentionalStop = false;
       restartCount = 0;
-      start();
+      start(context.extensionPath);
     },
   );
   const settings = vscode.workspace.onDidChangeConfiguration((event) => {
@@ -87,7 +96,7 @@ export function activate(context: vscode.ExtensionContext): void {
       void vscode.commands.executeCommand('dac.restartLanguageServer');
   });
   context.subscriptions.push(restart, settings);
-  start();
+  start(context.extensionPath);
 }
 
 export function deactivate(): Thenable<void> | undefined {

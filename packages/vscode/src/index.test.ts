@@ -19,6 +19,7 @@ test('manifest activates dac and exposes the restart command', async () => {
     title: 'dac: Restart language server',
   });
   expect(manifest.main).toBe('./dist/extension.js');
+  expect(manifest.version).toBe('0.1.0');
   expect(manifest.engines.vscode).toBe('^1.145.0');
   expect(manifest.contributes.configurationDefaults['[dac]']).toMatchObject({
     'editor.formatOnSave': true,
@@ -29,6 +30,13 @@ test('manifest activates dac and exposes the restart command', async () => {
   );
   expect(manifest.contributes.languages[0].configuration).toBe(
     './language-configuration.json',
+  );
+  expect(manifest.contributes.jsonValidation).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ fileMatch: '**/ds/figma.json' }),
+      expect.objectContaining({ fileMatch: '**/ds/enums.json' }),
+      expect.objectContaining({ fileMatch: '**/ds/assets.json' }),
+    ]),
   );
   const configuration = JSON.parse(
     await readFile(resolve(root, 'language-configuration.json'), 'utf8'),

@@ -11,6 +11,7 @@ export function resolveServer(
   folders: readonly string[],
   exists: (path: string) => boolean,
   nodePath = process.execPath,
+  bundled = '',
 ): ServerResolution {
   const workspaceServer = folders
     .map((folder) => join(folder, 'packages', 'lsp', 'bin', 'dac-lsp.mjs'))
@@ -19,11 +20,11 @@ export function resolveServer(
     ? isAbsolute(configured)
       ? configured
       : resolve(folders[0] ?? process.cwd(), configured)
-    : (workspaceServer ?? 'dac-lsp');
+    : (workspaceServer ?? (bundled && exists(bundled) ? bundled : 'dac-lsp'));
   const isScript = /\.(?:mjs|js)$/.test(raw);
   return {
     command: isScript ? nodePath : raw,
     args: isScript ? [raw, '--stdio'] : ['--stdio'],
-    label: raw,
+    label: raw === bundled ? 'bundled language server' : raw,
   };
 }

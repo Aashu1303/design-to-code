@@ -67,6 +67,28 @@ test('numbers, ratios, sizes, versions', () => {
   expect(scopeOf('opacity: 0.5', '0.5')).toBe('constant.numeric.dac');
 });
 
+test('screen variants, profiles, native parts, and part actions', () => {
+  expect(scopeOf('screen Pantry.empty extends Pantry', 'extends')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('profile android/compact', 'profile')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('component AppBottomBar native', 'native')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('  parts', 'parts')).toBe('keyword.control.dac');
+  expect(scopeOf('  on tap pantry: go Pantry', 'on')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('  on tap pantry: go Pantry', 'tap')).toBe(
+    'variable.other.dac',
+  );
+  expect(scopeOf('  on tap pantry: go Pantry', 'go')).toBe(
+    'keyword.control.dac',
+  );
+});
+
 test('names, properties, strings, comments', () => {
   expect(scopeOf('ListingDetail', 'ListingDetail')).toBe(
     'entity.name.type.dac',

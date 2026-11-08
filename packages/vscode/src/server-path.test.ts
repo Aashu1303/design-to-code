@@ -21,3 +21,18 @@ test('resolves a relative configured server from the first workspace', () => {
   expect(result.command).toBe(resolve('/repo/server'));
   expect(result.args).toEqual(['--stdio']);
 });
+
+test('resolves the bundled server after the workspace server', () => {
+  const result = resolveServer(
+    '',
+    ['/repo'],
+    (path) => path === '/extension/dist/server.js',
+    '/node',
+    '/extension/dist/server.js',
+  );
+  expect(result).toEqual({
+    command: '/node',
+    args: ['/extension/dist/server.js', '--stdio'],
+    label: 'bundled language server',
+  });
+});

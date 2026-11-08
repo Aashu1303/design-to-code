@@ -32,7 +32,7 @@
       ]
     },
     "header": {
-      "match": "(?<![A-Za-z0-9/-])(?:use|component|screen|profile|extends|props|variant|native|children|state|on|go|as|none|true|false)(?![A-Za-z0-9/-])",
+      "match": "(?<![A-Za-z0-9/-])(?:use|component|screen|profile|extends|props|variant|native|parts|children|state|on|go|as|none|true|false)(?![A-Za-z0-9/-])",
       "name": "keyword.control.dac"
     },
     "property": {
