@@ -1,3 +1,4 @@
+import { componentRefAccepts, slotAccepts } from '@dac/compiler';
 import type { ast } from '@dac/compiler';
 import { CompletionItemKind } from 'vscode-languageserver';
 import type { CompletionItem, Range } from 'vscode-languageserver';
@@ -7,7 +8,7 @@ import {
   acceptsChildren,
   acceptsInteractions,
   allSpecs,
-  primitiveNames,
+  primitiveList,
   tokenNames,
 } from './catalog.js';
 import type { Catalog, Shape } from './catalog.js';
@@ -31,7 +32,7 @@ const word = /[A-Za-z0-9._/-]*$/;
 /** Chars of the name being typed, around the cursor, so accepting an item replaces all of it. */
 function wordRange(line: string, character: number, line0: number): Range {
   const before = line.slice(0, character).match(word)![0];
-  const after = line.slice(character).match(/^[A-Za-z0-9-]*/)![0];
+  const after = line.slice(character).match(/^[A-Za-z0-9._/-]*/)![0];
   return {
     start: { line: line0, character: character - before.length },
     end: { line: line0, character: character + after.length },
@@ -249,7 +250,14 @@ export function complete(
             items.push([`on ${e}`, K.Event, 'interaction']);
     }
     if (parent.kind === 'component' || (name && acceptsChildren(name, catalog)))
-      items.push(...elementItems(analysis));
+      items.push(
+        ...elementItems(analysis, (child) =>
+          slotAccepts(
+            name ? catalog?.components.get(name)?.slot?.accepts : null,
+            child,
+          ),
+        ),
+      );
     return set(items);
   }
   return [];
@@ -268,15 +276,18 @@ const acceptsElement = (parent: ast.Block | undefined) =>
   !!parent && ['screen', 'element', 'component'].includes(parent.kind);
 
 /** Every component and primitive; nothing else may start an element. */
-function elementItems(analysis: Analysis): Item[] {
+function elementItems(
+  analysis: Analysis,
+  accepts: (name: string) => boolean = () => true,
+): Item[] {
   return [
-    ...primitiveNames.map((n): Item => [n, K.Class, 'layout primitive']),
+    ...primitiveList.map((n): Item => [n, K.Class, 'layout primitive']),
     ...[...(analysis.catalog?.components.values() ?? [])].map((c): Item => [
       c.name,
       K.Class,
       c.native ? 'native component' : 'component',
     ]),
-  ];
+  ].filter(([name]) => accepts(name));
 }
 
 function collectIds(family: ast.Block[]): string[] {
@@ -298,7 +309,7 @@ function valueItems(
   switch (shape.k) {
     case 'token':
       return [
-        ...tokenNames(catalog, shape.category).map((n): Item => [
+        ...tokenNames(catalog, shape.typeName).map((n): Item => [
           n,
           K.Color,
           `${shape.category} token`,
@@ -313,15 +324,8 @@ function valueItems(
     case 'bool':
       return keywords(['true', 'false']);
     case 'component': {
-      const fits = (name: string): boolean => {
-        for (
-          let c = catalog?.components.get(name);
-          c;
-          c = c.extends ? catalog?.components.get(c.extends) : undefined
-        )
-          if (!shape.component || c.name === shape.component) return true;
-        return false;
-      };
+      const fits = (name: string) =>
+        !shape.component || componentRefAccepts(shape.component, name);
       return [...(catalog?.components.values() ?? [])]
         .filter((c) => fits(c.name))
         .flatMap((c) => [

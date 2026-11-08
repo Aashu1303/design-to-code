@@ -16,7 +16,21 @@ export interface Published {
 }
 
 /** Drives the server over real JSON-RPC streams, in-process. */
-export async function connect(root: string, debounceMs = 0) {
+export async function connect(
+  root: string,
+  debounceMs = 0,
+  capabilities: Record<string, unknown> = {
+    textDocument: {
+      hover: { contentFormat: ['markdown', 'plaintext'] },
+      completion: {
+        completionItem: {},
+        completionItemKind: {
+          valueSet: Array.from({ length: 25 }, (_, i) => i + 1),
+        },
+      },
+    },
+  },
+) {
   const toServer = new PassThrough();
   const toClient = new PassThrough();
   const stop = startServer(
@@ -41,7 +55,7 @@ export async function connect(root: string, debounceMs = 0) {
     processId: null,
     rootUri: toUri(root),
     workspaceFolders: [{ uri: toUri(root), name: 'p' }],
-    capabilities: {},
+    capabilities,
     initializationOptions: { debounceMs },
   });
   await client.sendNotification('initialized', {});

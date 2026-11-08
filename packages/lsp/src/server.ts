@@ -4,6 +4,7 @@ import { format } from '@dac/compiler';
 import type { Diagnostic as DacDiagnostic } from '@dac/compiler';
 import {
   CodeActionKind,
+  CompletionItemKind,
   DiagnosticSeverity,
   DidChangeWatchedFilesNotification,
   LSPErrorCodes,
@@ -45,6 +46,20 @@ export interface ServerOptions {
   debounceMs?: number;
 }
 
+/** Kinds every client must support (Text..Reference); anything newer needs a fallback. */
+const baseKinds: ReadonlySet<number> = new Set(
+  Array.from({ length: 18 }, (_, i) => i + 1),
+);
+const kindFallback: Partial<Record<number, CompletionItemKind>> = {
+  [CompletionItemKind.EnumMember]: CompletionItemKind.Value,
+  [CompletionItemKind.Struct]: CompletionItemKind.Class,
+  [CompletionItemKind.Event]: CompletionItemKind.Property,
+  [CompletionItemKind.Constant]: CompletionItemKind.Value,
+};
+
+/** The hover text without markdown markers, for clients that only render plain text. */
+const plain = (md: string) => md.replace(/\*\*/g, '').replace(/`/g, '');
+
 const isDac = (path: string) => path.endsWith('.dac');
 const supported = (path: string) => /\.(dac|json)$/.test(path);
 
@@ -76,6 +91,8 @@ export function startServer(
   const timers = new Map<Project, ReturnType<typeof setTimeout>>();
   let debounceMs = options.debounceMs ?? 75;
   let watchesFiles = false;
+  let markdown = false;
+  let itemKinds: ReadonlySet<number> = baseKinds;
 
   function projectFor(path: string): Project | undefined {
     for (const p of projects.values()) if (p.owns(path)) return p;
@@ -155,6 +172,13 @@ export function startServer(
   connection.onInitialize((params: InitializeParams) => {
     const opts = params.initializationOptions as ServerOptions | undefined;
     if (typeof opts?.debounceMs === 'number') debounceMs = opts.debounceMs;
+    const text = params.capabilities.textDocument;
+    markdown = !!text?.hover?.contentFormat?.includes('markdown');
+    itemKinds = new Set(
+      text?.completion?.completionItem
+        ? (text.completion.completionItemKind?.valueSet ?? [...baseKinds])
+        : [...baseKinds],
+    );
     watchesFiles =
       !!params.capabilities.workspace?.didChangeWatchedFiles
         ?.dynamicRegistration;
@@ -234,14 +258,23 @@ export function startServer(
 
   connection.onHover(({ textDocument, position }) => {
     const at = locate(textDocument.uri);
-    return (at && hover(at.analysis, at.file, position)) ?? null;
+    const h = at && hover(at.analysis, at.file, position);
+    if (!h) return null;
+    const value = (h.contents as { value: string }).value;
+    return markdown
+      ? h
+      : { ...h, contents: { kind: 'plaintext', value: plain(value) } };
   });
 
   connection.onCompletion(({ textDocument, position }) => {
     const at = locate(textDocument.uri);
     const doc = documents.get(textDocument.uri);
     if (!at || !doc) return [];
-    return complete(at.analysis, at.file, doc.getText(), position);
+    return complete(at.analysis, at.file, doc.getText(), position).map((i) =>
+      i.kind && !itemKinds.has(i.kind)
+        ? { ...i, kind: kindFallback[i.kind] ?? CompletionItemKind.Text }
+        : i,
+    );
   });
 
   connection.onDocumentColor(({ textDocument }) => {

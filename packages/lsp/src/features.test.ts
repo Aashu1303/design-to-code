@@ -859,3 +859,167 @@ component Badge native
     });
   });
 });
+
+describe('review fixes', () => {
+  const head = 'use acme-ds@3.2\n\nscreen S\n  targets: [ios/iphone-15]\n\n';
+
+  /** Applies a completion item's text edit to the document it was requested for. */
+  function accept(text: string, item: CompletionItem): string {
+    const edit = item.textEdit as {
+      range: { start: Position; end: Position };
+      newText: string;
+    };
+    const lines = text.split('\n');
+    const { start, end } = edit.range;
+    expect(start.line).toBe(end.line);
+    const l = lines[start.line]!;
+    lines[start.line] =
+      l.slice(0, start.character) + edit.newText + l.slice(end.character);
+    return lines.join('\n');
+  }
+
+  async function itemsAt(text: string, marker = '|') {
+    const index = text.indexOf(marker);
+    const clean = text.replace(marker, '');
+    const before = clean.slice(0, index).split('\n');
+    const uri = toUri(file('screens/Scratch.dac'));
+    await c.open(uri, clean);
+    const items =
+      (await c.request<CompletionItem[]>('textDocument/completion', {
+        textDocument: { uri },
+        position: { line: before.length - 1, character: before.at(-1)!.length },
+      })) ?? [];
+    return { items, clean };
+  }
+
+  async function withDs() {
+    const mapping = JSON.parse(read('ds/figma.json'));
+    for (const n of ['Holder', 'SpecialIcon'])
+      mapping.components[n] = {
+        key: `placeholder-${n}`,
+        variants: {},
+        props: {},
+      };
+    writeFileSync(file('ds/figma.json'), JSON.stringify(mapping));
+    writeFileSync(
+      file('ds/components/Holder.dac'),
+      'use acme-ds@3.2\n\ncomponent Holder native\n  props\n    item: IconButton\n',
+    );
+    writeFileSync(
+      file('ds/components/SpecialIcon.dac'),
+      'use acme-ds@3.2\n\ncomponent SpecialIcon extends IconButton\n  props\n    hint: Text = "hint"\n',
+    );
+    const tokens = JSON.parse(read('ds/tokens/spacing.json'));
+    tokens.spacing.impostor = {
+      $type: 'color',
+      $value: { colorSpace: 'srgb', components: [0, 0, 0], hex: '#000000' },
+    };
+    writeFileSync(file('ds/tokens/spacing.json'), JSON.stringify(tokens));
+    c.dispose();
+    c = await connect(dir);
+  }
+
+  test('component references follow the compiler: no subtypes through extends', async () => {
+    await withDs();
+    const { items } = await itemsAt(head + '  Holder\n    item: |');
+    const got = labels(items);
+    expect(got).toContain('IconButton');
+    expect(got).not.toContain('SpecialIcon');
+  });
+
+  test('token values exclude tokens of the wrong DTCG type and ambiguous leaves', async () => {
+    await withDs();
+    const { items } = await itemsAt(head + '  Stack\n    gap: |');
+    expect(labels(items)).toContain('md');
+    expect(labels(items)).not.toContain('impostor');
+  });
+
+  test('a typed slot offers only its accepted component', async () => {
+    const { items } = await itemsAt(head + '  NavBar\n    title: "x"\n    |');
+    const names = labels(items).filter((l) => /^[A-Z]/.test(l));
+    expect(names).toEqual(['IconButton']);
+  });
+
+  test.each([
+    [
+      'empty: EmptyState|.noAttributes',
+      'EmptyState.noListings',
+      'empty: EmptyState.noListings',
+    ],
+    [
+      'empty: EmptyState.no|Attributes',
+      'EmptyState.noListings',
+      'empty: EmptyState.noListings',
+    ],
+    [
+      'empty: Empty|State.noAttributes',
+      'EmptyState.noAttributes',
+      'empty: EmptyState.noAttributes',
+    ],
+  ])(
+    'accepting at an interior cursor replaces the whole reference: %s',
+    async (line, label, expected) => {
+      const { items, clean } = await itemsAt(head + `  List\n    ${line}\n`);
+      const item = items.find((i) => i.label === label)!;
+      expect(item).toBeDefined();
+      expect(accept(clean, item)).toBe(head + `  List\n    ${expected}\n`);
+    },
+  );
+
+  test('accepting a profile inside targets replaces the whole slashed name', async () => {
+    const { items, clean } = await itemsAt(
+      'screen S\n  targets: [ios/ip|hone-15]\n',
+    );
+    expect(labels(items)).toEqual(['ios/iphone-15']);
+    expect(accept(clean, items[0]!)).toBe(
+      'screen S\n  targets: [ios/iphone-15]\n',
+    );
+    const other = await itemsAt('screen S\n  targets: [web/de|sktop-old]\n');
+    const item = other.items.find((i) => i.label === 'web/desktop')!;
+    expect(accept(other.clean, item)).toBe(
+      'screen S\n  targets: [web/desktop]\n',
+    );
+  });
+
+  test('accepting a variant replaces the rest of it', async () => {
+    const { items, clean } = await itemsAt(head + '  Button.sec|ondary\n');
+    const item = items.find((i) => i.label === 'secondary')!;
+    expect(accept(clean, item)).toBe(head + '  Button.secondary\n');
+  });
+
+  test('plaintext-only clients get plaintext hover', async () => {
+    c.dispose();
+    c = await connect(dir, 0, {
+      textDocument: { hover: { contentFormat: ['plaintext'] } },
+    });
+    const text = read('screens/ListingDetail.dac');
+    const uri = detail();
+    await c.open(uri, text);
+    const h = await c.request<Hover>('textDocument/hover', {
+      textDocument: { uri },
+      position: at(text, 'Button.primary', 0, 2),
+    });
+    const contents = h.contents as { kind: string; value: string };
+    expect(contents.kind).toBe('plaintext');
+    expect(contents.value).toContain('Button · native component');
+    expect(contents.value).not.toMatch(/\*\*|`/);
+  });
+
+  test('completion kinds fall back to ones the client supports', async () => {
+    c.dispose();
+    c = await connect(dir, 0, { textDocument: { completion: {} } });
+    const { items } = await itemsAt(head + '  Button\n    |');
+    expect(items.length).toBeGreaterThan(0);
+    const { items: enums } = await itemsAt(head + '  Button\n    tone: |');
+    const { items: events } = await itemsAt(
+      head + '  Button\n    on tap: go |',
+    );
+    for (const i of [...items, ...enums, ...events])
+      expect(i.kind, i.label).toBeLessThanOrEqual(18);
+  });
+
+  test('clients that list their kinds keep the precise ones', async () => {
+    const { items } = await itemsAt(head + '  Button\n    tone: |');
+    expect(items.every((i) => i.kind === 20)).toBe(true);
+  });
+});

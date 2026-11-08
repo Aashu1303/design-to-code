@@ -303,12 +303,9 @@ export function hover(
         const shape = spec?.shape.k === 'list' ? spec.shape.of : spec?.shape;
         // The index has no token uses while the file has errors; resolve by category.
         if (shape?.k === 'token') {
-          const found = [...(catalog?.tokens.keys() ?? [])].filter(
-            (path) =>
-              path.startsWith(`${shape.category}.`) &&
-              path.split('.').at(-1) === v.value,
-          );
-          if (found.length === 1) return token(found[0]!);
+          const found =
+            catalog?.tokenIndex.matches(shape.typeName, v.value) ?? [];
+          if (found.length === 1) return token(found[0]!.path);
         }
         if (shape?.k === 'enum' && shape.values.includes(v.value))
           return md(`**${v.value}** · ${code(shape.type)} value`);

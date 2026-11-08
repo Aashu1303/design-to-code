@@ -45,7 +45,11 @@ Nothing is offered inside strings or comments. Icons, images, text and numbers h
 
 The design-system data comes from the IR of the full compile; if that has no IR (half-typed screen) the server compiles the `ds/` files alone, then without `figma.json` (a native component missing from the mapping fails the compile with DAC052), then falls back to the last good catalog.
 
-Limits: enum values are not declared anywhere yet (DS format, phase 2), so the server offers the built-in ones (`Align`, `Justify`, `Scroll`, `Overflow`) and the values the DS itself uses in defaults and variants. Swatches cover sRGB colours (stored hex or sRGB components); other colour spaces without a hex get none. The dark override file shows dark values.
+Limits: enum values are not declared anywhere yet (DS format, phase 2), so the server offers the built-in ones (`Align`, `Justify`, `Scroll`, `Overflow`) and the values the DS itself uses in defaults and variants. Swatches cover sRGB colours (stored hex or sRGB components); other colour spaces without a hex get none. In `*.dark.json` files the swatch is the dark value (every other file shows the light value).
+
+Client capabilities: hover is markdown only when the client lists `markdown` in `hover.contentFormat`, otherwise plaintext; completion kinds the client does not list (default: Text to Reference) fall back to older ones (`EnumMember`→`Value`, `Struct`→`Class`, `Event`→`Property`).
+
+The language rules (primitive names, props and types, token resolution, enum values, component-reference and slot compatibility) come from the compiler's metadata exports (`packages/compiler/src/metadata`), the same code lowering uses.
 
 Half-typed files: the lexer, the recoverable parser and the symbol index all keep working on partial input, so highlighting, outline and go-to-definition cover the parts that parse.
 

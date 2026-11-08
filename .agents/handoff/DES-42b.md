@@ -54,3 +54,15 @@ Verification:
 - Tested empty/NUL/invalid-character/unterminated-string/half-typed declarations, dots, lists, navigation and a 10,000-character bad line; completion/hover/colors returned without JSON-RPC errors or stderr exceptions. This is a finite robustness probe, not a proof for every malformed input.
 - Validated completion kinds are in the global 1–25 enum and textEdit ranges contain the cursor and stay on the source line; capability compatibility and suffix replacement fail as above. Completion arrays are legal and equivalent to a complete list (`isIncomplete: false`); no missing-field finding. MarkupContent shape is valid, format negotiation fails as above.
 - Sample round-trip latency (including recompilation after edits): 129 completion requests p95 4.27 ms/max 6.02 ms; 19 hover requests max 21.52 ms; 14 documentColor requests max 3.97 ms. All below 50 ms in this run; initialization excluded.
+
+## Fixes (after Codex review, 2026-11-08)
+
+- **B1** `packages/compiler/src/metadata/` exports `primitiveNames`, `primitiveProps` (types and defaults), `universalProps`, `primitiveAcceptsChildren/Interactions`, `tokenCategories`, `tokenIndex` (category + DTCG type + unambiguous leaf), `componentRefAccepts`, `slotAccepts`, `builtinEnums`, `enumValues`. Lowering now uses them (primitive tables, token resolution, component-ref check, DAC023 slot check); no behaviour change (359 compiler tests unchanged, plus `metadata/index.test.ts`). `catalog.ts` copies deleted; the server consumes the API.
+- **B2** component-reference values: exact declared component (plus its variants), no `extends` subtyping. Test with `Holder.item: IconButton` and `SpecialIcon extends IconButton`.
+- **B3** token values come from `tokenIndex.leaves(type)`: wrong-type (`spacing.impostor` as color) and ambiguous leaves excluded. Hover resolves tokens the same way.
+- **B4** the replace range now covers the whole `[A-Za-z0-9._/-]` token around the cursor; accept-edit tests at interior cursors for references, variants and profiles.
+- **B5** hover is markdown only if the client lists it, else plaintext; completion kinds outside the client's `valueSet` (default 1-18) fall back (`EnumMember`→`Value`, `Struct`→`Class`, `Event`→`Property`). Tests for both.
+- **N1** accepted: dark token files show dark values; README says so.
+- **N2** typed slot (`Slot<IconButton>`) offers only the accepted component (`slotAccepts`).
+- Test client now advertises markdown hover and the full kind set by default; `connect(root, debounce, capabilities)` overrides.
+- Compiler gap 1 (private tables) is resolved; gaps 2-5 stand (DS enums undeclared, DAC052 blocks IR, primitives not in symbol index, no icon registry).
