@@ -1,13 +1,17 @@
 import { ir } from '@dac/compiler';
-import { Fragment, type CSSProperties } from 'react';
+import { Fragment, type CSSProperties, useEffect, useRef } from 'react';
 
-import { axisOf, primitiveStyle, sizing, snaps, type Axis } from './layout.js';
+import { axisOf, primitiveStyle, sizing, snaps, scrollStyle, type Axis } from './layout.js';
 import type { Theme } from './tokens.js';
+
+type Run = (x: ir.Interaction) => void;
 
 interface NodeProps {
   el: ir.Element;
   parent: Axis;
-  snapChild?: boolean;
+  snapChild?: boolean | undefined;
+  proto?: boolean | undefined;
+  run?: Run | undefined;
 }
 
 const divider: CSSProperties = {
@@ -16,19 +20,19 @@ const divider: CSSProperties = {
   borderTop: '1px solid var(--dac-color-border, rgba(0, 0, 0, 0.12))',
 };
 
-function Children({ el }: { el: ir.Element }) {
+function Children({ el, proto, run }: Omit<NodeProps, 'parent' | 'snapChild'>) {
   const axis = axisOf(el.type);
   const snap = snaps(el);
   const list = el.type === 'List';
   const empty = el.props.empty?.value;
   if (list && el.children.length === 0 && empty?.kind === 'component')
-    return <Node el={empty.element} parent={axis} />;
+    return <Node el={empty.element} parent={axis} proto={proto} run={run} />;
   const d = el.props.divider?.value;
   const lines = list && d?.kind === 'bool' && d.value;
   return el.children.map((c, i) => (
     <Fragment key={c.id}>
       {lines && i > 0 && <div role="separator" style={divider} />}
-      <Node el={c} parent={axis} snapChild={snap} />
+      <Node el={c} parent={axis} snapChild={snap} proto={proto} run={run} />
     </Fragment>
   ));
 }
@@ -42,8 +46,60 @@ function hint(el: ir.Element): string | undefined {
   return undefined;
 }
 
-function Placeholder({ el, parent, snapChild }: NodeProps) {
+const LONGPRESS_MS = 500;
+
+// `on tap` fires on click; `on longpress` after 500 ms pressed, and also on
+// contextmenu (right-click on desktop, long-press on touch) when the timer
+// has not fired first, so tests and trackpads can drive it too.
+function useInteractions(
+  el: ir.Element,
+  proto: boolean | undefined,
+  run: Run | undefined,
+) {
+  const fired = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const trigger = (t: ir.Interaction['trigger']) =>
+    proto && run ? el.interactions.find((i) => i.trigger === t) : undefined;
+  const tap = trigger('tap');
+  const long = trigger('longpress');
+  if (!tap && !long) return {};
+  const stop = () => window.clearTimeout(timer.current);
+  return {
+    ...(tap && {
+      onClick: () => {
+        if (fired.current) {
+          fired.current = false;
+          return;
+        }
+        run!(tap);
+      },
+    }),
+    ...(long && {
+      onPointerDown: () => {
+        fired.current = false;
+        timer.current = window.setTimeout(() => {
+          fired.current = true;
+          run!(long);
+        }, LONGPRESS_MS);
+      },
+      onPointerUp: stop,
+      onPointerLeave: stop,
+      onPointerCancel: stop,
+      onContextMenu: (e: { preventDefault: () => void }) => {
+        e.preventDefault();
+        if (!fired.current) run!(long);
+        fired.current = false;
+      },
+    }),
+    className: 'dac-act',
+  };
+}
+
+function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
   const text = hint(el);
+  const handlers = useInteractions(el, proto, run);
+  const snap = snaps(el);
   return (
     <div
       data-id={el.id}
@@ -60,27 +116,35 @@ function Placeholder({ el, parent, snapChild }: NodeProps) {
         color: '#4a5568',
         ...(snapChild && { scrollSnapAlign: 'start' }),
         ...sizing(el, parent),
+        ...scrollStyle(el),
       }}
+      {...handlers}
     >
       <span>
         {label(el)}
         {text !== undefined && ` "${text}"`}
       </span>
       {el.children.map((c) => (
-        <Node key={c.id} el={c} parent="column" />
+        <Node key={c.id} el={c} parent="column" snapChild={snap} proto={proto} run={run} />
       ))}
     </div>
   );
 }
 
 export function Node(props: NodeProps) {
-  const { el, parent, snapChild } = props;
+  const { el, parent, snapChild, proto, run } = props;
   if (el.kind !== 'primitive') return <Placeholder {...props} />;
   const style = primitiveStyle(el, parent);
   if (snapChild) style.scrollSnapAlign = 'start';
+  const handlers = useInteractions(el, proto, run);
   return (
-    <div data-id={el.id} data-primitive={el.type} style={style}>
-      {el.type !== 'Space' && <Children el={el} />}
+    <div
+      data-id={el.id}
+      data-primitive={el.type}
+      style={style}
+      {...handlers}
+    >
+      {el.type !== 'Space' && <Children el={el} proto={proto} run={run} />}
     </div>
   );
 }
@@ -90,17 +154,21 @@ interface ScreenProps {
   profile: ir.Profile;
   theme: Theme;
   state?: string | undefined;
+  proto?: boolean | undefined;
+  run?: Run | undefined;
 }
 
 // The device frame: the profile's viewport, safe areas as padding, theme
 // variables in scope. Top-level elements stack;
 // like any element they hug unless they say `width: fill`.
-export function Screen({ screen, profile, theme, state }: ScreenProps) {
+export function Screen({ screen, profile, theme, state, proto, run }: ScreenProps) {
   const { viewport, safeArea } = profile;
   return (
     <div
       data-testid="viewport"
       data-profile={profile.name}
+      data-screen={screen.name}
+      data-state={state}
       style={{
         ...theme,
         width: viewport.width,
@@ -119,7 +187,7 @@ export function Screen({ screen, profile, theme, state }: ScreenProps) {
       }}
     >
       {(state ? ir.applyState(screen, state) : screen.elements).map((el) => (
-        <Node key={el.id} el={el} parent="column" />
+        <Node key={el.id} el={el} parent="column" proto={proto} run={run} />
       ))}
     </div>
   );

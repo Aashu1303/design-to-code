@@ -1,18 +1,52 @@
 import type { ir } from '@dac/compiler';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ErrorOverlay } from './ErrorOverlay.js';
 import type { LiveState } from './live.js';
 import { profilesFor } from './project.js';
 import { Screen } from './Render.js';
-import { readSelection, writeSelection, type Selection } from './selection.js';
+import {
+  entryOf,
+  parseEntry,
+  readSelection,
+  writeSelection,
+  type Selection,
+} from './selection.js';
 import { themeFromTokens } from './tokens.js';
 
+// Prototype interactions: every element with `on tap` / `on longpress` runs
+// its action from the IR (spec 6). `go` pushes on the navigation stack (or
+// opens a sheet/modal), `back` closes a sheet or pops the stack, `state`
+// switches the current screen's state. The stack lives in the URL hash, so
+// each move is a history entry and reload keeps it.
 export function App({ live }: { live: LiveState | undefined }) {
   const [sel, setSel] = useState<Selection>(() =>
     readSelection(window.location.hash),
   );
-  const update = (patch: Partial<Selection>) => setSel({ ...sel, ...patch });
+  const doPush = useRef(false);
+
+  useEffect(() => {
+    const hash = writeSelection(sel);
+    if (hash !== window.location.hash) {
+      window.history[doPush.current ? 'pushState' : 'replaceState'](
+        null,
+        '',
+        hash,
+      );
+      doPush.current = false;
+    }
+  }, [sel]);
+
+  useEffect(() => {
+    const onPop = () => setSel(readSelection(window.location.hash));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const update = (patch: Partial<Selection>, push = false) => {
+    doPush.current = push;
+    setSel({ ...sel, ...patch });
+  };
 
   const project = live?.project;
   const theme = useMemo(
@@ -20,18 +54,77 @@ export function App({ live }: { live: LiveState | undefined }) {
     [project, sel.mode],
   );
   const screen: ir.Screen | undefined =
-    project?.screens.find((s) => s.name === sel.screen) ?? project?.screens[0];
+    project?.screens.find((s) => s.name === sel.screen) ??
+    project?.screens[0];
   const profiles = project && screen ? profilesFor(project, screen) : [];
   const profile = profiles.find((p) => p.name === sel.profile) ?? profiles[0];
   const state = screen?.states.some((s) => s.name === sel.state)
     ? sel.state
     : undefined;
 
-  useEffect(() => {
-    const hash = writeSelection(sel);
-    if (hash !== window.location.hash)
-      window.history.replaceState(null, '', hash);
-  }, [sel]);
+  const overlayScreen =
+    project && sel.overlay
+      ? project.screens.find((s) => s.name === sel.overlay!.name)
+      : undefined;
+  const overlayProfiles =
+    project && overlayScreen ? profilesFor(project, overlayScreen) : [];
+  const overlayProfile =
+    overlayProfiles.find((p) => p.name === sel.profile) ??
+    overlayProfiles[0] ??
+    profile;
+
+  const run = (x: ir.Interaction, owner?: string) => {
+    if (!screen) return;
+    const a = x.action;
+    const inOverlay = !!sel.overlay && owner === overlayScreen?.name;
+    if (a.kind === 'go') {
+      if (!project?.screens.some((s) => s.name === a.screen)) return;
+      if (a.presentation === 'push') {
+        update(
+          {
+            stack: [...sel.stack, entryOf(sel.screen, state)],
+            screen: a.screen,
+            state: undefined,
+            overlay: undefined,
+          },
+          true,
+        );
+      } else {
+        update(
+          {
+            overlay: {
+              name: a.screen,
+              presentation: a.presentation,
+              state: undefined,
+            },
+          },
+          true,
+        );
+      }
+    } else if (a.kind === 'back') {
+      if (sel.overlay) {
+        update({ overlay: undefined });
+      } else if (sel.stack.length > 0) {
+        const prev = sel.stack[sel.stack.length - 1]!;
+        update({ stack: sel.stack.slice(0, -1), ...parseEntry(prev) });
+      }
+    } else if (inOverlay) {
+      update(
+        {
+          overlay: {
+            ...sel.overlay!,
+            state: a.state === 'default' ? undefined : a.state,
+          },
+        },
+        true,
+      );
+    } else {
+      update(
+        { state: a.state === 'default' ? undefined : a.state },
+        true,
+      );
+    }
+  };
 
   return (
     <div style={{ display: 'flex', height: '100vh', font: '14px system-ui' }}>
@@ -60,6 +153,14 @@ export function App({ live }: { live: LiveState | undefined }) {
             <option value="dark">Dark</option>
           </select>
         </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <input
+            type="checkbox"
+            checked={sel.proto}
+            onChange={(e) => update({ proto: e.target.checked })}
+          />
+          Prototype mode
+        </label>
         {project && (
           <nav aria-label="Screens">
             <strong>Screens</strong>
@@ -69,7 +170,14 @@ export function App({ live }: { live: LiveState | undefined }) {
                   <button
                     type="button"
                     aria-current={s === screen}
-                    onClick={() => update({ screen: s.name, state: undefined })}
+                    onClick={() =>
+                      update({
+                        screen: s.name,
+                        state: undefined,
+                        stack: [],
+                        overlay: undefined,
+                      })
+                    }
                     style={{ fontWeight: s === screen ? 700 : 400 }}
                   >
                     {s.name}
@@ -127,15 +235,60 @@ export function App({ live }: { live: LiveState | undefined }) {
         }}
       >
         {screen && profile && (
-          <Screen
-            screen={screen}
-            profile={profile}
-            theme={theme}
-            state={state}
-          />
+          <div style={{ position: 'relative', width: 'max-content' }}>
+            <Screen
+              screen={screen}
+              profile={profile}
+              theme={theme}
+              state={state}
+              proto={sel.proto}
+              run={(x) => run(x, screen.name)}
+            />
+            {sel.overlay && overlayScreen && (
+              <>
+                <div
+                  data-testid="scrim"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    background: 'rgba(0, 0, 0, 0.42)',
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    display: 'flex',
+                    justifyContent: 'center',
+                    width: '100%',
+                    ...(sel.overlay.presentation === 'sheet'
+                      ? { bottom: 0 }
+                      : {
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                        }),
+                  }}
+                >
+                  <Screen
+                    screen={overlayScreen}
+                    profile={overlayProfile!}
+                    theme={theme}
+                    state={sel.overlay.state}
+                    proto={sel.proto}
+                    run={(x) => run(x, overlayScreen.name)}
+                  />
+                </div>
+              </>
+            )}
+          </div>
         )}
       </main>
       {live && <ErrorOverlay diagnostics={live.diagnostics} />}
+      <style>{`
+        .dac-act { cursor: pointer; }
+        .dac-act:hover { outline: 2px solid rgba(59, 130, 246, 0.45); outline-offset: -2px; }
+        .dac-act:active { outline-color: rgba(59, 130, 246, 0.8); filter: brightness(0.96); }
+      `}</style>
     </div>
   );
 }
