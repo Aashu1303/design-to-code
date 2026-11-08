@@ -67,3 +67,16 @@ Reviewer: claude. Ran `pnpm test` (all pass, plugin 35), `pnpm lint`, `pnpm type
 - Failures never abort: instance removed, labelled `dacStatus=unmapped` placeholder, report lists id, file:line, reason, counts split instances/placeholders. Removed-node guard in rollback present.
 - Async work happens before sync layout, inside the existing busy/`setCurrentPageAsync` flow.
 - Bundle validation relaxed for missing native mappings (fallback) while `buildBundle` still requires them.
+
+## Fixes
+
+Worker follow-up (2026-11-08): addressed the blocking font issue and all requested non-blocking changes. Commits: `b6107ae` (fonts), `3a1df30` (variants, sizing, import pruning and docs); follow-up handoff committed separately.
+
+- Added `loadFontAsync`/`mixed` to the injected library API. Before creating instances or setting properties, enumerate TEXT descendants of every imported component/set and load each non-mixed font once per run. Failed font loads become source-located fallbacks. The fake now throws when TEXT overrides use unloaded fonts; tests prove both successful loading (multiple fonts, deduplication, mixed skipped) and failed-load fallback.
+- Set selection prefers `defaultVariant` when it matches; otherwise prefer a combination preserving unspecified default properties before the first valid match. Tests use a default that is not first in child order.
+- Component-key imports no longer inspect `node.parent`. Their instances switch variants through `setProperties`; fake variant relationships remain available internally while exposed parent is absent, proving the remote-node case. Component-reference swaps that need an unavailable sibling variant require a set/exact-variant key and explicitly fall back instead of silently swapping the wrong component.
+- Removed unconditional instance HUG/FIXED assignments. Library sizing survives unless the IR requests fill or a fixed token dimension. Tests verify unchanged defaults, fill and fixed width preserving the other axis.
+- Skip imports for native slot parents; continue visiting visible children. Test verifies the parent key is never probed and its child becomes an instance. Slot-placement fallback remains unchanged as requested.
+- README updated for font loading, default selection, remote variants, inherited sizing and component-reference swap limits.
+
+Verification: package tests after each step (37 after font fix, 41 after remaining fixes); final full `pnpm test` (524 tests), lint, typecheck, format:check and plugin build all pass. Final hc gate `des38-review-checks` / `t2p` exited 0; `git diff --check` passes. No agents started. Figma desktop real-library smoke test remains unperformed; the sample contains placeholder keys, so this handoff does not claim real-library verification. Lead/reviewer can rerun the README workflow against their published library before accepting DES-38.
