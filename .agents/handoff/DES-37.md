@@ -43,4 +43,30 @@ Environment: pnpm 12.16.1; available Node 26.12.0 (repo pins 26.13.0; no install
 
 ## Review
 
-Pending Claude cross-review by lead.
+Reviewer: Claude (worker). Ran: `pnpm test`, `lint`, `typecheck`, `format:check` all pass; plugin build OK; `pnpm exec dac export figma fixtures/listing -o <tmp>` exports 4 screens; worktree clean after. No Figma desktop smoke run (not possible here).
+
+Verdict: approve after fixing blocking item 1 (real-Figma sizing bug the fake API can't catch).
+
+### Blocking
+
+1. **`node.resize()` on auto layout frames sets BOTH axes to FIXED in real Figma** (`frames.ts`, size-token branch of the `width`/`height` loop, ~L218-226). `resize(w, node.height)` for a `width: <token>` element silently turns height from HUG into FIXED at whatever height it has at that moment (and the reverse for `height`). Preview semantics: only the named axis is fixed, the other hugs. Fix: after `resize`, re-assign the other axis (`layoutSizingVertical = 'HUG'` / prior value), or set sizing after all resizes, or avoid `resize` and set `layoutSizingX='FIXED'` then `resize` once with both dims then restore the other axis. Same pitfall for root frames is harmless (both fixed). Fake `FakeNode.resize` in `frames.test.ts` doesn't model this (it only stores width/height), so tests pass while Figma would differ. Make the fake flip both sizing fields to FIXED on `resize` for frames with `layoutMode !== 'NONE'` and add a test: element with only `width: <token>` keeps `layoutSizingVertical === 'HUG'`.
+
+### Non-blocking
+
+2. `main.ts`: `if (busy) return;` drops a second build request with no `result` message, so the UI can sit on "Building..." (or whatever it shows). Post a "Busy, try again" result instead.
+3. `main.ts`: failure mid-`buildFrames` (e.g. unexpected API throw) leaves partial frames on the page; no rollback. Wrap and `remove()` created frames (report.frames is only returned on success, so track them in the builder or via a try/catch inside it).
+4. `main.ts`: page lookup compares `request.page` untrimmed but validation trims; pass the trimmed name consistently. `figma.root.children.find` is fine under dynamic-page (page list is available), `loadAsync` / `setCurrentPageAsync` / `getLocalVariablesAsync` / `loadFontAsync` before text are all correct.
+5. Scroll: no warning when `scroll`/`overflow: scroll` is set on a frame that is HUG on the scroll axis (it can never overflow, so Figma scroll is a no-op). Handoff says README documents it; a builder warning would match the report goal.
+6. `color` prop on a native placeholder is applied as a frame fill, so a text-colour token paints the placeholder background. Acceptable for placeholder, but `color` on primitives (if allowed) would do the same. Consider skipping `color` for fills or applying it to the label text.
+7. `align: stretch` maps to MIN (correct per preview: hug children keep intrinsic size, explicit `width: fill` uses FILL). Good. `justify: between` -> SPACE_BETWEEN correct. Note `end`/`center` etc. fine. Dividers: 1px fixed height, FILL width, `color.border` bound, fallback 12% black matches preview rgba fallback. Matches `Render.tsx`.
+8. `states` (`ir.applyState`) are ignored; only the default element tree is built. Fine for scope; mention in README gaps if not already.
+9. Fixed-zero clamp to 0.01 and `Math.max(0, ...)` on padding/gap are sensible; bound variable still overrides on real Figma, so a negative variable value would be set by Figma, not clamped. Edge only.
+10. Fake API fidelity otherwise decent: FILL-before-append and HUG-without-auto-layout guarded; `resize` rejects <=0. Missing: resize->FIXED coupling (see 1), `appendChild` reparenting from the page, text `fontName`-before-`characters` ordering, `setBoundVariable` field/type validity. Snapshot is stable and committed.
+
+### Checked, OK
+
+- Mapping vs `layout.ts`: Stack/List column, Row row; gap/padding from tokens; Space sized on parent axis (root parent = column); fill main axis -> FILL, cross-axis -> FILL; hug default; scroll vertical/horizontal -> clipsContent + overflowDirection; clip -> clipsContent; List dividers between children only; empty ref rendered when no children; screen frame = profile viewport with safe-area padding on all 3 profiles.
+- Variable binding by name (`a.b` or `a/b`, type-checked), literal fallback from IR light value (rem=16), `bound` report deduped and sorted; paint binding via `variables.setBoundVariableForPaint`.
+- Main thread: `Bundle.parse` re-validates (schema + `checkProject` + profile/mapping/key consistency), screens re-checked against bundle, page name validated, never trusts UI. Serialized by `busy`.
+- Placeholders: name `Type.variant · id`, plugin data `dacId`/`dacComponent`/`dacVariant`/`dacPlaceholder`, string props as text; fonts loaded before `createText`.
+- CLI: same collection as check (`readProject`); compile errors print diagnostics, exit 1, and no output written (test covers preserved output); usage errors exit 2.
