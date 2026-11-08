@@ -325,7 +325,7 @@ export function checkProject(project: ProjectIR, report: Report) {
         if (!table.has(key)) report(`unknown token "${key}"`, path);
       }
       for (const [key, child] of Object.entries(record))
-        if (key !== 'tokens') visit(child, [...path, key]);
+        if (path.length !== 0 || key !== 'tokens') visit(child, [...path, key]);
     };
     visit(project, []);
   }
