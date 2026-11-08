@@ -188,4 +188,55 @@ describe('compile', () => {
       column: 9,
     });
   });
+
+  it('lowers state overrides and inherits states onto screen variants', () => {
+    const result = compile([
+      {
+        path: 'components.dac',
+        source:
+          'use ds@1.0\ncomponent Button native\n  props\n    label: Text\n',
+      },
+      {
+        path: 'screen.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Button\n    id: save\n    label: "Save"\n  state saved\n    save\n      label: "Saved"\n      on tap: state default\nscreen Home.empty extends Home\n  save\n    label: "Empty"\n',
+      },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    const base = result.project!.screens.find((s) => s.name === 'Home')!;
+    const variant = result.project!.screens.find(
+      (s) => s.name === 'Home.empty',
+    )!;
+    expect(base.states[0]?.overrides[0]?.target).toBe('Home:save');
+    expect(base.states[0]?.effects[0]?.element.props.label?.value).toEqual({
+      kind: 'string',
+      value: 'Saved',
+    });
+    expect(variant.elements[0]?.props.label?.value).toEqual({
+      kind: 'string',
+      value: 'Empty',
+    });
+    expect(variant.states[0]?.inheritedFrom).toBe('Home');
+  });
+
+  it('reports an inherited state pin missing from a replacement screen', () => {
+    const result = compile([
+      {
+        path: 'screen.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Stack\n    id: content\n  state saved\n    content\n      gap: sm\nscreen Home.empty extends Home\n  Row\n',
+      },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics.map((d) => d.code)).toContain('DAC031');
+  });
 });

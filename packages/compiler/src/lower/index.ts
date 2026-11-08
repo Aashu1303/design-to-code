@@ -20,6 +20,8 @@ import {
   type Property as IRProperty,
   type VariantDecl,
   type LiteralValue,
+  type Override,
+  type State as IRState,
   type Profile,
   type Project as ProjectIR,
   type Screen,
@@ -49,6 +51,28 @@ const kids = (b: Block, kind?: string) =>
   b.body.filter((n): n is Block => 'body' in n && (!kind || n.kind === kind));
 const props = (b: Block) =>
   b.body.filter((n): n is AstProperty => n.kind === 'property');
+const lowerInteraction = (node: Node): Interaction | undefined => {
+  if (node.kind !== 'interaction' || !node.event || !node.action) return;
+  const a = node.action;
+  return {
+    trigger: node.event.text as Interaction['trigger'],
+    action:
+      a.kind === 'back'
+        ? { kind: 'back' }
+        : a.kind === 'state'
+          ? { kind: 'state', state: name(a.target as Name) }
+          : {
+              kind: 'go',
+              screen:
+                a.target && 'name' in a.target
+                  ? `${a.target.name?.text ?? ''}${a.target.variant ? `.${a.target.variant.text}` : ''}`
+                  : '',
+              presentation: (a.presentation?.text ?? 'push') as
+                'push' | 'sheet' | 'modal',
+            },
+    span: node.range,
+  };
+};
 const blocks = (nodes: Node[]): Block[] =>
   nodes.flatMap((n) => ('body' in n ? [n, ...blocks(n.body)] : []));
 const valueNames = (v?: AstValue): Name[] => {
@@ -585,6 +609,17 @@ function lower(files: CompileFile[]): CompileResult {
   const profiles: Profile[] = [];
   const components: Component[] = [];
   const screens: Screen[] = [];
+  const screenBlocks = new Map<string, Block>();
+  const stateBlocks = new Map<string, Block>();
+  for (const { block } of decls) {
+    if (block.kind !== 'screen') continue;
+    const screenName = block.variant
+      ? `${name(block.name)}.${block.variant.text}`
+      : name(block.name);
+    screenBlocks.set(screenName, block);
+    for (const state of kids(block, 'state'))
+      stateBlocks.set(`${screenName}.${name(state.name)}`, state);
+  }
   const componentRoots = new Map<string, TemplateElement>();
   const toValue = (v: AstValue | undefined): TemplateValue => astValue(v);
   const template = (
@@ -609,26 +644,9 @@ function lower(files: CompileFile[]): CompileResult {
           value: toValue(node.value),
           span: node.range,
         };
-      } else if (node.kind === 'interaction' && node.event && node.action) {
-        const a = node.action;
-        interactions.push({
-          trigger: node.event.text as Interaction['trigger'],
-          action:
-            a.kind === 'back'
-              ? { kind: 'back' }
-              : a.kind === 'state'
-                ? { kind: 'state', state: name(a.target as Name) }
-                : {
-                    kind: 'go',
-                    screen:
-                      a.target && 'name' in a.target
-                        ? (a.target.name?.text ?? '')
-                        : '',
-                    presentation: (a.presentation?.text ?? 'push') as
-                      'push' | 'sheet' | 'modal',
-                  },
-          span: node.range,
-        });
+      } else if (node.kind === 'interaction') {
+        const interaction = lowerInteraction(node);
+        if (interaction) interactions.push(interaction);
       } else if (node.kind === 'children')
         children.push({ kind: 'slot', span: node.range });
       else if (node.kind === 'element')
@@ -787,11 +805,18 @@ function lower(files: CompileFile[]): CompileResult {
         const te = template(el, elementId, new Set());
         return expand(te, components, componentRoots, elementId, screenBase);
       });
-      const states = kids(b, 'state').map((st) => {
+      const states: IRState[] = kids(b, 'state').map((st) => {
+        const lowered = lowerOverrides(
+          kids(st, 'group'),
+          screenBase,
+          elements,
+          files,
+          diagnostics,
+        );
         return {
           name: name(st.name),
-          overrides: [],
-          effects: [],
+          overrides: lowered.overrides,
+          effects: lowered.effects,
           inheritedFrom: null,
           span: st.range,
         };
@@ -810,6 +835,44 @@ function lower(files: CompileFile[]): CompileResult {
         span: b.range,
       });
     }
+  }
+  for (const variant of screens.filter((screen) => screen.variantOf)) {
+    const base = screens.find(
+      (screen) => screen.name === variant.variantOf!.base,
+    );
+    const variantBlock = screenBlocks.get(variant.name);
+    if (!base || !variantBlock) continue;
+    variant.targets = base.targets;
+    if (variant.variantOf!.form === 'overrides') {
+      const lowered = lowerOverrides(
+        kids(variantBlock, 'group'),
+        base.name,
+        base.elements,
+        files,
+        diagnostics,
+      );
+      variant.elements = lowered.elements;
+    }
+    variant.states = base.states.map((state) => {
+      const sourceBlock = stateBlocks.get(`${base.name}.${state.name}`);
+      const groups = sourceBlock ? kids(sourceBlock, 'group') : [];
+      const lowered = lowerOverrides(
+        groups,
+        base.name,
+        variant.elements,
+        files,
+        diagnostics,
+        'DAC031',
+        variant.name,
+      );
+      return {
+        name: state.name,
+        overrides: lowered.overrides,
+        effects: lowered.effects,
+        inheritedFrom: base.name,
+        span: state.span,
+      };
+    });
   }
   if (!inheritanceResolved) {
     resolveComponentInheritance(components, diagnostics, files);
@@ -985,6 +1048,131 @@ function resolveComponentInheritance(
     component.root = base.native ? null : (component.root ?? base.root);
     component.native = base.native;
   }
+}
+
+function elementById(elements: Element[], id: string): Element | undefined {
+  for (const element of elements) {
+    if (element.id === id) return element;
+    const nested = elementById(element.children, id);
+    if (nested) return nested;
+  }
+}
+
+function replaceElement(
+  elements: Element[],
+  id: string,
+  replacement: Element,
+): Element[] {
+  return elements.map((element) =>
+    element.id === id
+      ? replacement
+      : {
+          ...element,
+          children: replaceElement(element.children, id, replacement),
+        },
+  );
+}
+
+function lowerOverrides(
+  groups: Block[],
+  screenBase: string,
+  initialElements: Element[],
+  files: CompileFile[],
+  diagnostics: Diagnostic[],
+  missingCode = 'DAC011',
+  missingVariant?: string,
+): {
+  overrides: Override[];
+  effects: { target: string; element: Element }[];
+  elements: Element[];
+} {
+  const overrides: Override[] = [];
+  const effects: { target: string; element: Element }[] = [];
+  let elements = initialElements;
+  const used = new Set<string>();
+  for (const group of groups) {
+    if (!group.name) continue;
+    const target = `${screenBase}:${group.name.text}`;
+    const source =
+      files.find((file) => file.path === group.name!.range.file) ?? files[0];
+    const previous = used.has(target);
+    used.add(target);
+    if (previous && source)
+      diagnostics.push(
+        diagnostic(
+          source,
+          group.name.range,
+          'DAC036',
+          `The id ${group.name.text} is targeted more than once in this block.`,
+          'Keep one override group for this id.',
+        ),
+      );
+    const original = elementById(elements, target);
+    if (!original) {
+      if (source)
+        diagnostics.push(
+          diagnostic(
+            source,
+            group.name.range,
+            missingCode,
+            missingVariant
+              ? `State inherited by ${missingVariant} needs id ${group.name.text}, which its replacement tree lacks.`
+              : `Cannot find an element with explicit id ${group.name.text} on screen ${screenBase}.`,
+            'Target an id: pin written on this screen.',
+          ),
+        );
+      continue;
+    }
+    const overrideProps: Record<string, IRProperty> = {};
+    const overrideInteractions: Interaction[] = [];
+    for (const node of group.body) {
+      if (node.kind === 'property') {
+        if (node.name.text === 'id') {
+          if (source)
+            diagnostics.push(
+              diagnostic(
+                source,
+                node.name.range,
+                'DAC036',
+                'An id cannot be changed in a state or screen variant.',
+                'Remove id from this override group.',
+              ),
+            );
+          continue;
+        }
+        overrideProps[node.name.text] = {
+          value: astValue(node.value) as IRProperty['value'],
+          from: 'override',
+          span: node.range,
+        };
+      } else {
+        const interaction = lowerInteraction(node);
+        if (interaction) overrideInteractions.push(interaction);
+      }
+    }
+    const patched: Element = {
+      ...original,
+      props: { ...original.props, ...overrideProps },
+      interactions: [
+        ...original.interactions.filter(
+          (current) =>
+            !overrideInteractions.some(
+              (next) => next.trigger === current.trigger,
+            ),
+        ),
+        ...overrideInteractions,
+      ],
+    };
+    overrides.push({
+      target,
+      props: overrideProps,
+      interactions: overrideInteractions,
+      span: group.range,
+    });
+    effects.push({ target, element: patched });
+    elements = replaceElement(elements, target, patched);
+  }
+  return { overrides, effects, elements };
 }
 
 function materialize(
