@@ -15,12 +15,13 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - DES-23 merged: `apps/preview` (React + Vite) renders IR layout primitives as flexbox, DTCG tokens → `--dac-*` CSS vars (re-themes on token file change), DS components as placeholders, profile viewport. `pnpm --filter @dac/preview dev`. Open: IR doesn't carry token values or a token file location (preview pairs by fixture folder): decide in DES-14/DES-17.
 - DES-13 merged: `parse(source, file)` → `{ ast, diagnostics }` (exported with `ast` types). Recoverable, one diagnostic per line, exact name ranges, comments side list, linear time, bad-character runs coalesce into one DAC036. Open for DES-14 (see `.agents/handoff/DES-13.md`): multiple `use`, `on` in profiles/screen properties, `children:` as a property (DAC024), generic hints (R4), NBSP naming.
 - **Wave 5 in progress (2026-11-08):** DES-14 lowering (codex gpt-6-luna, hc `codex-des14`, `codex/DES-14`), DES-15 formatter + `dac fmt` (claude sonnet, `claude-des15`, `claude/DES-15`). Token values in IR moved to DES-17.
+- DES-15 merged: `format(source, file, options?)` (id first, `on` last, source order otherwise; `propertyOrder` hook for DS order later), comments kept, idempotent, round-trips. `pnpm exec dac fmt [--check] <paths|globs>` from the repo root (bin shim `packages/cli/bin/dac.mjs` loads sources through tsx).
 - **Wave 4 done.** Next: DES-14 lowering (fold in `children/` id segment, token source in IR), DES-15 formatter (needs DES-13 only), DES-42 LSP.
 - Open: typed-slot subtype acceptance; DS format (tokens, enums, assets, native registry) is phase 2.
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
 - Worker models (human, 2026-11-08): Claude workers/reviewers `claude --model sonnet`; Codex workers/reviewers `codex --no-daemon -m gpt-6-luna --approve-for-me --add-dir <repo>/.git`.
 - Tooling notes: Codex workers can't write git metadata from a worktree (sandbox); the lead commits for them after checking the diff. Workers' permission prompts need the human (the lead can't press keys in their panes). Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
-- Linear: DES-5, 6, 7, 9, 10, 11, 12, 13, 23, 36, 41 Done.
+- Linear: DES-5, 6, 7, 9, 10, 11, 12, 13, 15, 23, 36, 41 Done.
 
 ## First session (lead, run once)
 
