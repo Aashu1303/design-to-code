@@ -6,6 +6,8 @@ const frames = vi.hoisted(() => ({
   placeholderFont: { family: 'Inter', style: 'Regular' },
 }));
 vi.mock('./frames.js', () => frames);
+const flowApi = vi.hoisted(() => ({ buildFlow: vi.fn() }));
+vi.mock('./flow.js', () => flowApi);
 const bundle: unknown = JSON.parse(
   readFileSync(
     new URL('../fixtures/listing.bundle.json', import.meta.url),
@@ -108,4 +110,37 @@ test('creates named pages and serializes requests while fonts load', async () =>
   expect(api.setCurrentPageAsync).toHaveBeenCalledWith(
     expect.objectContaining({ name: 'New export' }),
   );
+});
+test('flow requests need no screen list, validate the start screen and report counts', async () => {
+  flowApi.buildFlow.mockResolvedValue({
+    frames: ['frame'],
+    created: ['a'],
+    updated: [],
+    unchanged: ['b'],
+    removed: ['old'],
+    reactions: 3,
+    start: 'ListingList',
+    instances: 1,
+    placeholders: 0,
+    fallbacks: [],
+    warnings: [],
+  });
+  const flow = { type: 'flow', bundle, page: 'Existing' };
+  await api.ui.onmessage!({ ...flow, start: 'Nope' });
+  expect(flowApi.buildFlow).not.toHaveBeenCalled();
+  await api.ui.onmessage!({ ...flow, start: 'ContactSheet' });
+  expect(flowApi.buildFlow).toHaveBeenCalledWith(
+    api,
+    api.currentPage,
+    bundle,
+    { start: 'ContactSheet' },
+    [],
+  );
+  expect(frames.buildLibraryFrames).not.toHaveBeenCalled();
+  expect(api.ui.postMessage).toHaveBeenLastCalledWith({
+    type: 'result',
+    message: expect.stringContaining(
+      '1 created, 0 updated, 1 unchanged, 1 removed; 3 links set',
+    ),
+  });
 });

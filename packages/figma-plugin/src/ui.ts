@@ -75,6 +75,27 @@ document.querySelector('#build')!.addEventListener('click', () => {
     '*',
   );
 });
+document.querySelector('#flow')!.addEventListener('click', () => {
+  const result = parseBundle(source.value);
+  if (!result.success) {
+    status.textContent = result.errors.join('\n');
+    return;
+  }
+  const page = document.querySelector<HTMLInputElement>('#page')!.value;
+  const start = document.querySelector<HTMLInputElement>('#start')!.value;
+  status.textContent = 'Exporting flow…';
+  parent.postMessage(
+    {
+      pluginMessage: {
+        type: 'flow',
+        bundle: result.bundle,
+        page,
+        start: start.trim() || undefined,
+      },
+    },
+    '*',
+  );
+});
 window.onmessage = (event: MessageEvent) => {
   if (event.source !== parent) return;
   const message: unknown = event.data?.pluginMessage;
