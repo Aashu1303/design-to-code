@@ -20,7 +20,8 @@ test('manifest activates dac and exposes the restart command', async () => {
   });
   expect(manifest.main).toBe('./dist/extension.js');
   expect(manifest.version).toBe('0.1.0');
-  expect(manifest.engines.vscode).toBe('^1.145.0');
+  // Cursor tracks an older VS Code; keep the engine at or below its version.
+  expect(manifest.engines.vscode).toBe('^1.125.0');
   expect(manifest.contributes.configurationDefaults['[dac]']).toMatchObject({
     'editor.formatOnSave': true,
     'editor.detectIndentation': false,
@@ -72,7 +73,8 @@ test('manifest paths and engines are consistent', async () => {
     manifest.contributes.languages[0].configuration,
   ])
     expect(existsSync(resolve(root, path)), path).toBe(true);
-  expect(manifest.devDependencies['@types/vscode']).toBe(
+  // Types are pinned to the engine's minimum so no newer API slips in.
+  expect(manifest.devDependencies['@types/vscode'].replace('~', '^')).toBe(
     manifest.engines.vscode,
   );
 });
