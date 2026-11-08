@@ -170,7 +170,7 @@ export function fidelityMarkdown(r: FidelityReport): string {
   return [
     `# ${fidelityHeadline(r)}`,
     r.mode === 'forecast'
-      ? 'Mapping-only forecast; library availability, properties and slots require verification in Figma. Includes all named states and target profiles.'
+      ? 'Mapping-only forecast; library availability, properties and slots require verification in Figma. Includes all named states and target profiles. Any mapping gap counts as a forecast placeholder; actual exports may retain library defaults and report the gap on a linked instance.'
       : 'Observed exported nodes, including unchanged flow frames.',
     `${r.elements} elements: ${r.native} native, ${r.composed} composed, ${r.primitives} primitives. ${r.instances} library instances; ${r.placeholders} placeholders. Share = instances / (instances + placeholders); primitives excluded.`,
     '| Screen | Native | Composed | Primitives | Instances | Placeholders | Share |',

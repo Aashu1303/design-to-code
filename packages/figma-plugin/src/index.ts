@@ -59,11 +59,6 @@ export function buildBundle(
   profiles = project.profiles.map((profile) => profile.name),
 ): Bundle {
   const checked = FigmaMapping.parse(mapping);
-  for (const component of project.components)
-    if (component.native && !checked.components[component.name])
-      throw new Error(
-        `Missing Figma mapping for native component "${component.name}"`,
-      );
   return Bundle.parse({
     bundleVersion: BUNDLE_VERSION,
     ir: project,
