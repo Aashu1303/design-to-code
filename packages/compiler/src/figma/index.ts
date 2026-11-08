@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { loadTokens } from '../tokens/index.js';
+import { enumValues, tokenIndex } from '../metadata/index.js';
 import type { Diagnostic, SourceRange } from '../diagnostics.js';
 import type { Component } from '../ir/index.js';
 import type { CompileFile, SymbolEntry } from '../lower/types.js';
@@ -48,6 +50,7 @@ export function loadFigmaMapping(
   components: Component[],
 ) {
   const diagnostics: Diagnostic[] = [];
+  const tokens = tokenIndex(loadTokens(files).tokens);
   const symbols: SymbolEntry[] = [];
   let mapping: FigmaMapping | undefined;
   const mappingFiles = files
@@ -132,13 +135,55 @@ export function loadFigmaMapping(
             at(['components', name, 'variants', variant]),
             `Unknown mapped variant ${name}.${variant}.`,
           );
-      for (const prop of Object.keys(entry.props))
-        if (!component.props.some((candidate) => candidate.name === prop))
+      for (const [prop, mapped] of Object.entries(entry.props)) {
+        const declaration = component.props.find(
+          (candidate) => candidate.name === prop,
+        );
+        if (!declaration) {
           report(
             file,
             at(['components', name, 'props', prop]),
             `Unknown mapped prop ${name}.${prop}.`,
           );
+          continue;
+        }
+        const type = declaration.type;
+        const valid = (key: string) => {
+          if (type.kind === 'text') return true;
+          if (type.kind === 'bool') return key === 'true' || key === 'false';
+          if (type.kind === 'ds')
+            return (
+              enumValues(type.name, components).includes(key) ||
+              tokens.matches(type.name, key).length === 1
+            );
+          if (type.kind === 'icon' || type.kind === 'image')
+            return components.some(
+              (c) =>
+                c.props.some(
+                  (p) =>
+                    p.default?.kind === 'asset' &&
+                    p.default.assetKind === type.kind &&
+                    p.default.name === key,
+                ) ||
+                c.variants.some((v) =>
+                  Object.values(v.values).some(
+                    ({ value }) =>
+                      value.kind === 'asset' &&
+                      value.assetKind === type.kind &&
+                      value.name === key,
+                  ),
+                ),
+            );
+          return false;
+        };
+        for (const key of Object.keys(mapped.values ?? {}))
+          if (!valid(key))
+            report(
+              file,
+              at(['components', name, 'props', prop, 'values', key]),
+              `Invalid value-map key ${key} for ${name}.${prop}.`,
+            );
+      }
     }
     for (const component of components)
       if (

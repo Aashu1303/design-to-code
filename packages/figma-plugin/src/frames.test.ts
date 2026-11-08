@@ -927,7 +927,7 @@ test.each([true, false])(
   },
 );
 
-test.each([0, 1, 2])(
+test.each([0, 1, 2, 3])(
   'nested exposed properties require exactly one matching instance (%i)',
   async (count) => {
     const source = single();
@@ -936,6 +936,7 @@ test.each([0, 1, 2])(
     el.variant = null;
     const template = el.props.label!;
     el.props = {
+      mainLabel: { ...template, value: { kind: 'string', value: 'Main' } },
       label: { ...template, value: { kind: 'string', value: 'Confirm' } },
       enabled: { ...template, value: { kind: 'bool', value: true } },
       tone: {
@@ -948,6 +949,7 @@ test.each([0, 1, 2])(
       },
     };
     mapping.props = {
+      mainLabel: { name: 'Main', kind: 'text' },
       label: { name: 'Label#10:0', kind: 'text', path: 'Confirm button' },
       enabled: { name: 'Enabled', kind: 'boolean', path: 'Confirm button' },
       tone: {
@@ -965,16 +967,23 @@ test.each([0, 1, 2])(
     };
     const target = library(source);
     const nested: FakeInstance[] = [];
-    const main = new FakeComponent(mapping.key, {}, {});
+    const main = new FakeComponent(
+      mapping.key,
+      {},
+      { Main: { type: 'TEXT', value: '' } },
+    );
     main.createInstance = () => {
       const instance = new FakeInstance(main);
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < (count === 3 ? 1 : count); i++) {
         const child = new FakeInstance(
           new FakeComponent(
             'nested',
             { Tone: 'Default' },
             {
-              'Label#10:0': { type: 'TEXT', value: '' },
+              [count === 3 ? 'Renamed' : 'Label#10:0']: {
+                type: 'TEXT',
+                value: '',
+              },
               Enabled: { type: 'BOOLEAN', value: false },
               Icon: { type: 'INSTANCE_SWAP', value: '' },
             },
@@ -989,7 +998,10 @@ test.each([0, 1, 2])(
     };
     target.entries.set(mapping.key, main);
     const report = await exportLibrary(target, source);
-    expect(report.instances).toBe(count === 1 ? 1 : 0);
+    expect(report.instances).toBe(1);
+    expect(report.fallbacks).toEqual([]);
+    const instance = target.page.children[0]!.children[0] as FakeInstance;
+    expect(instance.componentProperties.Main?.value).toBe('Main');
     if (count === 1) {
       expect(nested[0]!.componentProperties).toMatchObject({
         'Label#10:0': { value: 'Confirm' },
@@ -997,9 +1009,143 @@ test.each([0, 1, 2])(
         Tone: { value: 'Use soon' },
         Icon: { value: expect.stringMatching(/^id:/) },
       });
-    } else
-      expect(report.fallbacks[0]?.reason).toBe(
-        `Exposed instance Confirm button: expected exactly one, found ${count}`,
+    } else {
+      expect(JSON.parse(instance.getPluginData('dacGap'))).toEqual([
+        count === 3
+          ? 'Confirm button: Cannot resolve text property label → Label#10:0'
+          : `Exposed instance Confirm button: expected exactly one, found ${count}`,
+      ]);
+      expect(report.fidelity.unmapped).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: 'property-gap' }),
+        ]),
       );
+    }
+  },
+);
+
+test('main properties refresh exposed instances before two independent paths are applied', async () => {
+  const source = single();
+  const el = source.ir.screens[0]!.elements[0]!;
+  const mapping = source.figmaMapping!.components.Button!;
+  el.variant = null;
+  const template = el.props.label!;
+  el.props = Object.fromEntries(
+    ['main', 'cancel', 'confirm'].map((name) => [
+      name,
+      { ...template, value: { kind: 'string', value: name } },
+    ]),
+  );
+  mapping.props = {
+    main: { name: 'Main', kind: 'text' },
+    cancel: { name: 'Label', kind: 'text', path: 'Cancel' },
+    confirm: { name: 'Label', kind: 'text', path: 'Confirm' },
+  };
+  const target = library(source);
+  const main = new FakeComponent(
+    mapping.key,
+    {},
+    { Main: { type: 'TEXT', value: '' } },
+  );
+  const children = ['Cancel', 'Confirm'].map((name) => {
+    const child = new FakeInstance(
+      new FakeComponent(name, {}, { Label: { type: 'TEXT', value: '' } }),
+    );
+    child.main.textFonts = [];
+    child.name = name;
+    return child;
+  });
+  main.createInstance = () => {
+    const instance = new FakeInstance(main);
+    const set = instance.setProperties.bind(instance);
+    instance.setProperties = (values) => {
+      set(values);
+      instance.exposedInstances = children;
+    };
+    return instance;
+  };
+  target.entries.set(mapping.key, main);
+  expect((await exportLibrary(target, source)).instances).toBe(1);
+  expect(children.map((c) => c.componentProperties.Label?.value)).toEqual([
+    'cancel',
+    'confirm',
+  ]);
+});
+
+test.each([true, false])(
+  'main variant maps values and passes through misses (%s)',
+  async (mapped) => {
+    const source = single();
+    const el = source.ir.screens[0]!.elements[0]!;
+    el.variant = null;
+    const mapping = source.figmaMapping!.components.Button!;
+    mapping.props = {
+      label: { name: 'Tone', kind: 'variant', values: { Confirm: 'Mapped' } },
+    };
+    el.props.label!.value = {
+      kind: 'string',
+      value: mapped ? 'Confirm' : 'Other',
+    };
+    const target = library(source);
+    target.entries.set(
+      mapping.key,
+      new FakeComponent(mapping.key, { Tone: mapped ? 'Mapped' : 'Other' }, {}),
+    );
+    expect((await exportLibrary(target, source)).instances).toBe(1);
+    const instance = target.page.children[0]!.children[0] as FakeInstance;
+    expect(instance.componentProperties.Tone?.value).toBe(
+      mapped ? 'Mapped' : 'Other',
+    );
+  },
+);
+
+test('swap component-set keys resolve to the default component id', async () => {
+  const source = single();
+  source.figmaMapping!.components.Button!.props.label = {
+    name: 'Icon',
+    kind: 'instance swap',
+    values: { swap: 'swap-set' },
+  };
+  source.ir.screens[0]!.elements[0]!.props.label!.value = {
+    kind: 'string',
+    value: 'swap',
+  };
+  const target = library(source);
+  const component = new FakeComponent('swap-default', {}, {});
+  target.entries.set('swap-set', new FakeSet([component]));
+  expect((await exportLibrary(target, source)).instances).toBe(1);
+  const instance = target.page.children[0]!.children[0] as FakeInstance;
+  expect(instance.componentProperties['Icon#live:123']?.value).toBe(
+    component.id,
+  );
+});
+
+test.each(['bool', 'token', 'asset'] as const)(
+  'rejects invalid scalar %s for the mapping kind before importing',
+  async (kind) => {
+    const source = single();
+    const el = source.ir.screens[0]!.elements[0]!;
+    el.variant = null;
+    const propKind = kind === 'asset' ? 'variant' : 'instance swap';
+    source.figmaMapping!.components.Button!.props = {
+      label: { name: 'Icon', kind: propKind },
+    };
+    el.props.label!.value =
+      kind === 'bool'
+        ? { kind, value: true }
+        : kind === 'asset'
+          ? { kind, name: 'add', assetKind: 'icon' }
+          : ({
+              kind,
+              name: 'wrong',
+              category: 'color',
+            } as import('@dac/compiler').ir.Value);
+    const target = library(source);
+    const report = await exportLibrary(target, source);
+    expect(report.instances).toBe(0);
+    expect(report.fallbacks[0]?.reason).toBe(`Invalid ${propKind} prop label`);
+    expect(target.importComponentByKeyAsync).not.toHaveBeenCalledWith(
+      kind === 'bool' ? 'true' : 'wrong',
+    );
   },
 );

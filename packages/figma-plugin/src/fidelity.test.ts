@@ -272,6 +272,7 @@ test('nested and value-mapped props are forecast covered; unresolved exposed ins
     ...mapping.props.tone!,
     values: { useSoon: 'Use soon' },
   };
+  b.ir.screens = b.ir.screens.filter((s) => s.name === 'ListingDetail');
   const t = library(b);
   const forecast = forecastFidelity(b);
   expect(
@@ -288,7 +289,18 @@ test('nested and value-mapped props are forecast covered; unresolved exposed ins
   const gaps = actual.fidelity.unmapped.filter((u) =>
     u.reason.startsWith('Exposed instance '),
   );
-  expect(gaps.length).toBeGreaterThan(0);
+  expect(gaps).toHaveLength(3);
+  expect(gaps).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        reason:
+          'Exposed instance Confirm button: expected exactly one, found 0',
+      }),
+    ]),
+  );
+  expect(actual.fidelity.instances).toBe(27);
+  expect(actual.fidelity.share).toBe(forecast.share);
+  expect(actual.fidelity.placeholders).toBe(0);
   expect(gaps.every((u) => u.kind === 'property-gap')).toBe(true);
   expect(
     actual.fidelity.unmapped.some(

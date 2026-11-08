@@ -58,3 +58,31 @@ Ran on this branch: `pnpm test` (all suites pass), `pnpm lint`, `pnpm typecheck`
    - No test for a variant `values` miss that passes through unchanged, or for `values` on the main instance's variant (only nested and boolean cases are covered).
    - Validation test: `path: ' '` is covered; add `path: ''`.
 6. **Instance swap targeting a component set key.** `component(swapKey, {})` returns the default variant for sets, so `target.id` is a component id. OK. Worth one test so it doesn't regress.
+
+## Fixes
+
+Lead accepted skip-and-gap: missing/ambiguous exposed paths skip that path;
+unresolvable nested properties skip the affected property. Library instances and
+main properties survive. JSON `dacGap` plugin data supplies actual property gaps,
+without error-message matching. Main-instance failures retain existing behavior.
+
+Fixed Blocking 1–2 and Non-blocking 1, 3–6. Tests cover refresh after main writes,
+two independent paths, retained main properties, renamed nested properties,
+exact actual gap counts/share/reasons, empty paths, main variant value-map hits
+and misses, invalid scalar rejection before imports, and default component-set
+swap resolution. DAC052 validates Bool, enum, token and asset keys; Text keys are
+unrestricted. Asset names use DS defaults/variants, matching current metadata.
+The failing fixture is packages/compiler/src/figma/fixtures/invalid-values.json,
+within the allowed scope; shared fixtures/examples are untouched.
+
+Token variants remain supported: the parent implementation explicitly accepted
+them and listing uses token-backed style variants, contrary to the review premise.
+Asset variants and Bool/token swaps are rejected with clear errors.
+
+Non-blocking 2 uses the permitted README documentation option: nested variant
+fonts absent from the imported main tree are not preloaded; later text writes may
+fail. README describes the workaround. Real-Figma smoke testing remains pending.
+
+Verified full pnpm test, lint, typecheck and format:check on Node 26.13.0 / pnpm
+12.16.1, plus git diff --check. This supersedes the earlier placeholder-flow
+limitations. Fix cross-review remains with the lead/reviewer.

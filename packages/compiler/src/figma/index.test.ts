@@ -209,6 +209,7 @@ test.each([
   { kind: 'variant', values: { '': 'Option' } },
   { kind: 'instance swap', values: { add: '' } },
   { kind: 'text', path: ' ' },
+  { kind: 'text', path: '' },
 ])('rejects invalid additive mapping fields as DAC052: %j', (prop) => {
   const result = compile([
     component,
@@ -246,4 +247,59 @@ test('accepts nested paths on all kinds and value maps on swap and variant props
       }).success,
     ).toBe(true);
   }
+});
+
+test('invalid Bool value-map key fixture produces DAC052 at the key', () => {
+  const source = readFileSync(
+    new URL('./fixtures/invalid-values.json', import.meta.url),
+    'utf8',
+  );
+  const result = compile([component, { path: 'ds/figma.json', source }]);
+  expect(result.diagnostics).toMatchObject([
+    {
+      code: 'DAC052',
+      message: 'Invalid value-map key tru for Button.enabled.',
+    },
+  ]);
+  const at = result.diagnostics[0]!.range;
+  expect(source.slice(at.start.offset, at.end.offset)).toBe('tru');
+});
+
+test.each([
+  ['tone', 'primary', true],
+  ['tone', 'primry', false],
+  ['icon', 'add', true],
+  ['icon', 'typo', false],
+  ['enabled', 'false', true],
+  ['enabled', 'False', false],
+  ['label', 'arbitrary', true],
+])('checks value-map key %s.%s against the DS', (prop, key, valid) => {
+  const ds = {
+    ...component,
+    source: component.source.replace(
+      '    enabled:',
+      '    tone: Tone = primary\n    icon: Icon = add\n    enabled:',
+    ),
+  };
+  const result = compile([
+    ds,
+    file({
+      ...mapping,
+      components: {
+        Button: {
+          ...entry,
+          props: {
+            [prop]: {
+              name: 'Value',
+              kind: prop === 'icon' ? 'instance swap' : 'variant',
+              values: { [key]: 'Mapped' },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+  expect(result.diagnostics.map((d) => d.code)).toEqual(
+    valid ? [] : ['DAC052'],
+  );
 });

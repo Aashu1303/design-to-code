@@ -50,9 +50,9 @@ remote layer names until export.
 Optional prop-level `path` targets the layer name of an exposed nested instance,
 using `instance.exposedInstances`. The exporter applies the main instance's properties
 first, then resolves exactly one exposed instance with that name and sets its properties.
-All four property kinds work with `path`. Missing or duplicate names fail the element
-through the placeholder flow with a clear reason; the actual fidelity report classifies
-this as a property gap. A mapping-only forecast counts these props as covered, but cannot
+All four property kinds work with `path`. Missing or duplicate names skip that path. Unresolvable nested properties are also skipped.
+The library instance and applied main properties are retained; `dacGap` plugin data
+records the reasons for the actual fidelity report as property gaps. A mapping-only forecast counts these props as covered, but cannot
 verify exposed layers until export. `path` is a single layer name, not a slash-separated route.
 
 Optional `values` translates DAC values to Figma strings for `variant` and `instance swap`
@@ -67,13 +67,41 @@ Rasoi examples (inside the relevant component's `props`):
 
 ```json
 {
-  "confirmLabel": { "name": "Label#10:0", "kind": "text", "path": "Confirm button" },
-  "cancelLabel": { "name": "Label#10:0", "kind": "text", "path": "Cancel button" },
-  "expiryLabel": { "name": "Label#10:19", "kind": "text", "path": "ExpiryChip" },
+  "confirmLabel": {
+    "name": "Label#10:0",
+    "kind": "text",
+    "path": "Confirm button"
+  },
+  "cancelLabel": {
+    "name": "Label#10:0",
+    "kind": "text",
+    "path": "Cancel button"
+  },
+  "expiryLabel": {
+    "name": "Label#10:19",
+    "kind": "text",
+    "path": "ExpiryChip"
+  },
   "amount": { "name": "Amount#124:3", "kind": "text", "path": "AmountText" },
   "tone": { "name": "Tone", "kind": "variant", "path": "AmountText" },
-  "freshness": { "name": "Freshness", "kind": "variant", "values": { "useSoon": "Use soon" } },
-  "icon": { "name": "Icon#124:99", "kind": "instance swap", "values": { "add": "published-add-icon-key" } },
+  "freshness": {
+    "name": "Freshness",
+    "kind": "variant",
+    "values": { "useSoon": "Use soon" }
+  },
+  "icon": {
+    "name": "Icon#124:99",
+    "kind": "instance swap",
+    "values": { "add": "published-add-icon-key" }
+  },
   "selected": { "name": "Selected", "kind": "variant" }
 }
 ```
+
+Nested variant changes can introduce fonts absent from the imported main tree. Those fonts
+are not preloaded yet; a later text write may fail. Publish variants using the same fonts
+or ensure those fonts are present in the main tree before exporting.
+
+Value-map keys must match the declared prop type: Bool literals, known enum values,
+or icon/image names used in DS defaults or variants. Text props accept arbitrary keys.
+Invalid keys produce DAC052.

@@ -14,13 +14,17 @@ type MappingProp = NonNullable<
   Bundle['figmaMapping']
 >['components'][string]['props'][string];
 const scalar = (v: ir.Value): string | undefined => {
-  if (v.kind === 'token' || v.kind === 'asset') return v.name;
+  if (v.kind === 'asset' || v.kind === 'token') return v.name;
   if (v.kind === 'string' || v.kind === 'enum' || v.kind === 'bool')
     return String(v.value);
   return undefined;
 };
 const mappedValue = (prop: MappingProp, v: ir.Value) => {
-  const value = scalar(v);
+  const value =
+    (prop.kind === 'variant' && v.kind === 'asset') ||
+    (prop.kind === 'instance swap' && (v.kind === 'bool' || v.kind === 'token'))
+      ? undefined
+      : scalar(v);
   return value === undefined
     ? undefined
     : prop.values && Object.hasOwn(prop.values, value)
@@ -160,6 +164,7 @@ export async function prepareLibrary(
     const main = component(mapping.key, values);
     const instance = main.createInstance();
     try {
+      const gaps: string[] = [];
       const apply = (targetInstance: InstanceNode, path?: string) => {
         const properties: Record<string, string | boolean> = {};
         if (!path)
@@ -191,10 +196,14 @@ export async function prepareLibrary(
           const exact = matches.find(([key]) => key === prop.name);
           const key =
             exact?.[0] ?? (matches.length === 1 ? matches[0]![0] : undefined);
-          if (!key)
-            throw new Error(
-              `Cannot resolve ${prop.kind} property ${name} → ${prop.name}`,
-            );
+          if (!key) {
+            const reason = `Cannot resolve ${prop.kind} property ${name} → ${prop.name}`;
+            if (path) {
+              gaps.push(`${path}: ${reason}`);
+              continue;
+            }
+            throw new Error(reason);
+          }
           if (prop.kind === 'variant') {
             const value = mappedValue(prop, v);
             if (value === undefined)
@@ -251,12 +260,15 @@ export async function prepareLibrary(
         const matches = instance.exposedInstances.filter(
           (nested) => nested.name === path,
         );
-        if (matches.length !== 1)
-          throw new Error(
+        if (matches.length !== 1) {
+          gaps.push(
             `Exposed instance ${path}: expected exactly one, found ${matches.length}`,
           );
+          continue;
+        }
         apply(matches[0]!, path);
       }
+      if (gaps.length) instance.setPluginData('dacGap', JSON.stringify(gaps));
       return instance;
     } catch (error) {
       instance.remove();

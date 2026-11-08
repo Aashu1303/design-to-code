@@ -28,11 +28,15 @@ export function actualFidelity(
       const instance = el.kind === 'native' && node?.type === 'INSTANCE';
       const reason = node?.getPluginData('dacFallback');
       const reasons = mappingGaps(bundle, el);
+      if (instance) {
+        const gaps: string[] = JSON.parse(node.getPluginData('dacGap') || '[]');
+        reasons.push(
+          ...gaps.map((reason) => ({ kind: 'property-gap' as const, reason })),
+        );
+      }
       if (!instance && el.kind === 'native') {
         const fallback: FidelityReason = {
-          kind: reason?.startsWith('Exposed instance ')
-            ? 'property-gap'
-            : 'blocking',
+          kind: 'blocking',
           reason: reason || 'Exported node is not a library instance',
         };
         if (
