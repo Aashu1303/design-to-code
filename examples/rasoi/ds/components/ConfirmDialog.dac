@@ -7,3 +7,6 @@ component ConfirmDialog native
     destructive: Bool = true
     confirmLabel: Text = "Delete"
     cancelLabel: Text = "Cancel"
+  parts
+    cancel
+    confirm

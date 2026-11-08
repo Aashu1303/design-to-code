@@ -8,4 +8,5 @@ screen DeleteBill
     message: "Everyone loses its split. This cannot be undone."
     confirmLabel: "Delete"
     cancelLabel: "Cancel"
-    on tap: back
+    on tap cancel: back
+    on tap confirm: go Bills

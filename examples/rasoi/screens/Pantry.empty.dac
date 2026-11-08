@@ -22,3 +22,5 @@ screen Pantry.empty extends Pantry
 
     AppBottomBar
       selected: pantry
+      on tap bills: go Bills
+      on tap balances: go Balances

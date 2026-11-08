@@ -7,6 +7,7 @@
 ## Decision
 
 1. **Library components are `native`.** Every component that exists in the team's Figma library is declared `component Name native` with its props and variants only. The language never redraws a library component. `dac import-ds` (DES-22) generates exactly these declarations.
+   Amendment: native components may declare parts; see [decision 0007](0007-actions-on-native-component-parts.md).
 2. **Figma keys live beside the declarations, not in the syntax.** Import writes a generated mapping file in the DS (component and variant to Figma component key and variant properties, prop to Figma component property). The Figma export bundle (DES-36) reads its key map from it. No language change.
 3. **Composed components are optional.** A composed component (a body written in the language) is only for a team pattern that does not exist in the Figma library. Teams can avoid them entirely.
 4. **Figma export uses real instances.** The plugin creates instances of the library components by key and sets variant and component properties; layout primitives become auto layout frames bound to Figma variables (DES-37, DES-38). Figma is the true visual view.

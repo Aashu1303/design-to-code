@@ -32,6 +32,7 @@ const byKind: Record<Entry['kind'], TokenType> = {
   screen: 'namespace',
   profile: 'type',
   state: 'enum',
+  part: 'property',
 };
 const literal: Partial<Record<Token['kind'], TokenType>> = {
   STRING: 'string',

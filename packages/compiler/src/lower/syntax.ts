@@ -32,6 +32,7 @@ export const lowerInteraction = (node: Node): Interaction | undefined => {
   const a = node.action;
   return {
     trigger: node.event.text as Interaction['trigger'],
+    ...(node.part && { part: node.part.text }),
     action:
       a.kind === 'back'
         ? { kind: 'back' }

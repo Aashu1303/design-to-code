@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ResolvedToken } from '../tokens/values.js';
 
-export const IR_VERSION = '0.2';
+export const IR_VERSION = '0.3';
 
 const UPPER = /^[A-Z][A-Za-z0-9]*$/;
 const LOWER_SRC = '[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*';
@@ -151,6 +151,7 @@ export type Action = z.infer<typeof Action>;
 export const Interaction = z
   .strictObject({
     trigger: z.enum(['tap', 'longpress']),
+    part: lower.optional(),
     action: Action,
     span: Span,
   })
@@ -297,6 +298,7 @@ export const Component = z
   .strictObject({
     name: upper,
     native: z.boolean(),
+    parts: z.array(lower).optional(),
     extends: upper.nullable(),
     props: z.array(PropDecl),
     variants: z.array(VariantDecl),

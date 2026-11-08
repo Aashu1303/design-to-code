@@ -4,3 +4,5 @@ component AppTopBar native
   props
     title: Text
     back: Bool = false
+  parts
+    back

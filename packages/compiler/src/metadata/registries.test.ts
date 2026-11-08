@@ -89,3 +89,18 @@ test('mapping uses declared values even when unused and rejects undeclared keys'
     ),
   ).toEqual(['DAC052']);
 });
+
+test.each([
+  '    status: typo\n',
+  '    id: action\n  state changed\n    action\n      status: typo\n',
+])('bad enum values in screen props and state overrides', (body) => {
+  const result = compile([
+    ds(),
+    enums,
+    {
+      path: 'screens/Home.dac',
+      source: `use ds@1.0\nscreen Home\n  targets: [android/compact]\n  Button\n${body}`,
+    },
+  ]);
+  expect(result.diagnostics.map((d) => d.code)).toContain('DAC053');
+});

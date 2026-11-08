@@ -113,7 +113,17 @@ export function complete(
   // Interactions: `on tap: go X as sheet`, `state name`.
   const on = body.match(/^on\s+([a-z]*)$/);
   if (on) return set(keywords(['tap', 'longpress']));
-  const action = body.match(/^on\s+(?:tap|longpress)\s*:\s*(.*)$/);
+  if (/^on\s+(?:tap|longpress)\s+[a-zA-Z0-9-]*$/.test(body)) {
+    const holder = parent && componentOf(analysis, parent, chain);
+    return set(
+      (holder ? (catalog?.components.get(holder)?.parts ?? []) : []).map(
+        (p): Item => [p, K.Field, 'component part'],
+      ),
+    );
+  }
+  const action = body.match(
+    /^on\s+(?:tap|longpress)(?:\s+[a-z][A-Za-z0-9-]*)?\s*:\s*(.*)$/,
+  );
   if (action) {
     const rest = action[1]!;
     if (/^[a-z]*$/.test(rest)) return set(keywords(['go', 'back', 'state']));

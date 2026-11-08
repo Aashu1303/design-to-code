@@ -5,7 +5,7 @@
     "Project": {
       "type": "object",
       "properties": {
-        "version": { "type": "string", "const": "0.2" },
+        "version": { "type": "string", "const": "0.3" },
         "ds": {
           "type": "object",
           "properties": {
@@ -498,6 +498,13 @@
       "properties": {
         "name": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
         "native": { "type": "boolean" },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+          }
+        },
         "extends": {
           "anyOf": [
             { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]*$" },
@@ -891,6 +898,10 @@
       "type": "object",
       "properties": {
         "trigger": { "type": "string", "enum": ["tap", "longpress"] },
+        "part": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*$"
+        },
         "action": { "$ref": "#/$defs/Action" },
         "span": { "$ref": "#/$defs/Span" }
       },

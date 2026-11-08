@@ -57,3 +57,5 @@ screen Bills
 
     AppBottomBar
       selected: bills
+      on tap pantry: go Pantry
+      on tap balances: go Balances

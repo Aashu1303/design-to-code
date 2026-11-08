@@ -52,6 +52,7 @@ export function listComponents(project: Project) {
   return project.components.map((c) => ({
     name: c.name,
     kind: kindOf(c),
+    parts: c.parts ?? [],
     variants: c.variants.map((v) => v.name),
     props: c.props.map(propLine).join(', '),
   }));
@@ -68,6 +69,7 @@ export function getComponent(
   return {
     name: c.name,
     kind: kindOf(c),
+    parts: c.parts ?? [],
     extends: c.extends,
     props: c.props.map((p) => ({
       name: p.name,

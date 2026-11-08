@@ -57,7 +57,7 @@ function synth() {
   return {
     ids,
     project: {
-      version: '0.2',
+      version: '0.3',
       ds: { name: 'acme', version: '1.0' },
       profiles: [t.profile],
       components: [],
@@ -200,7 +200,7 @@ test('snap scrolls on a native pager and on an overflow:scroll list', () => {
   const row = t.el('Row');
   const list = t.el('List', { overflow: 'scroll', snap: true }, [row]);
   const project: ir.Project = {
-    version: '0.2',
+    version: '0.3',
     ds: { name: 'acme', version: '1.0' },
     profiles: [t.profile],
     components: [],
@@ -234,7 +234,7 @@ test('a state action on an overlay applies to the presented screen', () => {
     tap({ kind: 'go', screen: 'Sheet', presentation: 'modal' }),
   ]);
   const project: ir.Project = {
-    version: '0.2',
+    version: '0.3',
     ds: { name: 'acme', version: '1.0' },
     profiles: [t.profile],
     components: [],
@@ -320,7 +320,7 @@ test('nested taps: only the innermost element acts', () => {
     tap({ kind: 'go', screen: 'C', presentation: 'push' }),
   ]);
   const project = {
-    version: '0.2',
+    version: '0.3',
     ds: { name: 'acme', version: '1.0' },
     profiles: [t.profile],
     components: [],

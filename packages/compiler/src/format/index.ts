@@ -58,12 +58,14 @@ function head(n: Node): string {
     case 'property':
       return `${n.name.text}: ${n.value ? value(n.value) : ''}`;
     case 'interaction':
-      return `on ${n.event?.text ?? ''}: ${n.action ? action(n.action) : ''}`;
+      return `on ${n.event?.text ?? ''}${n.part ? ` ${n.part.text}` : ''}: ${n.action ? action(n.action) : ''}`;
     case 'prop':
       return `${n.name.text}: ${n.type ? type(n.type) : ''}${n.default ? ` = ${value(n.default)}` : ''}`;
     default: {
       const name = n.name?.text ?? '';
-      const kw = ['element', 'group'].includes(n.kind) ? '' : `${n.kind} `;
+      const kw = ['element', 'group', 'part'].includes(n.kind)
+        ? ''
+        : `${n.kind} `;
       return (
         `${kw}${name}${n.variant ? `.${n.variant.text}` : ''}` +
         `${n.native ? ' native' : ''}${n.base ? ` extends ${reference(n.base)}` : ''}`

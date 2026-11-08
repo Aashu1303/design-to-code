@@ -25,6 +25,7 @@ export interface FlowReport extends BuildReport {
   unchanged: string[];
   removed: string[];
   reactions: number;
+  interactionGaps: { id: string; part: string; reason: string }[];
   start: string;
   // Every sheet/modal destination. Figma's plugin API cannot set overlay position: set it once in the
   // Prototype panel; the frame is updated in place, so it survives re-export.
@@ -302,6 +303,7 @@ export async function buildFlow(
   };
 
   let reactions = 0;
+  const interactionGaps: FlowReport['interactionGaps'] = [];
   const overlays = new Map<FrameNode, Set<'sheet' | 'modal'>>();
   for (const { w, frame } of frames) {
     const profile = w.job.profile.name;
@@ -309,10 +311,46 @@ export async function buildFlow(
     for (const node of frame.findAll((n) => n.getPluginData('dacId') !== ''))
       if (!byId.has(node.getPluginData('dacId')))
         byId.set(node.getPluginData('dacId'), node);
-    const desired = new Map<string, Reaction[]>();
+    const desired = new Map<SceneNode, Reaction[]>();
     walk(w.job.elements, (el) => {
-      const list: Reaction[] = [];
       for (const i of el.interactions) {
+        let target = byId.get(el.id);
+        if (i.part) {
+          const path =
+            bundle.figmaMapping?.components[el.type]?.parts?.[i.part]?.path;
+          let reason = path ? '' : 'missing part mapping';
+          if (path)
+            for (const segment of path) {
+              const matches: SceneNode[] =
+                target && 'children' in target
+                  ? target.children.filter((n) => n.name === segment)
+                  : [];
+              if (matches.length !== 1) {
+                reason = matches.length
+                  ? 'ambiguous layer path'
+                  : 'missing layer path';
+                target = undefined;
+                break;
+              }
+              target = matches[0];
+              if (target?.visible === false) {
+                reason = 'hidden target';
+                target = undefined;
+                break;
+              }
+            }
+          if (!target || !path || !('setReactionsAsync' in target)) {
+            reason ||= 'unsupported target';
+            interactionGaps.push({ id: el.id, part: i.part, reason });
+            warn(
+              `${el.span.file}:${el.span.start.line}: interaction gap ${el.type}.${i.part}: ${reason}`,
+            );
+            continue;
+          }
+        }
+        if (!target) continue;
+        const list = desired.get(target) ?? [];
+        desired.set(target, list);
         const trigger: Trigger = {
           type: i.trigger === 'tap' ? 'ON_CLICK' : 'ON_PRESS',
         };
@@ -358,18 +396,36 @@ export async function buildFlow(
         }
         if (action) list.push({ trigger, actions: [action] });
       }
-      desired.set(el.id, list);
     });
-    for (const [id, node] of byId) {
-      const want = desired.get(id) ?? [];
+    const managed = frame.findAll(
+      (node) => node.getPluginData('dacReactions') === '1',
+    );
+    for (const node of new Set([
+      ...byId.values(),
+      ...desired.keys(),
+      ...managed,
+    ])) {
+      const want = desired.get(node) ?? [];
       if (!('setReactionsAsync' in node)) continue;
       const owned = node.getPluginData('dacReactions') === '1';
       // Reactions the library put on an instance are not ours to clear.
       if (!want.length && !owned) continue;
-      if (same(want, node.reactions)) continue;
-      await node.setReactionsAsync(want);
+      if (!same(want, node.reactions)) {
+        try {
+          await node.setReactionsAsync(want);
+          reactions += want.length;
+        } catch (error) {
+          const reason = `cannot write reactions: ${String(error)}`;
+          interactionGaps.push({
+            id: node.getPluginData('dacId') || node.id,
+            part: node.name,
+            reason,
+          });
+          warn(`interaction gap ${node.name}: ${reason}`);
+          continue;
+        }
+      }
       node.setPluginData('dacReactions', want.length ? '1' : '');
-      reactions += want.length;
     }
   }
 
@@ -420,6 +476,7 @@ export async function buildFlow(
     unchanged,
     removed,
     reactions,
+    interactionGaps,
     start,
     overlays: overlayList,
   };

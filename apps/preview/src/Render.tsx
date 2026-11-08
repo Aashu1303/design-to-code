@@ -104,7 +104,9 @@ function useInteractions(
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const trigger = (t: ir.Interaction['trigger']) =>
-    proto && run ? el.interactions.find((i) => i.trigger === t) : undefined;
+    proto && run
+      ? el.interactions.find((i) => i.trigger === t && !i.part)
+      : undefined;
   const tap = trigger('tap');
   const long = trigger('longpress');
   if (!tap && !long) return {};
@@ -131,6 +133,16 @@ function useInteractions(
         run!(tap);
       },
     }),
+    ...(!tap &&
+      long && {
+        onKeyDown: (e: KeyboardEvent) => {
+          if (e.target !== e.currentTarget || !['Enter', ' '].includes(e.key))
+            return;
+          e.preventDefault();
+          e.stopPropagation();
+          run!(long);
+        },
+      }),
     ...(long && {
       onPointerDown: (e: SyntheticEvent) => {
         e.stopPropagation();
@@ -153,6 +165,41 @@ function useInteractions(
       },
     }),
   };
+}
+
+function PartButton({
+  el,
+  part,
+  proto,
+  run,
+}: {
+  el: ir.Element;
+  part: string;
+  proto: boolean | undefined;
+  run: Run | undefined;
+}) {
+  const handlers = useInteractions(
+    {
+      ...el,
+      interactions: el.interactions
+        .filter((i) => i.part === part)
+        .map((i) => ({ trigger: i.trigger, action: i.action, span: i.span })),
+    },
+    proto,
+    run ? (i) => run({ ...i, part }) : undefined,
+  );
+  return (
+    <button
+      type="button"
+      disabled={!proto}
+      // A part never lets a press reach the component's own bare action.
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      {...handlers}
+    >
+      {part}
+    </button>
+  );
 }
 
 function Placeholder({ el, parent, snapChild, proto, run, diff }: NodeProps) {
@@ -188,6 +235,11 @@ function Placeholder({ el, parent, snapChild, proto, run, diff }: NodeProps) {
         {label(el)}
         {text !== undefined && ` "${text}"`}
       </span>
+      {[
+        ...new Set(el.interactions.flatMap((i) => (i.part ? [i.part] : []))),
+      ].map((part) => (
+        <PartButton key={part} el={el} part={part} proto={proto} run={run} />
+      ))}
       {el.children.map((c) => (
         <Node
           key={c.id}

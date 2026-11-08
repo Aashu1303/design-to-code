@@ -276,6 +276,35 @@ export function resolveDeclarations(
         !!block.native ||
         (!!block.base?.name &&
           componentSource.get(block.base.name.text)?.native);
+      const partNodes = kids(block, 'parts').flatMap((p) => kids(p, 'part'));
+      const seenParts = new Set<string>();
+      for (const part of partNodes) {
+        if (seenParts.has(name(part.name)))
+          report(
+            file,
+            part.range,
+            'DAC059',
+            'Duplicate part declaration.',
+            'Keep each part once.',
+          );
+        seenParts.add(name(part.name));
+      }
+      if (kids(block, 'parts').length && block.base)
+        report(
+          file,
+          kids(block, 'parts')[0]!.range,
+          'DAC062',
+          'An extension cannot redeclare parts.',
+          'Inherit the base parts unchanged.',
+        );
+      else if (kids(block, 'parts').length && !native)
+        report(
+          file,
+          kids(block, 'parts')[0]!.range,
+          'DAC058',
+          'Only native components can declare parts.',
+          'Remove this parts block.',
+        );
       if (native && root)
         report(
           file,
@@ -626,15 +655,15 @@ export function resolveDeclarations(
             properties.add(node.name.text);
           }
           if (node.kind === 'interaction' && node.event) {
-            if (triggers.has(node.event.text))
+            if (triggers.has(`${node.event.text}:${node.part?.text ?? ''}`))
               report(
                 file,
                 node.event.range,
-                'DAC048',
+                node.part ? 'DAC060' : 'DAC048',
                 `${name(b.name)} has more than one ${node.event.text} interaction.`,
                 'Keep one interaction for this trigger.',
               );
-            triggers.add(node.event.text);
+            triggers.add(`${node.event.text}:${node.part?.text ?? ''}`);
           }
         }
         const componentName = name(b.name);

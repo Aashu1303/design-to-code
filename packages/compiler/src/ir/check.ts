@@ -88,12 +88,16 @@ function checkKind(
 function checkInteractions(
   node: { type: string },
   interactions: Interaction[],
-  ctx: { screens: Set<string>; states: Set<string> | null },
+  ctx: {
+    screens: Set<string>;
+    states: Set<string> | null;
+    components: Map<string, Component>;
+  },
   path: Path,
   report: Report,
 ) {
   checkUnique(
-    interactions.map((i) => i.trigger),
+    interactions.map((i) => `${i.trigger}:${i.part ?? ''}`),
     'trigger',
     [...path, 'interactions'],
     report,
@@ -104,7 +108,15 @@ function checkInteractions(
     !primitiveAcceptsInteractions(node.type)
   )
     report(`${node.type} does not accept interactions`, path);
-  interactions.forEach(({ action }, i) => {
+  interactions.forEach(({ action, part, trigger }, i) => {
+    if (part && !ctx.components.get(node.type)?.parts?.includes(part))
+      report(`unknown part "${part}" on ${node.type}`, path);
+    if (
+      interactions.some(
+        (other) => other.trigger === trigger && !!other.part !== !!part,
+      )
+    )
+      report('bare and part actions share a trigger', path);
     const at = [...path, 'interactions', i, 'action'];
     if (action.kind === 'go' && !ctx.screens.has(action.screen))
       report(`unknown screen "${action.screen}"`, at);
@@ -133,6 +145,15 @@ function checkComponent(
       c.native ? 'native components have no root' : 'missing root element',
       path,
     );
+  checkUnique(c.parts ?? [], 'part', [...path, 'parts'], report);
+  if (!c.native && c.parts?.length)
+    report('only native components have parts', path);
+  if (
+    c.extends &&
+    JSON.stringify(c.parts ?? []) !==
+      JSON.stringify(components.get(c.extends)?.parts ?? [])
+  )
+    report('extension changes parts', path);
   const props = new Set(c.props.map((p) => p.name));
   checkUnique(
     c.props.map((p) => p.name),
@@ -173,7 +194,7 @@ function checkComponent(
     checkInteractions(
       node,
       node.interactions,
-      { screens, states: null },
+      { screens, states: null, components },
       at,
       report,
     );
@@ -233,7 +254,11 @@ function eachRef(
     v.items.forEach((item, i) => eachRef(item, fn, `${index}[${i + 1}]`));
 }
 
-type Ctx = { screens: Set<string>; states: Set<string> };
+type Ctx = {
+  screens: Set<string>;
+  states: Set<string>;
+  components: Map<string, Component>;
+};
 
 function checkRefs(
   ownerId: string,
@@ -381,7 +406,7 @@ export function checkProject(project: ProjectIR, report: Report) {
     );
     if (states.has('default'))
       report('"default" cannot be declared as a state', path);
-    const ctx = { screens: screenNames, states };
+    const ctx = { screens: screenNames, states, components };
     s.elements.forEach((el, j) =>
       checkElement(el, components, ctx, [...path, 'elements', j], report),
     );

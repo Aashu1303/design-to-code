@@ -112,7 +112,8 @@ function identify(
       // A bare name is indexed as a token even where it is an id or state.
       if (e.kind === 'token' && claimed.has(startOf(e))) continue;
       let key = `${e.kind}:${e.name}`;
-      if (e.kind === 'variant') {
+      if (e.kind === 'part') key = `part:${e.owner ?? '?'}.${e.name}`;
+      else if (e.kind === 'variant') {
         const adjacent =
           previous &&
           nameKinds.has(previous.kind) &&

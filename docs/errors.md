@@ -552,7 +552,7 @@ example.dac:1:11: error DAC021: Tag is not native and does not extend another co
 
 ### DAC022 — Children on a component without a slot
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -575,7 +575,7 @@ example.dac:5:5: error DAC022: Button has no children slot; place IconButton out
 
 ### DAC023 — Child does not match a typed slot
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -598,7 +598,7 @@ example.dac:4:5: error DAC023: Toolbar.children accepts only IconButton and its 
 
 ### DAC024 — Children written as an instance property
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -620,7 +620,7 @@ example.dac:4:5: error DAC024: Panel's children go underneath it as elements, no
 
 ### DAC025 — Missing children marker
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -642,7 +642,7 @@ example.dac:4:3: error DAC025: Box declares a slot but has no children marker; a
 
 ### DAC026 — Repeated children marker
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -666,7 +666,7 @@ example.dac:6:5: error DAC026: Box has more than one children marker; keep exact
 
 ### DAC027 — Children marker without a slot
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -687,7 +687,7 @@ example.dac:3:5: error DAC027: Box has a children marker but no slot prop; decla
 
 ### DAC028 — Slot prop has the wrong name
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -710,7 +710,7 @@ example.dac:3:5: error DAC028: A slot prop must be named children; rename conten
 
 ### DAC029 — More than one slot prop
 
-Rule: spec §3.2.4. Severity: `error`.
+Rule: spec §3.2.5. Severity: `error`.
 
 Bad input:
 
@@ -1348,3 +1348,27 @@ An Icon/Image value is absent from `ds/assets.json`. Choose a registered icon/im
 
 ### DAC056 — Malformed registry
 Registry JSON, names or lists are invalid, duplicate list entries exist, or multiple registries of one kind were supplied. Repair the registry; arrays contain unique names.
+
+### DAC057 — Undeclared part
+An action names a part absent from the native component's declaration. Use a declared part. Fixture: `fixtures/errors/DAC057-parts.json`.
+Rule: spec §3.2.4 / §6. Severity: `error`.
+
+### DAC058 — Parts on an unsupported component
+A part action targets a primitive, composed component, or native component without parts; or a composed declaration attempts a parts block. Only native components with declared parts support part actions. Fixture: `fixtures/errors/DAC058-parts.json`.
+Rule: spec §3.2.4 / §6. Severity: `error`.
+
+### DAC059 — Duplicate part declaration
+A parts block repeats a name. Declare each part once. Fixture: `fixtures/errors/DAC059-parts.json`.
+Rule: spec §3.2.4 / §6. Severity: `error`.
+
+### DAC060 — Duplicate part action
+An element or override repeats `(trigger, part)`. Keep one action per pair. Duplicate bare triggers remain DAC048. Fixture: `fixtures/errors/DAC060-parts.json`.
+Rule: spec §3.2.4 / §6. Severity: `error`.
+
+### DAC061 — Bare and part actions mixed
+An element combines a bare action and part actions for the same trigger, including after overrides. Choose one addressing style per trigger. Fixture: `fixtures/errors/DAC061-parts.json`.
+Rule: spec §3.2.4 / §6. Severity: `error`.
+
+### DAC062 — Extension changes parts
+A component extension redeclares a parts block. It must inherit the base parts unchanged. Fixture: `fixtures/errors/DAC062-parts.json`.
+Rule: spec §3.2.4 / §6. Severity: `error`.

@@ -1,3 +1,4 @@
+import { validateParts } from './parts.js';
 import { builtinProfiles } from '../builtins/profiles.js';
 import { loadFigmaMapping } from '../figma/index.js';
 import { loadTokens, tokenCategories } from '../tokens/index.js';
@@ -352,6 +353,11 @@ function lower(files: CompileFile[]): CompileResult {
       const ir: Component = {
         name: name(b.name),
         native: !!b.native,
+        ...(kids(b, 'parts').length && {
+          parts: kids(b, 'parts').flatMap((p) =>
+            kids(p, 'part').map((p) => name(p.name)),
+          ),
+        }),
         extends: b.base?.name?.text ?? null,
         props: ps.map((p) => ({
           name: name(p.name),
@@ -708,8 +714,11 @@ function lower(files: CompileFile[]): CompileResult {
   }
   if (diagnostics.some((d) => d.severity === 'error'))
     return { diagnostics, symbols };
+  validateParts(components, screens, files, diagnostics);
+  if (diagnostics.some((d) => d.severity === 'error'))
+    return { diagnostics, symbols };
   const project = {
-    version: '0.2',
+    version: '0.3',
     ds: { name: dsName, version: dsVersion },
     tokens: loadedTokens.tokens,
     profiles,

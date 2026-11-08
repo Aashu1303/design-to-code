@@ -34,12 +34,14 @@ export function renameBlocker(
   analysis: Analysis,
   at: Entry,
 ): string | undefined {
+  if (at.kind === 'part') return 'Part rename is not supported yet.';
   if (!definitions(analysis, at).length)
     return `${at.name} has no declaration in this project, so there is nothing to rename.`;
   return undefined;
 }
 
 const probes: Record<Entry['kind'], (name: string) => string> = {
+  part: (n) => `component X native\n  parts\n    ${n}\n`,
   component: (n) => `component ${n}\n  Stack\n`,
   screen: (n) => `screen ${n}\n  Stack\n`,
   profile: (n) => `profile ${n}\n  platform: web\n`,

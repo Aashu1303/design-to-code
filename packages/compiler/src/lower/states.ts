@@ -149,7 +149,9 @@ export function lowerOverrides(
             ...original.interactions.filter(
               (current) =>
                 !overrideInteractions.some(
-                  (next) => next.trigger === current.trigger,
+                  (next) =>
+                    next.trigger === current.trigger &&
+                    next.part === current.part,
                 ),
             ),
             ...overrideInteractions,
