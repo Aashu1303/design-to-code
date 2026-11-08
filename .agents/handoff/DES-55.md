@@ -50,3 +50,16 @@ Addressing the Codex review (both blocking items), each with a test that failed 
 3. No non-blocking findings.
 
 Verified: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check` pass.
+
+## Re-review
+Codex cross-review, 2026-11-09, fix commit `86963a7` against previous commit `6bf993e`. **Verdict: approved with nits.** Both earlier blocking findings are resolved; no new blocking findings or functional regressions found. No repository code modified.
+
+### Verification
+- All three newly committed regression tests fail against `6bf993e` in an isolated `/tmp` archive with only the current App tests overlaid: compile-failure response reproduces the uncaught `before.screens.find` TypeError; failed request lacks Close; listing dark lacks the fallback. All pass on `86963a7`.
+- The compile-failure response test matches the endpoint's actual `{ before: result, after: result, changes, text, error }` failure shape. Normalization now displays its diagnostic rather than passing wrappers to ComparisonView; Close restores live preview.
+- Additional review-only tests in the isolated copy wait for non-OK and rejected requests to settle, assert the error and Close, and confirm Close restores one live frame. Computed-style checks verify real listing dark placeholder text is `rgb(201, 209, 220)` (`#c9d1dc`, 12.18:1 against `#0F1217`); that computed-colour assertion fails on the previous commit (`#4a5568`). Explicit background/foreground/border roles override surface/onSurface/outline, which override defaults. All 26 App tests including these four supplemental cases pass on the fixed source.
+- Full `pnpm test` passes: 987 tests across 51 files. `pnpm lint`, `pnpm typecheck`, and `pnpm format:check` pass. Existing comparison success/missing-screen, prototype interactions, part-button isolation, device/zoom, state-picker, Rasoi theme and token tests remain green.
+- Runtime limitation unchanged: installed Node is 26.12.0, pnpm 12.16.1; required Node 26.13.0 was not available locally.
+
+### Remaining findings
+- **Non-blocking — regression assertions could be stronger:** `apps/preview/src/App.test.tsx:575` can click the loading-state Close before the failed request settles, and `apps/preview/src/App.test.tsx:590` only checks that the fallback is nonempty and differs from the light value. Await the settled error and assert the placeholder's computed text colour/role precedence to protect the complete behavior. The supplemental review-only checks above establish that the current implementation works; they were not added to the repository per the read-only review scope.
