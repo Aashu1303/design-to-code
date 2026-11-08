@@ -29,13 +29,15 @@ jobs:
               --jq '[.runners[] | select(.status == "online" and ([.labels[].name] | index("self-hosted")))] | length' \
               || echo 0)
             if [ "${online:-0}" -gt 0 ]; then
-              runner='["self-hosted", "macOS", "ARM64"]'
+              runner='["self-hosted"]'
             fi
           fi
           echo "Using runner: $runner"
           echo "runner=$runner" >> "$GITHUB_OUTPUT"
 
-  check:
+  # Two jobs so two self-hosted runners (macOS and Linux) work in parallel;
+  # GitHub hands each queued job to any idle runner with the `self-hosted` label.
+  static:
     needs: pick-runner
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
     timeout-minutes: 30
@@ -50,4 +52,17 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
+
+  test:
+    needs: pick-runner
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm test
