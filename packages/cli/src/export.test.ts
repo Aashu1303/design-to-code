@@ -101,7 +101,7 @@ test('missing mappings still export a usable bundle and appear as forecast place
   const { dir, io, out, err } = setup();
   writeFileSync(
     join(dir, 'test.dac'),
-    'use acme-ds@3.2\n\ncomponent Button native\n  props\n    label: Text = \"OK\"\n\nscreen Demo\n  targets: [web/desktop]\n  Button\n',
+    'use acme-ds@3.2\n\ncomponent Button native\n  props\n    label: Text = "OK"\n\nscreen Demo\n  targets: [web/desktop]\n  Button\n',
   );
   const output = join(dir, 'bundle.json');
   expect(

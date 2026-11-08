@@ -62,7 +62,9 @@ function setup() {
     createElement: (tag: string) => new Node(tag),
     execCommand: vi.fn(() => true),
   };
-  const writeText = vi.fn(async (_text: string) => {});
+  const writeText = vi.fn(async (text: string) => {
+    void text;
+  });
   vi.stubGlobal('document', document);
   vi.stubGlobal('navigator', { clipboard: { writeText } });
   const container = new Node('div');

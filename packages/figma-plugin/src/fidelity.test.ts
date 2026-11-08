@@ -119,6 +119,46 @@ test('listing whole-flow counts match the manual inventory, including unchanged 
     instances: 138,
     placeholders: 0,
   });
+  expect(
+    r.screens.map(
+      ({ screen, native, primitives, instances, placeholders }) => ({
+        screen,
+        native,
+        primitives,
+        instances,
+        placeholders,
+      }),
+    ),
+  ).toEqual([
+    {
+      screen: 'ContactSheet',
+      native: 12,
+      primitives: 3,
+      instances: 12,
+      placeholders: 0,
+    },
+    {
+      screen: 'ListingDetail',
+      native: 54,
+      primitives: 12,
+      instances: 24,
+      placeholders: 30,
+    },
+    {
+      screen: 'ListingDetail.empty',
+      native: 42,
+      primitives: 12,
+      instances: 30,
+      placeholders: 12,
+    },
+    {
+      screen: 'ListingList',
+      native: 30,
+      primitives: 15,
+      instances: 30,
+      placeholders: 0,
+    },
+  ]);
   expect(actual.fidelity.elements).toBe(r.elements);
   expect(actual.fidelity.native).toBe(r.native);
   expect(actual.fidelity.primitives).toBe(r.primitives);
