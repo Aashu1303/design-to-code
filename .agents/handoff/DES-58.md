@@ -41,4 +41,25 @@ Assets are generated and ignored, not committed. npm pack used a temporary npm c
 
 ## Review
 
-Pending Claude review.
+Reviewer: Claude. Verdict: **approve, no blocking findings.**
+
+Verified (macOS, Node 26.12.0 host since 26.13.0 isn't installed here; npm install used default engine warn, not engine-strict):
+- All four assets build with one command each (CLI 782337 B, Figma 219003 B, Zed 11415 B, VSIX 374249 B).
+- CLI tgz installed into a temp prefix: all three bin links exist; `dac check examples/rasoi` 0 errors, `dac fmt --check fixtures/listing/screens` 0, `dac export figma examples/rasoi` OK, `dac preview` HTTP 200, `dac-lsp --stdio` initialize returns capabilities, `dac-mcp` lists tools.
+- `scripts/release.mjs` on throwaway branch for all four components with 9.9.9: version files, dated changelog, commit title `release(<c>): v9.9.9`, annotated tags. Prettier still passes on bumped package.json files. Re-run on existing tag and release-info on a mismatched version (`cli-v9.9.8`) and invalid tag (`zed-v1`) all fail correctly. Tags and branch deleted, nothing pushed.
+- release.yml: runner picker identical to main's ci.yml (outputs `"ubuntu-latest"` or `["self-hosted"]`); setup-node precedes pnpm/action-setup, same as ci.yml; tag parse + version mismatch, exact-tag checkout check, `--latest` only for stable CLI, `--prerelease` for suffix tags, `--verify-tag` only for same-repo, RELEASE_REPO/RELEASE_TOKEN guard, notes from changelog. docs/releasing.md and README Install accurate (remote is Aashu1303/design-to-code).
+- `pnpm lint`, `typecheck`, `format:check`, full `pnpm test` all pass.
+
+### Blocking
+
+None.
+
+### Non-blocking
+
+1. `scripts/release.mjs:35-38` (zed): `packages/zed/Cargo.lock` keeps `name = "dac"` at the old version after a Zed release, so lock and Cargo.toml drift (`cargo build --locked` would fail). Fix: also bump the `dac` entry in Cargo.lock (or add it to `versions` handling and the commit), or document that cargo rewrites it.
+2. `scripts/releases.mjs:60-69` `notes()`: an empty `## Unreleased` produces a release with empty notes and no error. Fix: throw if the extracted section is blank.
+3. `scripts/release.mjs:29-32`: the `\s*` in the Unreleased regex eats the blank line, giving `## 9.9.9 - date\n- item` with no blank line after the heading (markdown style nit). Fix: replace with `## Unreleased\n\n## ${version} - date\n`, preserving the blank line. Date uses UTC (`toISOString`), which can be a day behind local time; acceptable, maybe note in docs.
+4. `.github/workflows/release.yml` publish step: a self-hosted Linux runner may lack `gh`, `zip`, `unzip` (ubuntu-latest has them). docs/releasing.md mentions git/zip/tar only. Fix: add `gh` and `unzip` to the documented runner prerequisites, or add a `command -v gh zip unzip` preflight step with a clear error.
+5. `release.yml` `on.push.tags: '*-v*'` triggers on any tag containing `-v` (for example `foo-v1`); it fails at parse, harmless but noisy. Fix: narrow to `vscode-v*`, `figma-plugin-v*`, `zed-v*`, `cli-v*`.
+6. `dac-mcp` initialize reports `serverInfo.version` `0.0.0` in the packaged CLI rather than the package version. Cosmetic; fix by injecting the dist-cli version at build time.
+7. Not exercised here: Linux execution, real `gh release create`, actionlint (not installed), Zed/Figma desktop installs. The smoke script's `--engine-strict` needs Node >=26.13.0 as pinned in `.nvmrc`; CI uses it via setup-node.
