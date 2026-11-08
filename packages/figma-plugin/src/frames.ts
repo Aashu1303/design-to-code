@@ -1,5 +1,10 @@
 import type { ir } from '@dac/compiler';
 import type { Bundle } from './index.js';
+import {
+  prepareLibrary,
+  type LibraryApi,
+  type InstanceFactory,
+} from './library.js';
 
 export type FrameApi = Pick<
   PluginAPI,
@@ -9,6 +14,9 @@ export interface BuildReport {
   frames: FrameNode[];
   bound: string[];
   warnings: string[];
+  instances: number;
+  placeholders: number;
+  fallbacks: { id: string; file: string; line: number; reason: string }[];
 }
 const keyword = (v: ir.Value | undefined) =>
   v?.kind === 'enum' ? v.value : undefined;
@@ -22,8 +30,16 @@ export function buildFrames(
   bundle: Bundle,
   screens: string[],
   variables: Variable[] = [],
+  instanceFor?: InstanceFactory,
 ): BuildReport {
-  const report: BuildReport = { frames: [], bound: [], warnings: [] };
+  const report: BuildReport = {
+    frames: [],
+    bound: [],
+    warnings: [],
+    instances: 0,
+    placeholders: 0,
+    fallbacks: [],
+  };
   const created: SceneNode[] = [];
   const createFrame = () => {
     const node = api.createFrame();
@@ -129,17 +145,80 @@ export function buildFrames(
     node.characters = value;
     node.textAutoResize = 'WIDTH_AND_HEIGHT';
   };
-  const element = (
-    el: ir.Element,
-    parent: FrameNode,
-    parentHorizontal: boolean,
-  ): FrameNode => {
-    const node = createFrame();
-    parent.appendChild(node);
+  const identify = (node: FrameNode | InstanceNode, el: ir.Element) => {
     node.name = `${el.type}${el.variant ? `.${el.variant}` : ''} · ${el.id}`;
     node.setPluginData('dacId', el.id);
     node.setPluginData('dacComponent', el.type);
     node.setPluginData('dacVariant', el.variant ?? '');
+  };
+  const size = (node: FrameNode | InstanceNode, el: ir.Element) => {
+    for (const dim of ['width', 'height'] as const) {
+      const value = el.props[dim]?.value;
+      const field =
+        dim === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical';
+      if (keyword(value) === 'fill') node[field] = 'FILL';
+      else if (value?.kind === 'token') {
+        const other =
+          dim === 'width' ? 'layoutSizingVertical' : 'layoutSizingHorizontal';
+        const otherSizing = node[other];
+        node[field] = 'FIXED';
+        node.resize(
+          dim === 'width' ? Math.max(0.01, numeric(value)) : node.width,
+          dim === 'height' ? Math.max(0.01, numeric(value)) : node.height,
+        );
+        node[other] = otherSizing;
+        const found = variable(value, 'FLOAT');
+        if (found) {
+          node.setBoundVariable(dim, found);
+          bound.add(found.name);
+        }
+      }
+    }
+  };
+  const element = (
+    el: ir.Element,
+    parent: FrameNode,
+    parentHorizontal: boolean,
+  ): FrameNode | InstanceNode => {
+    let fallback: string | undefined;
+    if (el.kind === 'native') {
+      try {
+        if (!instanceFor) throw new Error('Library imports unavailable');
+        const instance = instanceFor(el);
+        created.push(instance);
+        try {
+          parent.appendChild(instance);
+          identify(instance, el);
+          size(instance, el);
+        } catch (error) {
+          instance.remove();
+          throw error;
+        }
+        report.instances++;
+        const mapped = bundle.figmaMapping?.components[el.type]?.props ?? {};
+        const omitted = Object.keys(el.props).filter(
+          (name) =>
+            !mapped[name] && !['width', 'height', 'children'].includes(name),
+        );
+        if (omitted.length)
+          warn(
+            `${el.span.file}:${el.span.start.line}: ${el.type} props without Figma mappings: ${omitted.join(', ')}`,
+          );
+        return instance;
+      } catch (error) {
+        fallback = error instanceof Error ? error.message : String(error);
+        report.placeholders++;
+        report.fallbacks.push({
+          id: el.id,
+          file: el.span.file,
+          line: el.span.start.line,
+          reason: fallback,
+        });
+      }
+    }
+    const node = createFrame();
+    parent.appendChild(node);
+    identify(node, el);
     node.fills = [];
     node.clipsContent = false;
     const p = (name: string) => el.props[name]?.value;
@@ -188,7 +267,8 @@ export function buildFrames(
     if (background?.kind === 'token') color(node, background);
     if (el.kind === 'native') {
       node.setPluginData('dacPlaceholder', 'true');
-      text(node, `${el.type}${el.variant ? `.${el.variant}` : ''}`);
+      node.setPluginData('dacStatus', 'unmapped');
+      text(node, `${el.type}${el.variant ? `.${el.variant}` : ''} · unmapped`);
       for (const [name, prop] of Object.entries(el.props))
         if (prop.value.kind === 'string')
           text(node, `${name}: ${prop.value.value}`);
@@ -221,28 +301,7 @@ export function buildFrames(
       }
       element(child, node, horizontal);
     });
-    for (const dim of ['width', 'height'] as const) {
-      const value = p(dim);
-      const field =
-        dim === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical';
-      if (keyword(value) === 'fill') node[field] = 'FILL';
-      else if (value?.kind === 'token') {
-        const other =
-          dim === 'width' ? 'layoutSizingVertical' : 'layoutSizingHorizontal';
-        const otherSizing = node[other];
-        node[field] = 'FIXED';
-        node.resize(
-          dim === 'width' ? Math.max(0.01, numeric(value)) : node.width,
-          dim === 'height' ? Math.max(0.01, numeric(value)) : node.height,
-        );
-        node[other] = otherSizing;
-        const found = variable(value, 'FLOAT');
-        if (found) {
-          node.setBoundVariable(dim, found);
-          bound.add(found.name);
-        }
-      }
-    }
+    size(node, el);
     const scroll = keyword(p('scroll'));
     const overflow = keyword(p('overflow'));
     if (
@@ -301,4 +360,22 @@ export function buildFrames(
   }
   report.bound = [...bound].sort();
   return report;
+}
+
+export async function buildLibraryFrames(
+  api: FrameApi & LibraryApi,
+  page: Pick<PageNode, 'appendChild'>,
+  bundle: Bundle,
+  screens: string[],
+  variables: Variable[] = [],
+): Promise<BuildReport> {
+  const elements = bundle.ir.screens
+    .filter(
+      (s) =>
+        screens.includes(s.name) &&
+        s.targets.some((p) => bundle.profiles.includes(p)),
+    )
+    .flatMap((s) => s.elements);
+  const instanceFor = await prepareLibrary(api, bundle, elements);
+  return buildFrames(api, page, bundle, screens, variables, instanceFor);
 }

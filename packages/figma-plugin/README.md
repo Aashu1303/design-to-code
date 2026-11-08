@@ -1,6 +1,6 @@
 # Figma export plugin
 
-Consumes the compiled IR and creates auto layout frames in a Figma design file. Native components are labelled placeholders; real library instances follow in DES-38.
+Consumes the compiled IR and creates auto layout frames in a Figma design file. Mapped native components become instances of published Figma library components. Failures become labelled `unmapped` placeholders.
 
 ## Export, build and load
 
@@ -12,22 +12,22 @@ pnpm exec dac export figma fixtures/listing -o listing.bundle.json
 pnpm --filter @dac/figma-plugin build
 ```
 
-The CLI collects the same files as `dac check`, reports compiler diagnostics, and writes nothing on compile errors. The path defaults to `.`, and `-o` / `--output` defaults to `figma.bundle.json`. Export includes all profiles and the checked `ds/figma.json` mapping. Native components require mapping entries; the listing's `placeholder-*` keys work because this ticket creates placeholders without importing libraries.
+The CLI collects the same files as `dac check`, reports compiler diagnostics, and writes nothing on compile errors. The path defaults to `.`, and `-o` / `--output` defaults to `figma.bundle.json`. Export includes all profiles and the checked `ds/figma.json` mapping. CLI exports require native mapping entries. The listing's `placeholder-*` keys are deliberately unpublished; replace them with real library keys to see instances. Otherwise export succeeds with placeholders and import-failure reasons.
 
 In Figma desktop:
 
 1. Open a design file. Choose **Plugins → Development → Import plugin from manifest…** and select `packages/figma-plugin/dist/plugin/manifest.json`.
 2. Run **Design-as-Code** from Development. Choose the exported JSON file or paste it, then **Validate and list screens**. Alternatively load `packages/figma-plugin/fixtures/listing.bundle.json`.
 3. Check the screens to create. Each screen exports once per matching target profile selected in the bundle. Screens without matching profiles are disabled.
-4. Enter a page name and **Build selected screens**. An existing page of that name is loaded; otherwise a page is created. The plugin selects and zooms to the frames, then reports bound variable names and warnings.
+4. Enter a page name and **Build selected screens**. An existing page of that name is loaded; otherwise a page is created. The plugin selects and zooms to the frames, then reports instance/placeholder counts, each fallback with source file:line and reason, bound variable names and warnings.
 
-The main thread independently validates the entire bundle and selected screens before creating nodes. Page names are trimmed; requests during a running build receive a busy response. A failed build removes the nodes it created and preserves existing content. No network access is needed. Rebuild after source edits and rerun the plugin. Distribution files are gitignored under `dist/plugin/`; TypeScript emits into the parent `dist/` so typechecking cannot overwrite the plugin.
+The main thread independently validates the entire bundle and selected screens before creating nodes. Page names are trimmed; requests during a running build receive a busy response. A failed build removes the nodes it created and preserves existing content. Published library imports require Figma access to the library; failed imports are cached for the run and become placeholders. No external HTTP requests or credentials are used by the plugin. Rebuild after source edits and rerun the plugin. Distribution files are gitignored under `dist/plugin/`; TypeScript emits into the parent `dist/` so typechecking cannot overwrite the plugin.
 
 ## Layout and tokens
 
 Each viewport frame uses profile dimensions in points/CSS pixels and safe-area padding (density does not scale coordinates). Stack/List are vertical and Row is horizontal. Gap, padding, start/center/end alignment, between justification, explicit hug/fill sizing, fixed size tokens, Space, List dividers and empty component references are supported. `align: stretch` follows preview behavior: explicit cross-axis `fill` stretches; default `hug` stays intrinsic. Scroll containers clip and set horizontal/vertical prototype overflow; `overflow: clip` only clips.
 
-Tokens resolve from the IR, never from source files. Numeric values and px dimensions are used directly; rem uses 16 px. Colors use sRGB components or the token's hex fallback, with alpha. Screen backgrounds use `color.background`; dividers use `color.border` (otherwise translucent black). Placeholder `radius` and `background` token props set corner radius and fills. Text `color` props are ignored until native rendering is implemented.
+Tokens resolve from the IR, never from source files. Numeric values and px dimensions are used directly; rem uses 16 px. Colors use sRGB components or the token's hex fallback, with alpha. Screen backgrounds use `color.background`; dividers use `color.border` (otherwise translucent black). Placeholder `radius` and `background` token props set corner radius and fills. Unmapped native visual props (including text color) remain library defaults and are listed as mapping gaps.
 
 Local variables match the canonical token path, either `spacing.md` or Figma-style `spacing/md`. FLOAT variables bind gap, padding, radius and dimensions; COLOR variables bind fills. Only compatible types bind. Missing variables use the token's **light** value. The completion message lists unique bound names. Imported variables already present in the local variable list can match; no remote variable keys are inferred or imported. See [Figma variable APIs](https://developers.figma.com/docs/plugins/working-with-variables/) and [auto layout sizing](https://developers.figma.com/docs/plugins/api/properties/nodes-layoutsizinghorizontal/).
 
@@ -44,15 +44,30 @@ const bundle = buildBundle(result.project, result.figmaMapping);
 - `ir`: complete project, including canonical profiles and resolved token values.
 - `profiles`: nonempty unique list of profile names selected for export; defaults to all profiles. Frames use its intersection with screen targets.
 - `figmaKeys`: component name → published key, derived from the checked mapping. Unknown components are rejected.
-- `figmaMapping`: variant/property metadata. Generated bundles require every native component entry; optional only for compatibility with old scaffold bundles. Keys must agree with `figmaKeys`.
+- `figmaMapping`: variant/property metadata. The CLI/buildBundle require every native component entry. Imported bundles may omit entries so those elements can fall back; metadata is optional for compatibility with old scaffold bundles. Present keys must agree with `figmaKeys`.
 
 See the [mapping format](../compiler/src/figma/README.md). Regenerate the committed sample with `pnpm --filter @dac/figma-plugin sample`.
 
+## Use a real library
+
+1. Publish the components in a library your Figma account can access. Copy each component or component-set key (the key is the published API key, not the file key or node id).
+2. In a copy of `fixtures/listing/ds/figma.json`, replace each `placeholder-*` key with that key. A component key can refer to an individual variant; a set key selects from the entire set. Partial selections preserve unspecified default-variant properties where a matching combination exists. With no mapped variant values, the component itself or the set's default variant is used.
+3. Set `variants.<dac variant>.properties` to the library's exact variant property names and values. Map DS props to `text`, `boolean`, `variant`, or `instance swap` properties. For TEXT/BOOLEAN/INSTANCE_SWAP, either copy the full `Name#id` from Figma or use a unique base name. Exact matches win; otherwise a unique matching base name and property type are required. Stale suffixes can resolve by base name; ambiguous matches fall back.
+4. Re-export the bundle with `dac export figma`, rebuild the plugin, and run the desktop workflow above. Change a Button's variant, export again, and inspect the new instance's variant in Figma. Repeated exports append new frames.
+
+The plugin skips imports for slot parents that must fall back, then tries the component import API and the set import API for each distinct required key; successes and failures are cached for one build. Set variants are selected by combined mapped variant properties and prop values, preferring the default variant and its unspecified properties. Component-key imports use `setProperties` to switch variants without relying on a remote parent set. Before overrides, all TEXT-layer fonts on imported components/sets are loaded once per run, skipping mixed font names. Font-loading failures are reported as fallbacks. Variant props accept strings, enums, or token names (`typography.title` maps to `title`, matching the sample Style variants). Library fills, text layers, padding and other visuals stay under the library's control. Instances retain the library component’s sizing on each axis unless the IR supplies `fill` or a fixed token dimension. Those overrides apply after appending to auto layout and preserve the other axis.
+
+An instance-swap prop accepts a string containing a published component/set key, or a component reference whose own mapping supplies its key and variant. The imported target's node id is passed to Figma `setProperties`; a published key is never passed as a node id. Nested reference text/boolean/swap overrides and slots cannot be expressed through INSTANCE_SWAP and are reported as a fallback. A component-reference swap requiring another variant needs a component-set key (or the exact variant key); unavailable sibling lookup produces a fallback instead of the wrong swapped variant. Icon/image asset names cannot resolve to library keys with today's mapping.
+
+Unmapped components, failed imports, missing mapped variants, invalid mapped property values, ambiguous/missing component properties, and instance sizing failures produce placeholders with `dacStatus=unmapped`. The report includes every occurrence (including repeated profiles), element id, source file:line and reason. Instances keep `dacId`, `dacComponent`, and `dacVariant`. DS props absent from the mapping retain the library default and are separately listed as gaps; add mappings to export those values.
+
+See the Figma APIs for [component properties](https://developers.figma.com/docs/plugins/working-with-component-properties/), [component sets](https://developers.figma.com/docs/plugins/api/ComponentSetNode/) and [library imports](https://developers.figma.com/docs/plugins/api/figma/).
+
 ## Verification and known gaps
 
-`pnpm --filter @dac/figma-plugin test` runs without Figma. An injected API records the compiled ListingDetail tree for all three profiles in `src/__snapshots__/frames.test.ts.snap`; focused tests check layout, token fallback/binding, and main-thread validation. `pnpm --filter @dac/figma-plugin build` bundles the development plugin. The desktop workflow above remains the manual smoke test.
+`pnpm --filter @dac/figma-plugin test` runs without Figma. An injected API records the compiled ListingDetail tree for all three profiles in `src/__snapshots__/frames.test.ts.snap`; focused tests check layout, token fallback/binding, and main-thread validation. The fake library models component sets, variants, suffixed component properties, property type/value validation, instance swaps and import failures. The complete compiled listing flow reaches at least 90% instances when all sample keys resolve; only slot parents fall back. `pnpm --filter @dac/figma-plugin build` bundles the development plugin. The desktop workflow above remains the manual smoke test.
 
-- Native visuals, assets, typography tokens, and component-reference props inside native placeholders await DES-38. Labels and string props use Inter Regular. They do not predict library component dimensions. Element ids, component/variant names and placeholder status are stored in plugin data.
+- Native slot children have no placement field in the mapping. Such parents fall back and render their children in the labelled placeholder; children can still be instances. This preserves content without guessing a layer inside the library. In the sample this affects NavBar and Sheet. Typography/assets and other props need an explicit suitable Figma property mapping; absent mappings are reported as gaps. Placeholder labels use Inter Regular and do not predict library dimensions.
 - Only default screen trees and separate screen variants export. Interactive states are not exported; state frames, prototype navigation and updating existing frames await later tickets. Repeated builds append another set of frames at the same positions.
 - Scroll snapping has no direct auto layout equivalent and is reported as a warning. Scroll behavior requires constrained dimensions and overflowing children, as in preview. A container that hugs its scroll axis reports a warning because it cannot overflow on that axis.
 - Non-sRGB colors without a hex fallback are reported as unsupported unless a matching variable can supply the color. No variable collections, modes, or remote variables are created. Existing variable modes control bound colors and dimensions.

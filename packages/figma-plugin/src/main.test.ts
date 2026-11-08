@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const frames = vi.hoisted(() => ({
-  buildFrames: vi.fn(),
+  buildLibraryFrames: vi.fn(),
   placeholderFont: { family: 'Inter', style: 'Regular' },
 }));
 vi.mock('./frames.js', () => frames);
@@ -37,10 +37,13 @@ function fake() {
 beforeEach(async () => {
   vi.resetModules();
   api = fake();
-  frames.buildFrames.mockReset().mockReturnValue({
+  frames.buildLibraryFrames.mockReset().mockReturnValue({
     frames: ['frame'],
     bound: ['spacing.md'],
     warnings: [],
+    instances: 4,
+    placeholders: 1,
+    fallbacks: [],
   });
   vi.stubGlobal('figma', api);
   vi.stubGlobal('__html__', 'ui');
@@ -65,13 +68,13 @@ test('main revalidates untrusted bundles and selections before any document muta
   expect(api.ui.postMessage).toHaveBeenCalledTimes(5);
   expect(api.createPage).not.toHaveBeenCalled();
   expect(api.loadFontAsync).not.toHaveBeenCalled();
-  expect(frames.buildFrames).not.toHaveBeenCalled();
+  expect(frames.buildLibraryFrames).not.toHaveBeenCalled();
 });
 test('loads an existing dynamic page and reports bindings', async () => {
   await api.ui.onmessage!({ ...request(), page: '  Existing  ' });
   expect(api.root.children[0]!.loadAsync).toHaveBeenCalled();
   expect(api.createPage).not.toHaveBeenCalled();
-  expect(frames.buildFrames).toHaveBeenCalledWith(
+  expect(frames.buildLibraryFrames).toHaveBeenCalledWith(
     api,
     api.currentPage,
     bundle,
@@ -101,7 +104,7 @@ test('creates named pages and serializes requests while fonts load', async () =>
   release();
   await first;
   expect(api.createPage).toHaveBeenCalledTimes(1);
-  expect(frames.buildFrames).toHaveBeenCalledTimes(1);
+  expect(frames.buildLibraryFrames).toHaveBeenCalledTimes(1);
   expect(api.setCurrentPageAsync).toHaveBeenCalledWith(
     expect.objectContaining({ name: 'New export' }),
   );

@@ -45,12 +45,6 @@ export const Bundle = z
             'figmaKeys',
             name,
           ]);
-      for (const component of bundle.ir.components)
-        if (component.native && !Object.hasOwn(expected, component.name))
-          report(
-            `Missing Figma mapping for native component "${component.name}"`,
-            ['figmaMapping', 'components'],
-          );
     }
     for (const name of Object.keys(bundle.figmaKeys)) {
       if (!bundle.ir.components.some((component) => component.name === name))
@@ -65,6 +59,11 @@ export function buildBundle(
   profiles = project.profiles.map((profile) => profile.name),
 ): Bundle {
   const checked = FigmaMapping.parse(mapping);
+  for (const component of project.components)
+    if (component.native && !checked.components[component.name])
+      throw new Error(
+        `Missing Figma mapping for native component "${component.name}"`,
+      );
   return Bundle.parse({
     bundleVersion: BUNDLE_VERSION,
     ir: project,
