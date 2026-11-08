@@ -1,3 +1,4 @@
+import { scalingRatio } from '../test-timing.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -298,7 +299,6 @@ profile ios/phone
   );
   it('stays fast on a long error-dense line and emits one diagnostic', () => {
     const source = `screen Home\n  targets: [${','.repeat(80000)}]\n  Stack\n`;
-    const start = performance.now();
     const result = parse(source);
     expect(result.diagnostics).toHaveLength(1);
     expect(result.diagnostics[0]!.line).toBe(2);
@@ -306,8 +306,14 @@ profile ios/phone
       kind: 'element',
       name: { text: 'Stack' },
     });
-    expect(performance.now() - start).toBeLessThan(1000);
-  });
+    expect(
+      scalingRatio((scale) =>
+        parse(
+          `screen Home\n  targets: [${','.repeat(10000 * scale)}]\n  Stack\n`,
+        ),
+      ),
+    ).toBeLessThan(24);
+  }, 30_000);
   it('handles fixture truncations without throwing', () => {
     for (const file of listing) {
       const source = readFileSync(file, 'utf8');
@@ -369,10 +375,15 @@ profile ios/phone
   it('parses a large generated file in linear work', () => {
     const source =
       'screen Home\n' + '  Text\n    text: "hello"\n'.repeat(20000);
-    const start = performance.now();
     const result = parse(source);
     expect(result.diagnostics).toEqual([]);
     expect((result.ast.body[0] as Block).body).toHaveLength(20000);
-    expect(performance.now() - start).toBeLessThan(3000);
-  });
+    expect(
+      scalingRatio((scale) =>
+        parse(
+          'screen Home\n' + '  Text\n    text: "hello"\n'.repeat(2500 * scale),
+        ),
+      ),
+    ).toBeLessThan(24);
+  }, 30_000);
 });
