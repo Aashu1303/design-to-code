@@ -1,90 +1,86 @@
+import type { ir } from '@dac/compiler';
+
 export type Theme = Record<`--dac-${string}`, string>;
+export type Mode = 'light' | 'dark';
 
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
-type Obj = { [k: string]: Json };
+type Resolved = NonNullable<ir.Project['tokens']>[number];
+type Typography = Extract<Resolved['values']['light'], { fontSize: unknown }>;
 
-const isObj = (v: Json | undefined): v is Obj =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+const name = (path: string) => `--dac-${path.replace(/\./g, '-')}` as const;
 
-export const cssVar = (category: string, name: string) =>
-  `var(--dac-${category}-${name})`;
+export const cssVar = (category: string, token: string) =>
+  `var(${name(`${category}.${token}`)})`;
 
-const alias = (v: string) =>
-  /^\{[^}]+\}$/.test(v)
-    ? `var(--dac-${v.slice(1, -1).replace(/\./g, '-')})`
-    : v;
+const weights: Record<string, number> = {
+  thin: 100,
+  hairline: 100,
+  'extra-light': 200,
+  'ultra-light': 200,
+  light: 300,
+  normal: 400,
+  regular: 400,
+  book: 400,
+  medium: 500,
+  'semi-bold': 600,
+  'demi-bold': 600,
+  bold: 700,
+  'extra-bold': 800,
+  'ultra-bold': 800,
+  black: 900,
+  heavy: 900,
+  'extra-black': 950,
+  'ultra-black': 950,
+};
 
-function dimension(v: Json | undefined): string | undefined {
-  if (typeof v === 'string') return alias(v);
-  if (typeof v === 'number') return `${v}px`;
-  if (isObj(v) && typeof v.value === 'number' && typeof v.unit === 'string')
-    return `${v.value}${v.unit}`;
-  return undefined;
+const weight = (w: number | string) =>
+  typeof w === 'number' ? w : (weights[w] ?? 400);
+
+const dimension = (d: { value: number; unit: string }) => `${d.value}${d.unit}`;
+
+const family = (f: string | string[]) =>
+  (Array.isArray(f) ? f : [f])
+    .map((n) => (/^[\w-]+$/.test(n) ? n : `"${n}"`))
+    .join(', ');
+
+function color(
+  v: Extract<Resolved['values']['light'], { colorSpace: string }>,
+) {
+  const alpha = v.alpha ?? 1;
+  if (v.hex && alpha === 1) return v.hex;
+  const c = v.components.map((n) => (n === 'none' ? 'none' : n)).join(' ');
+  return `color(${v.colorSpace} ${c} / ${alpha})`;
 }
 
-function color(v: Json): string | undefined {
-  if (typeof v === 'string') return alias(v);
-  if (!isObj(v)) return undefined;
-  const alpha = typeof v.alpha === 'number' ? v.alpha : 1;
-  if (typeof v.hex === 'string' && alpha === 1) return v.hex;
-  const { colorSpace, components } = v;
-  if (typeof colorSpace !== 'string' || !Array.isArray(components))
-    return undefined;
-  const c = components.map((n) => (typeof n === 'number' ? n : 'none'));
-  return `color(${colorSpace} ${c.join(' ')} / ${alpha})`;
-}
-
-function fontFamily(v: Json | undefined): string | undefined {
-  const names = Array.isArray(v) ? v : [v];
-  if (!names.every((n) => typeof n === 'string')) return undefined;
-  return names.map((n) => (/^[\w-]+$/.test(n) ? n : `"${n}"`)).join(', ');
-}
-
-function typography(v: Json, out: Theme, name: string) {
-  if (typeof v === 'string') return void (out[`--dac-${name}`] = alias(v));
-  if (!isObj(v)) return;
-  const family = fontFamily(v.fontFamily);
-  const size = dimension(v.fontSize);
-  if (!family || !size) return;
-  const weight = typeof v.fontWeight === 'number' ? v.fontWeight : 400;
-  const line =
-    typeof v.lineHeight === 'number' ? v.lineHeight : dimension(v.lineHeight);
-  out[`--dac-${name}`] =
-    `${weight} ${size}${line === undefined ? '' : `/${line}`} ${family}`;
-  const spacing = dimension(v.letterSpacing);
-  if (spacing) out[`--dac-${name}-letter-spacing`] = spacing;
-}
-
-function walk(node: Obj, path: string[], type: string | undefined, out: Theme) {
-  const t = typeof node.$type === 'string' ? node.$type : type;
-  if ('$value' in node) {
-    const name = path.join('-');
-    const v = node.$value as Json;
-    if (t === 'typography') return typography(v, out, name);
-    const css =
-      t === 'color'
-        ? color(v)
-        : t === 'dimension'
-          ? dimension(v)
-          : t === 'fontFamily'
-            ? fontFamily(v)
-            : typeof v === 'string'
-              ? alias(v)
-              : typeof v === 'number'
-                ? String(v)
-                : undefined;
-    if (css !== undefined) out[`--dac-${name}`] = css;
-    return;
+function set(out: Theme, token: Resolved, mode: Mode) {
+  const v = token.values[mode];
+  const key = name(token.path);
+  switch (token.type) {
+    case 'color':
+      return void (out[key] = color(v as Parameters<typeof color>[0]));
+    case 'dimension':
+      return void (out[key] = dimension(v as Parameters<typeof dimension>[0]));
+    case 'number':
+      return void (out[key] = String(v));
+    case 'fontWeight':
+      return void (out[key] = String(weight(v as number | string)));
+    case 'fontFamily':
+      return void (out[key] = family(v as string | string[]));
+    case 'typography': {
+      const t = v as Typography;
+      out[key] =
+        `${weight(t.fontWeight)} ${dimension(t.fontSize)}/${t.lineHeight} ${family(t.fontFamily)}`;
+      out[`${key}-letter-spacing`] = dimension(t.letterSpacing);
+    }
   }
-  for (const [k, child] of Object.entries(node))
-    if (!k.startsWith('$') && isObj(child)) walk(child, [...path, k], t, out);
 }
 
-// DTCG token files to CSS custom properties: `{ spacing: { md: ... } }`
-// becomes `--dac-spacing-md`, matching IR token refs `{ category, name }`.
-export function themeFromTokens(files: readonly unknown[]): Theme {
+// The IR token table to CSS custom properties: token `spacing.md` becomes
+// `--dac-spacing-md`, matching IR token refs `{ category, name }`.
+export function themeFromTokens(
+  tokens: ir.Project['tokens'],
+  mode: Mode = 'light',
+): Theme {
   const out: Theme = {};
-  for (const f of files)
-    if (isObj(f as Json)) walk(f as Obj, [], undefined, out);
+  for (const token of tokens ?? []) set(out, token, mode);
   return out;
 }

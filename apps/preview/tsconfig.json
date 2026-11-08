@@ -8,5 +8,12 @@
     "types": ["vite/client"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"],
-  "references": [{ "path": "../../packages/compiler" }]
+  "references": [
+    {
+      "path": "../../packages/compiler"
+    },
+    {
+      "path": "../../packages/cli"
+    }
+  ]
 }

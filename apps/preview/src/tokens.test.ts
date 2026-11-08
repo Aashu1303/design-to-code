@@ -1,13 +1,11 @@
+import type { ir } from '@dac/compiler';
 import { expect, test } from 'vitest';
 
-import { bundled } from './sources.js';
-import { themeFromTokens } from './tokens.js';
+import { listingProject } from './test-project.js';
+import { cssVar, themeFromTokens } from './tokens.js';
 
-const listing = bundled.find((s) => s.name.includes('fixtures/listing/'))!;
-
-test('the listing DS tokens become CSS variables', () => {
-  const theme = themeFromTokens(listing.tokens);
-  expect(theme).toMatchObject({
+test('the IR token table becomes CSS variables', () => {
+  expect(themeFromTokens(listingProject.tokens)).toMatchObject({
     '--dac-spacing-md': '16px',
     '--dac-radius-full': '9999px',
     '--dac-color-primary': '#1F5EFF',
@@ -17,44 +15,63 @@ test('the listing DS tokens become CSS variables', () => {
   });
 });
 
-test('changing a token file changes the theme', () => {
-  const edited = structuredClone(listing.tokens) as {
-    spacing?: Record<string, { $value: { value: number; unit: string } }>;
-  }[];
-  const spacing = edited.find((f) => f.spacing)!.spacing!;
-  spacing.md!.$value.value = 20;
-  spacing.huge = { $value: { value: 64, unit: 'px' } };
-  const theme = themeFromTokens(edited);
-  expect(theme['--dac-spacing-md']).toBe('20px');
-  expect(theme['--dac-spacing-huge']).toBe('64px');
-  expect(themeFromTokens(listing.tokens)['--dac-spacing-md']).toBe('16px');
+test('dark mode takes the dark values', () => {
+  const light = themeFromTokens(listingProject.tokens, 'light');
+  const dark = themeFromTokens(listingProject.tokens, 'dark');
+  expect(Object.keys(dark)).toEqual(Object.keys(light));
+  expect(dark['--dac-color-background']).not.toBe(
+    light['--dac-color-background'],
+  );
+  expect(dark['--dac-spacing-md']).toBe('16px');
 });
 
-test('DTCG details: inherited $type, aliases, alpha, string values', () => {
-  expect(
-    themeFromTokens([
-      {
-        color: {
-          $type: 'color',
-          brand: { $value: '{color.base}' },
-          base: { $value: '#000' },
-          veil: {
-            $value: {
-              colorSpace: 'srgb',
-              components: [0, 0, 0],
-              alpha: 0.5,
-              hex: '#000000',
-            },
-          },
-        },
-        spacing: { tight: { $type: 'dimension', $value: '2px' } },
-        $description: 'ignored',
-      },
-    ]),
-  ).toEqual({
-    '--dac-color-brand': 'var(--dac-color-base)',
-    '--dac-color-base': '#000',
+test('editing a token value changes the theme', () => {
+  const edited = listingProject.tokens!.map((t) =>
+    t.path === 'spacing.md'
+      ? {
+          ...t,
+          values: { ...t.values, light: { value: 20, unit: 'px' as const } },
+        }
+      : t,
+  );
+  expect(themeFromTokens(edited)['--dac-spacing-md']).toBe('20px');
+  expect(themeFromTokens(listingProject.tokens)['--dac-spacing-md']).toBe(
+    '16px',
+  );
+});
+
+test('value details: alpha colours, nested paths, weights, families', () => {
+  const same = <T>(v: T) => ({ light: v, dark: v });
+  const tokens: NonNullable<ir.Project['tokens']> = [
+    {
+      path: 'color.veil',
+      type: 'color',
+      values: same({
+        colorSpace: 'srgb' as const,
+        components: [0, 0, 0] as [number, number, number],
+        alpha: 0.5,
+        hex: '#000000',
+      }),
+    },
+    {
+      path: 'spacing.scale.md',
+      type: 'dimension',
+      values: same({ value: 1, unit: 'rem' as const }),
+    },
+    { path: 'type.weight', type: 'fontWeight', values: same('semi-bold') },
+    {
+      path: 'type.family',
+      type: 'fontFamily',
+      values: same(['Foo Bar', 'serif']),
+    },
+    { path: 'size.ratio', type: 'number', values: same(1.5) },
+  ];
+  expect(themeFromTokens(tokens)).toEqual({
     '--dac-color-veil': 'color(srgb 0 0 0 / 0.5)',
-    '--dac-spacing-tight': '2px',
+    '--dac-spacing-scale-md': '1rem',
+    '--dac-type-weight': '600',
+    '--dac-type-family': '"Foo Bar", serif',
+    '--dac-size-ratio': '1.5',
   });
+  expect(cssVar('spacing', 'scale.md')).toBe('var(--dac-spacing-scale-md)');
 });

@@ -44,3 +44,7 @@ Consumed by the language server (DES-42) and MCP. Stdout is exactly one JSON lin
 ```
 
 `line`/`column` are 1-based; `column` and `offset` count UTF-16 units. (The text output's `line:column` counts code points.) The frame is text-only and not part of the JSON; derive it from `range` and the source.
+
+## `dac preview [--port n] [path]`
+
+Starts the live preview for a project folder (same file collection as `dac check`) and prints the URL. It watches `ds/` and `screens/`, recompiles on save and pushes the IR over Vite's websocket. Compile errors show as an overlay while the last good render stays. Screen, state, profile and theme live in the URL hash, so they survive recompiles and reloads.

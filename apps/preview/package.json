@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node ../../packages/cli/bin/dac.mjs preview ${DAC_PROJECT:-../../fixtures/listing}",
     "build": "vite build",
     "test": "vitest run src",
     "typecheck": "tsc -b"
@@ -15,6 +15,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@dac/cli": "workspace:*",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

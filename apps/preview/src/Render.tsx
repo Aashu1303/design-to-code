@@ -1,4 +1,4 @@
-import type { ir } from '@dac/compiler';
+import { ir } from '@dac/compiler';
 import { Fragment, type CSSProperties } from 'react';
 
 import { axisOf, primitiveStyle, sizing, snaps, type Axis } from './layout.js';
@@ -89,12 +89,13 @@ interface ScreenProps {
   screen: ir.Screen;
   profile: ir.Profile;
   theme: Theme;
+  state?: string | undefined;
 }
 
 // The device frame: the profile's viewport, safe areas as padding, theme
 // variables in scope. Top-level elements stack;
 // like any element they hug unless they say `width: fill`.
-export function Screen({ screen, profile, theme }: ScreenProps) {
+export function Screen({ screen, profile, theme, state }: ScreenProps) {
   const { viewport, safeArea } = profile;
   return (
     <div
@@ -117,7 +118,7 @@ export function Screen({ screen, profile, theme }: ScreenProps) {
         font: 'var(--dac-type-body, 16px/1.5 system-ui, sans-serif)',
       }}
     >
-      {screen.elements.map((el) => (
+      {(state ? ir.applyState(screen, state) : screen.elements).map((el) => (
         <Node key={el.id} el={el} parent="column" />
       ))}
     </div>
