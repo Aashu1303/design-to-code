@@ -138,11 +138,19 @@ export function closestName(
   candidates: Iterable<string>,
 ): string | undefined {
   const a = [...input.toLowerCase()];
-  let best = 3;
+  // Short names allow one edit, longer ones up to two.
+  let best = Math.min(2, Math.max(1, Math.floor(a.length / 3))) + 1;
   let result: string | undefined;
   for (const candidate of new Set(candidates)) {
     const b = [...candidate.toLowerCase()];
     if (Math.abs(a.length - b.length) > 2) continue;
+    // In a name under four letters one swapped letter is a different word (`go`, `to`).
+    if (
+      a.length < 4 &&
+      a.length === b.length &&
+      a.filter((c, i) => c !== b[i]).length === 1
+    )
+      continue;
     const limit = a.length + b.length;
     const d = Array.from({ length: a.length + 2 }, () =>
       Array<number>(b.length + 2).fill(limit),

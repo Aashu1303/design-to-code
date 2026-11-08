@@ -76,7 +76,8 @@ test('ties, distant names, case and transposition', () => {
   expect(closestName('unknown', ['AppButton'])).toBeUndefined();
   expect(closestName('appbutton', ['AppButton'])).toBe('AppButton');
   expect(closestName('ab', ['ba'])).toBe('ba');
-  expect(closestName('ca', ['abc'])).toBe('abc');
+  expect(closestName('ca', ['abc'])).toBeUndefined();
+  expect(closestName('Balnaces', ['Balances'])).toBe('Balances');
   expect(closestName('cat', ['CAT', 'Cat'])).toBeUndefined();
   expect(closestName('cat', ['bat', 'hat', 'cat'])).toBe('cat');
 });
