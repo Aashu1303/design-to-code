@@ -26,3 +26,22 @@ Worker: Claude. Branch `claude/DES-32`. Ready for Codex cross-review.
 - Focused: `pnpm --filter @dac/cli exec vitest run src/history.test.ts`.
 
 ## Review
+
+### Codex cross-review — 2026-11-08
+
+Reviewed `git diff main...HEAD` on `claude/DES-32` against the brief and AGENTS.md. **Changes requested:**
+
+- **Blocking (P2)** — `packages/mcp/src/server.ts:218-221`: `get_history` rejects valid screen variants. A real stdio MCP call with `{screen:"ListingDetail.empty",limit:1}` fails regex validation, while the real `dac log ListingDetail.empty <project> -n 1` returns history. Accept qualified screen names while continuing to reject paths; add a client-level regression test. This breaks the promised parity with `dac log` and prevents AI from inspecting variant-specific history.
+- **Blocking (P2)** — `packages/cli/src/diff.ts:30-35`: documented `dac diff <rev> [path]` fails with an explicit project path. Reproduced `pnpm exec dac diff HEAD /tmp/<scratch>/fixtures/listing`: exit 2, unknown revision for the directory. Both positionals become revisions and the project defaults to the current directory. Recognize a trailing directory in the two-argument form, or remove this advertised form from README/help/handoff if intentionally unsupported; test a subfolder project.
+- **Non-blocking** — `packages/mcp/package.json`: move reusable history code out of `@dac/cli`. MCP now installs Vite, its native tooling, and `@dac/figma-plugin` merely to reuse history. The history subpath avoids loading Vite at runtime, so this is a packaging/ownership concern, not a demonstrated startup failure. Prefer a small Node-only `@dac/history` package shared by CLI/MCP. A Node-only compiler subpath is possible, but keep git/process/fs code separate from browser-consumed compiler exports.
+
+Independent verification:
+
+- `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check` exited 0; `git diff --check main...HEAD` clean. Node is 26.12.0; pinned 26.13.0 is not installed (known environment mismatch).
+- Built an external temporary git repo with actual `fixtures/listing` nested under `fixtures/listing/`. Commits added HostCard, changed a variant, added a state, added navigation, reordered rows, renamed a file, broke compilation, repaired it, and changed only a DS variant to alter the screen. Invalid source outside the project was excluded. A historical screens symlink to an external invalid source was skipped. `HEAD:../../Outside.dac` was rejected with exit 2.
+- Ran real `pnpm exec dac diff <path>`, two-revision diff, `--json`, dirty-working-tree diff, and `dac log ListingDetail -n 20`. Changes/no changes exited 0; broken revisions on either side exited 1 with correct side and DAC036 diagnostics; unknown revisions/options exited 2. JSON retained v1 and full revision hashes. Initial commit appeared; rename/outside-project-only commits were skipped; DS-only restyle appeared with the affected screen property.
+- HEAD, index listing and status were identical before/after commands. A deliberately dirty screen remained unchanged by diff. No checkout was used in scratch setup or command validation. Source inspection confirms ls-tree/cat-file plumbing and project-tree compilation cache.
+- Added 50 distinct screen-edit commits (61 total), then ran real CLI `log ListingDetail -n 100 --json`: 59 relevant entries in **1.91 s**, including pnpm/CLI startup, below 3 s.
+- MCP SDK stdio client exercised the actual dac-mcp binary. Three entries produced a compact 671-character serialized tool response, short hashes and summary lines, no IR/source. Traversal input and limit 51 were rejected; non-git project returned a clear tool error. Variant rejection is the finding above.
+- DS wording is useful for designers: `Design system: Button: variant secondary tone secondary → ghost`, plus the screen property change. Added-prop/default/added-variant snapshots read clearly; JSON remains v1.
+- Scratch repository deleted. Only this handoff is changed; no implementation edits or other agents.
