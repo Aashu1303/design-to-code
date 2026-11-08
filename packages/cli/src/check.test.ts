@@ -16,6 +16,9 @@ import { run } from './index.js';
 
 const repo = resolve(import.meta.dirname, '../../..');
 const errorsDir = join(repo, 'fixtures/errors');
+// Same token context as the compiler's fixture harness (lower/index.test.ts).
+const spacingTokens =
+  '{"spacing":{"$type":"dimension","md":{"$value":{"value":16,"unit":"px"}},"sm":{"$value":{"value":8,"unit":"px"}}}}';
 const profile =
   'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n';
 
@@ -54,7 +57,7 @@ describe('dac check', () => {
     const start = performance.now();
     expect(run(['check', join(repo, 'fixtures/listing')], io)).toBe(0);
     expect(performance.now() - start).toBeLessThan(1000);
-    expect(out).toEqual(['0 errors, 0 warnings in 21 files.']);
+    expect(out).toEqual(['0 errors, 0 warnings in 22 files.']);
   });
 
   test('prints file:line:col, frame and hint relative to the cwd', () => {
@@ -162,6 +165,7 @@ describe('dac check', () => {
     ) as (string | { code: string; line: number; column: number })[];
     const dir = project({
       'ds/profile.dac': profile,
+      'ds/tokens/spacing.json': spacingTokens,
       [`screens/${name}`]: source,
     });
     expect(run(['check', '--json', dir], io)).toBe(1);
