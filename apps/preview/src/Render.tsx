@@ -22,6 +22,12 @@ import type { Theme } from './tokens.js';
 
 type Run = (x: ir.Interaction) => void;
 export type DiffMark = 'added' | 'removed' | 'changed' | 'moved';
+export const diffColor: Record<DiffMark, string> = {
+  added: '#16a34a',
+  removed: '#dc2626',
+  changed: '#d97706',
+  moved: '#2563eb',
+};
 
 interface NodeProps {
   el: ir.Element;
@@ -172,7 +178,7 @@ function Placeholder({ el, parent, snapChild, proto, run, diff }: NodeProps) {
         ...componentSizing(el, parent),
         ...scrollStyle(el),
         ...(diff?.has(el.id) && {
-          outline: `3px solid ${diff.get(el.id) === 'added' ? '#16a34a' : diff.get(el.id) === 'removed' ? '#dc2626' : diff.get(el.id) === 'moved' ? '#2563eb' : '#d97706'}`,
+          outline: `3px solid ${diffColor[diff.get(el.id)!]}`,
           outlineOffset: -3,
         }),
       }}
@@ -211,7 +217,7 @@ export function Node(props: NodeProps) {
       style={{
         ...style,
         ...(diff?.has(el.id) && {
-          outline: `3px solid ${diff.get(el.id) === 'added' ? '#16a34a' : diff.get(el.id) === 'removed' ? '#dc2626' : diff.get(el.id) === 'moved' ? '#2563eb' : '#d97706'}`,
+          outline: `3px solid ${diffColor[diff.get(el.id)!]}`,
           outlineOffset: -3,
         }),
       }}

@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { execFileSync } from 'node:child_process';
 import {
   cpSync,
   mkdtempSync,
@@ -127,4 +128,83 @@ test('bursts coalesce, unrelated files are ignored, new clients get the current 
   const client = { send: vi.fn() };
   handlers.get(READY)!({}, client);
   expect(client.send).toHaveBeenCalledWith(EVENT, sent[0]);
+});
+
+test('history middleware serves revisions, diffs, and safe git errors', () => {
+  const dir = copy();
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args],
+      { cwd: dir, stdio: 'pipe' },
+    );
+  git('init', '-q', '-b', 'main');
+  git('add', '-A');
+  git('commit', '-q', '-m', 'initial');
+  const file = join(dir, screenFile);
+  writeFileSync(
+    file,
+    readFileSync(file, 'utf8').replace('padding: md', 'padding: lg'),
+  );
+  const middleware = { use: vi.fn() };
+  const server = {
+    watcher: Object.assign(new EventEmitter(), { add: vi.fn() }),
+    ws: { send: vi.fn(), on: vi.fn() },
+    httpServer: null,
+    middlewares: middleware,
+  };
+  (dacLive(dir).configureServer as (value: unknown) => void)(server);
+  const handler = middleware.use.mock.calls[0]![0] as (
+    req: { url: string },
+    res: {
+      statusCode?: number;
+      setHeader: (name: string, value: string) => void;
+      end: (body: string) => void;
+    },
+    next: () => void,
+  ) => void;
+  const request = (url: string) => {
+    let body = '';
+    const res = {
+      statusCode: 200,
+      setHeader: vi.fn(),
+      end: (value: string) => {
+        body = value;
+      },
+    };
+    handler({ url }, res, vi.fn());
+    return { ...JSON.parse(body), statusCode: res.statusCode } as Record<
+      string,
+      unknown
+    >;
+  };
+  const history = request('/__dac/history?screen=ListingDetail');
+  expect(history.available).toBe(true);
+  expect((history.entries as unknown[]).length).toBe(1);
+  expect(request('/__dac/revision?rev=HEAD').version).toBe('0.2');
+  const diff = request('/__dac/diff?before=HEAD&after=WORKTREE');
+  expect((diff.changes as unknown[]).length).toBeGreaterThan(0);
+  expect(request('/__dac/revision?rev=nope').statusCode).toBe(400);
+
+  const nonGit = copy();
+  const noGitMiddleware = { use: vi.fn() };
+  (dacLive(nonGit).configureServer as (value: unknown) => void)({
+    ...server,
+    middlewares: noGitMiddleware,
+  });
+  let noGitBody = '';
+  const noGitRes = {
+    statusCode: 200,
+    setHeader: vi.fn(),
+    end: (value: string) => {
+      noGitBody = value;
+    },
+  };
+  noGitMiddleware.use.mock.calls[0]![0](
+    { url: '/__dac/history?screen=ListingDetail' },
+    noGitRes,
+    vi.fn(),
+  );
+  expect(JSON.parse(noGitBody).available).toBe(false);
+  expect(noGitRes.statusCode).toBe(404);
 });

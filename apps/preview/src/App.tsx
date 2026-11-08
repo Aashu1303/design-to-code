@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorOverlay } from './ErrorOverlay.js';
 import type { LiveState } from './live.js';
 import { presentationOf, profilesFor } from './project.js';
-import { DeviceFrame, Presenter, Screen, type DiffMark } from './Render.js';
+import {
+  DeviceFrame,
+  diffColor,
+  Presenter,
+  Screen,
+  type DiffMark,
+} from './Render.js';
 import {
   entryOf,
   parseEntry,
@@ -25,6 +31,7 @@ export function App({ live }: { live: LiveState | undefined }) {
     readSelection(window.location.hash),
   );
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [gitAvailable, setGitAvailable] = useState<boolean>();
   const [comparison, setComparison] = useState<Comparison>();
   const doPush = useRef(false);
 
@@ -86,10 +93,11 @@ export function App({ live }: { live: LiveState | undefined }) {
   useEffect(() => {
     if (!screen) return;
     fetch(`/__dac/history?screen=${encodeURIComponent(screen.name)}`)
-      .then((r) => (r.ok ? r.json() : { entries: [] }))
-      .then((data: { entries?: HistoryEntry[] }) =>
-        setHistory(data.entries ?? []),
-      )
+      .then((r) => (r.ok ? r.json() : { available: false, entries: [] }))
+      .then((data: { available?: boolean; entries?: HistoryEntry[] }) => {
+        setGitAvailable(data.available !== false);
+        setHistory(data.entries ?? []);
+      })
       .catch(() => setHistory([]));
   }, [screen?.name]);
 
@@ -267,7 +275,7 @@ export function App({ live }: { live: LiveState | undefined }) {
             </select>
           </label>
         )}
-        {screen && (
+        {screen && gitAvailable !== false && (
           <label>
             Profile
             <select
@@ -288,7 +296,7 @@ export function App({ live }: { live: LiveState | undefined }) {
           <section aria-label="History">
             <strong>History</strong>
             {!comparison && history.length === 0 && (
-              <p>No git history available.</p>
+              <p>No commits changed this screen.</p>
             )}
             {history.map((entry) => (
               <button
@@ -297,7 +305,7 @@ export function App({ live }: { live: LiveState | undefined }) {
                 disabled={!entry.compiles}
                 onClick={() =>
                   update(
-                    { before: entry.hash, after: entry.parent ?? 'WORKTREE' },
+                    { before: entry.parent ?? 'ROOT', after: entry.hash },
                     true,
                   )
                 }
@@ -351,7 +359,11 @@ export function App({ live }: { live: LiveState | undefined }) {
           background: '#eef0f3',
         }}
       >
-        {compareMode && comparison?.before && comparison.after && profile ? (
+        {comparison && (!comparison.before || !comparison.after) ? (
+          <p role="alert">
+            {comparison.error ?? 'The selected revision does not compile.'}
+          </p>
+        ) : compareMode && comparison?.before && comparison.after && profile ? (
           <ComparisonView
             before={comparison.before}
             after={comparison.after}
@@ -450,10 +462,6 @@ export function App({ live }: { live: LiveState | undefined }) {
         .dac-act:hover { outline: 2px solid rgba(59, 130, 246, 0.45); outline-offset: -2px; }
         .dac-act:focus-visible { outline: 2px solid rgb(59, 130, 246); outline-offset: -2px; }
         .dac-act:active { outline-color: rgba(59, 130, 246, 0.8); filter: brightness(0.96); }
-        [data-diff="added"] { outline-color: #16a34a !important; }
-        [data-diff="removed"] { outline-color: #dc2626 !important; }
-        [data-diff="changed"] { outline-color: #d97706 !important; }
-        [data-diff="moved"] { outline-color: #2563eb !important; }
       `}</style>
     </div>
   );
@@ -471,13 +479,14 @@ interface HistoryEntry {
 }
 
 interface Comparison {
-  before: ir.Project;
-  after: ir.Project;
+  before?: ir.Project;
+  after?: ir.Project;
   changes: Change[];
   text: string;
+  error?: string;
 }
 
-function marksFor(
+export function marksFor(
   changes: Change[],
   before: boolean,
 ): ReadonlyMap<string, DiffMark> {
@@ -545,37 +554,40 @@ function ComparisonView({
         Close comparison
       </button>
       <p>
-        <b>Legend:</b> <span style={{ color: '#16a34a' }}>added</span> ·{' '}
-        <span style={{ color: '#dc2626' }}>removed</span> ·{' '}
-        <span style={{ color: '#d97706' }}>changed</span> ·{' '}
-        <span style={{ color: '#2563eb' }}>moved</span>
+        <b>Legend:</b> <span style={{ color: diffColor.added }}>added</span> ·{' '}
+        <span style={{ color: diffColor.removed }}>removed</span> ·{' '}
+        <span style={{ color: diffColor.changed }}>changed</span> ·{' '}
+        <span style={{ color: diffColor.moved }}>moved</span>
       </p>
       <div style={{ display: 'flex', gap: 24 }}>
         <DeviceFrame
           screen={beforeScreen}
           profile={profile}
-          theme={themeFromTokens(before.tokens)}
+          theme={theme}
           state={state}
           diff={beforeMarks}
         />
-        <DeviceFrame
-          screen={afterScreen}
-          profile={profile}
-          theme={theme}
-          state={state}
-          diff={afterMarks}
-        />
+        <div data-testid="after-frame">
+          <DeviceFrame
+            screen={afterScreen}
+            profile={profile}
+            theme={theme}
+            state={state}
+            diff={afterMarks}
+          />
+        </div>
       </div>
       <div style={{ maxHeight: 180, overflow: 'auto' }}>
         {changes
-          .filter((change) => change.kind === 'prop-changed')
+          .filter((change) => change.elementId)
           .map((change, index) => (
             <button
               type="button"
               key={`${change.path}-${index}`}
               onClick={() =>
                 document
-                  .querySelector<HTMLElement>(
+                  .querySelector<HTMLElement>('[data-testid="after-frame"]')
+                  ?.querySelector<HTMLElement>(
                     `[data-id="${CSS.escape(change.elementId ?? '')}"]`,
                   )
                   ?.scrollIntoView({ behavior: 'smooth', block: 'center' })

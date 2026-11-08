@@ -36,7 +36,9 @@ function json(
 function side(repo: Repo, revision: string | undefined) {
   return revision === 'WORKTREE'
     ? repo.workingTree()
-    : repo.at(revision ? repo.resolve(revision) : undefined);
+    : revision === 'ROOT'
+      ? repo.at(undefined)
+      : repo.at(revision ? repo.resolve(revision) : undefined);
 }
 
 export function createSession(
@@ -112,7 +114,17 @@ export function dacLive(root: string, debounce = 15): Plugin {
           if (url.pathname === '/__dac/revision') {
             const revision = url.searchParams.get('rev') ?? 'HEAD';
             const result = side(repo, revision);
-            return json(res, result.ok ? result.project : result);
+            return json(
+              res,
+              result.ok
+                ? result.project
+                : {
+                    ...result,
+                    error: result.diagnostics
+                      .map((diagnostic) => diagnostic.message)
+                      .join('\n'),
+                  },
+            );
           }
           if (url.pathname === '/__dac/diff') {
             const before = side(repo, url.searchParams.get('before') ?? 'HEAD');
@@ -121,7 +133,18 @@ export function dacLive(root: string, debounce = 15): Plugin {
               url.searchParams.get('after') ?? 'WORKTREE',
             );
             if (!before.ok || !after.ok)
-              return json(res, { before, after, changes: [], text: '' });
+              return json(res, {
+                before,
+                after,
+                changes: [],
+                text: '',
+                error: [
+                  ...(before.ok ? [] : before.diagnostics),
+                  ...(after.ok ? [] : after.diagnostics),
+                ]
+                  .map((diagnostic) => diagnostic.message)
+                  .join('\n'),
+              });
             const result = compare(before.project, after.project);
             return json(res, {
               before: before.project,

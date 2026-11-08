@@ -37,3 +37,9 @@ Reviewer: claude (Sonnet), findings recorded by the lead. Scope clean: only allo
 - Only `prop-changed` entries are listed/clickable; list added/removed/moved too.
 - `/__dac/diff` returns 200 with `changes: []` when a side fails to compile and `/__dac/revision` returns diagnostics as 200; show the diagnostics in the UI.
 - Outline colour logic is duplicated (Render.tsx twice + a CSS block in App.tsx); use one map.
+
+## Fixes
+
+- Corrected history selection to compare parent → selected commit, using `ROOT` for root commits.
+- Added endpoint, history-panel, URL-selection, and `marksFor` coverage, with `marksFor` exported for focused testing.
+- Added non-git history hiding, shared comparison theming, after-frame-scoped scrolling, all change kinds in the change list, diagnostic display for failed revisions, and centralized diff colors.
