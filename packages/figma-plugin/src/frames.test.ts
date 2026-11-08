@@ -707,7 +707,7 @@ test('IR sizing overrides only requested instance axes and keeps library default
     });
     expect((await exportLibrary(target, source)).instances).toBe(1);
     const instance = target.page.children[0]!.children[0] as FakeInstance;
-    expect(instance.horizontal).toBe(width === 'fill' ? 'FILL' : 'FIXED');
+    expect(instance.horizontal).toBe(width === 'token' ? 'FIXED' : 'FILL');
     expect(instance.vertical).toBe('HUG');
     if (width === 'token') expect(instance.width).toBe(240);
   }
@@ -1149,3 +1149,72 @@ test.each(['bool', 'token', 'asset'] as const)(
     );
   },
 );
+
+test.each(['VERTICAL', 'HORIZONTAL'])(
+  'native slot child sizing follows %s slot',
+  async (axis) => {
+    const source = single();
+    const child = source.ir.screens[0]!.elements[0]!;
+    delete child.props.width;
+    source.ir.screens[0]!.elements = [
+      {
+        ...structuredClone(child),
+        type: 'Sheet',
+        variant: null,
+        props: {},
+        children: [child],
+      },
+    ];
+    const target = library(source);
+    const main = target.entries.get(source.figmaKeys.Sheet!) as FakeComponent;
+    const create = main.createInstance.bind(main);
+    main.createInstance = () => {
+      const instance = create();
+      const slot = instance.findOne((n) => n.type === 'SLOT')!;
+      slot.layoutMode = axis;
+      slot.appendChild(Object.assign(new FakeNode(), { name: 'Sample' }));
+      return instance;
+    };
+    await exportLibrary(target, source);
+    const slot = flatten(target.page.children).find((n) => n.type === 'SLOT')!;
+    expect(slot.children).toHaveLength(1);
+    expect(slot.children[0]!.horizontal).toBe(
+      axis === 'VERTICAL' ? 'FILL' : 'FIXED',
+    );
+  },
+);
+
+test('single-screen export starts after unrelated page content', () => {
+  const target = fake();
+  const existing = new FakeNode();
+  existing.x = 1000;
+  existing.width = 500;
+  target.page.appendChild(existing);
+  buildFrames(target.api, target.page as unknown as PageNode, bundle, [
+    'ListingDetail',
+  ]);
+  expect(target.page.children[1]!.x).toBe(1580);
+  expect(existing.x).toBe(1000);
+});
+
+test('native slot without DAC children preserves library defaults', async () => {
+  const source = single();
+  const el = source.ir.screens[0]!.elements[0]!;
+  el.type = 'Sheet';
+  el.variant = null;
+  el.props = {};
+  el.children = [];
+  const target = library(source);
+  const main = target.entries.get(source.figmaKeys.Sheet!) as FakeComponent;
+  const create = main.createInstance.bind(main);
+  const sample = new FakeNode();
+  main.createInstance = () => {
+    const instance = create();
+    instance.findOne((n) => n.type === 'SLOT')!.appendChild(sample);
+    return instance;
+  };
+  await exportLibrary(target, source);
+  const slot = flatten(target.page.children).find((n) => n.type === 'SLOT')!;
+  expect(slot.children).toEqual([sample]);
+  expect(sample.removed).toBe(false);
+});

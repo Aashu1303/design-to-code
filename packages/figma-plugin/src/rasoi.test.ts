@@ -6,6 +6,7 @@ import { buildFlow, type FlowPage } from './flow.js';
 import {
   FakeComponent,
   FakeInstance,
+  FakeNode,
   FakeSet,
   flatten,
   library,
@@ -211,6 +212,12 @@ function build(def: Def, children: Record<string, FakeInstance>) {
     const create = c.createInstance.bind(c);
     c.createInstance = () => {
       const instance = create();
+      if (def.slot) {
+        const slot = instance.findOne((node) => node.type === 'SLOT')!;
+        const sample = new FakeNode();
+        sample.name = 'Library sample';
+        slot.appendChild(sample);
+      }
       for (const [name, part] of Object.entries(def.exposed ?? {})) {
         const nestedInstance = children[part]!.main.createInstance();
         nestedInstance.name = name;
@@ -324,4 +331,19 @@ test('nested labels, amounts and dialog buttons are set on exposed instances', a
     n.data.dacGap ? [n.data.dacGap] : [],
   );
   expect(gaps).toEqual([]);
+});
+
+test('Rasoi slots replace samples and column bill rows stretch', async () => {
+  const { page } = await exportRasoi();
+  const all = flatten(page.children);
+  const cards = all.filter((n) => n.data.dacComponent === 'AppCard');
+  expect(cards.length).toBeGreaterThan(0);
+  for (const card of cards) {
+    const slot = card.findOne((n) => n.type === 'SLOT')!;
+    expect(slot.children.length).toBeGreaterThan(0);
+    expect(slot.children.every((n) => n.name !== 'Library sample')).toBe(true);
+  }
+  const rows = all.filter((n) => n.data.dacComponent === 'BillLineRow');
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) expect(row.horizontal).toBe('FILL');
 });

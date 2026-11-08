@@ -35,11 +35,42 @@ export interface FrameJob {
   y?: number;
   data?: Record<string, string>;
   existing?: FrameNode;
+  presentation?: 'sheet' | 'modal' | undefined;
+}
+
+export const pageRight = (page: Pick<PageNode, 'children'>) =>
+  page.children.reduce(
+    (right, node) => Math.max(right, (node.x ?? 0) + node.width + 80),
+    0,
+  );
+
+export function presentationOf(
+  project: ir.Project,
+  name: string,
+): 'sheet' | 'modal' | undefined {
+  const found = new Set<string>();
+  const walk = (elements: ir.Element[]) => {
+    for (const el of elements) {
+      for (const { action } of el.interactions)
+        if (action.kind === 'go' && action.screen === name)
+          found.add(action.presentation);
+      walk(el.children);
+    }
+  };
+  for (const screen of project.screens) {
+    walk(screen.elements);
+    for (const state of screen.states)
+      walk(state.effects.map((effect) => effect.element));
+  }
+  const only = [...found][0];
+  return found.size === 1 && (only === 'sheet' || only === 'modal')
+    ? only
+    : undefined;
 }
 
 export function buildFrameJobs(
   api: FrameApi,
-  page: Pick<PageNode, 'appendChild'>,
+  page: Pick<PageNode, 'appendChild' | 'children'>,
   bundle: Bundle,
   jobs: FrameJob[],
   variables: Variable[] = [],
@@ -203,6 +234,8 @@ export function buildFrameJobs(
         try {
           parent.appendChild(instance);
           identify(instance, el);
+          if (!el.props.width && parent.layoutMode === 'VERTICAL')
+            instance.layoutSizingHorizontal = 'FILL';
           size(instance, el);
           if (el.children.length) {
             const name = bundle.figmaMapping?.components[el.type]?.slot;
@@ -228,6 +261,7 @@ export function buildFrameJobs(
               throw new Error(
                 `slot layer ${name} is a frame, not an editable slot; make it a Figma slot in the library`,
               );
+            const defaults = [...slot.children];
             const staging = createFrame();
             staging.layoutMode = slot.layoutMode;
             const saved = {
@@ -243,6 +277,7 @@ export function buildFrameJobs(
                 element(child, staging, slot.layoutMode === 'HORIZONTAL');
               for (const child of [...staging.children])
                 slot.appendChild(child);
+              for (const child of defaults) child.remove();
             } catch (error) {
               for (const node of created.slice(start).reverse())
                 if (!node.removed) node.remove();
@@ -416,6 +451,16 @@ export function buildFrameJobs(
         frame.paddingBottom = profile.safeArea.bottom;
         frame.paddingLeft = profile.safeArea.leading;
         frame.paddingRight = profile.safeArea.trailing;
+        if (job.presentation) {
+          frame.fills = [];
+          frame.paddingTop = 0;
+          frame.paddingBottom = 0;
+          frame.paddingLeft = 0;
+          frame.paddingRight = 0;
+          frame.layoutSizingVertical = 'HUG';
+          if (job.presentation === 'modal')
+            frame.layoutSizingHorizontal = 'HUG';
+        }
       };
       // An existing frame keeps its node and position; contents swap in only after the new tree built.
       const frame = job.existing ?? createFrame();
@@ -458,14 +503,14 @@ export function buildFrameJobs(
 
 export function buildFrames(
   api: FrameApi,
-  page: Pick<PageNode, 'appendChild'>,
+  page: Pick<PageNode, 'appendChild' | 'children'>,
   bundle: Bundle,
   screens: string[],
   variables: Variable[] = [],
   instanceFor?: InstanceFactory,
 ): BuildReport {
   const jobs: FrameJob[] = [];
-  let x = 0;
+  let x = pageRight(page);
   for (const screen of bundle.ir.screens.filter((s) =>
     screens.includes(s.name),
   ))
@@ -477,6 +522,7 @@ export function buildFrames(
         name: `${screen.name} · ${profile.name}`,
         profile,
         elements: screen.elements,
+        presentation: presentationOf(bundle.ir, screen.name),
         x,
       });
       x += profile.viewport.width + 80;
@@ -486,7 +532,7 @@ export function buildFrames(
 
 export async function buildLibraryFrames(
   api: FrameApi & LibraryApi,
-  page: Pick<PageNode, 'appendChild'>,
+  page: Pick<PageNode, 'appendChild' | 'children'>,
   bundle: Bundle,
   screens: string[],
   variables: Variable[] = [],
