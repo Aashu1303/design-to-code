@@ -352,6 +352,47 @@ describe('compile', () => {
     expect(variant.states[0]?.inheritedFrom).toBe('Home');
   });
 
+  it('re-materializes composed targets for state and screen variant overrides', () => {
+    const result = compile([
+      {
+        path: 'components.dac',
+        source:
+          'use ds@1.0\ncomponent Text native\n  props\n    text: Text\ncomponent Card\n  props\n    title: Text\n  Stack\n    Text\n      text: title\n',
+      },
+      {
+        path: 'screens.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Card\n    id: card\n    title: "a"\n  state saved\n    card\n      title: "b"\nscreen Home.v extends Home\n  card\n    title: "v"\n',
+      },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    const home = result.project!.screens.find(
+      (screen) => screen.name === 'Home',
+    )!;
+    const variant = result.project!.screens.find(
+      (screen) => screen.name === 'Home.v',
+    )!;
+    const textValue = (element: (typeof home.elements)[number]) =>
+      element.children[0]?.children[0]?.props.text?.value;
+    expect(textValue(home.elements[0]!)).toMatchObject({
+      kind: 'string',
+      value: 'a',
+    });
+    expect(textValue(home.states[0]!.effects[0]!.element)).toMatchObject({
+      kind: 'string',
+      value: 'b',
+    });
+    expect(textValue(variant.elements[0]!)).toMatchObject({
+      kind: 'string',
+      value: 'v',
+    });
+  });
+
   it('reports an inherited state pin missing from a replacement screen', () => {
     const result = compile([
       {

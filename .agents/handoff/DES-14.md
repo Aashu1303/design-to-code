@@ -121,3 +121,7 @@ Verification for B1: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm form
 - **B3:** Pinned children projected through composed slots now restart the screen id path as pinned children already did for native slots. Added a test covering both, including a state targeting the composed slot pin.
 
 Verification for B2/B3/B5/B6: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+
+- **B4:** State effects and override-form screen variants now re-materialize pinned source targets from their templates using merged effective props and interactions. This re-substitutes changed props into expanded descendants; added a composed Card test checking both the saved-state effect and screen variant subtree.
+
+Verification for B4: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.

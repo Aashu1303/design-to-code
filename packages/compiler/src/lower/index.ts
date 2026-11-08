@@ -1025,6 +1025,7 @@ function lower(files: CompileFile[]): CompileResult {
       stateBlocks.set(`${screenName}.${name(state.name)}`, state);
   }
   const componentRoots = new Map<string, TemplateElement>();
+  const screenTemplates = new Map<string, Map<string, TemplateElement>>();
   const componentSource = new Map(
     decls
       .filter(({ block }) => block.kind === 'component')
@@ -1284,6 +1285,7 @@ function lower(files: CompileFile[]): CompileResult {
       const elBlocks = kids(b, 'element');
       const screenBase = name(b.name);
       const siblingCounts = new Map<string, number>();
+      const templatesByPin = new Map<string, TemplateElement>();
       const elements: Element[] = elBlocks.map((el) => {
         const componentName = name(el.name);
         const ordinal = (siblingCounts.get(componentName) ?? 0) + 1;
@@ -1294,8 +1296,57 @@ function lower(files: CompileFile[]): CompileResult {
             ? `${screenBase}:${pin.value}`
             : `${screenBase}:${componentName}[${ordinal}]`;
         const te = template(el, elementId, new Set());
+        const indexPins = (node: TemplateElement) => {
+          const segment = node.localId.split('/').at(-1) ?? '';
+          if (/^[a-z]/.test(segment))
+            templatesByPin.set(`${screenBase}:${segment}`, node);
+          node.children.forEach((child) => {
+            if ('localId' in child) indexPins(child);
+          });
+        };
+        indexPins(te);
         return expand(te, components, componentRoots, elementId, screenBase);
       });
+      const screenIrName = b.variant
+        ? `${name(b.name)}.${b.variant.text}`
+        : name(b.name);
+      screenTemplates.set(screenIrName, templatesByPin);
+      const rematerialize = (
+        original: Element,
+        overrideProps: Record<string, IRProperty>,
+        overrideInteractions: Interaction[],
+      ): Element => {
+        const sourceTemplate = templatesByPin.get(original.id);
+        if (!sourceTemplate)
+          return {
+            ...original,
+            props: { ...original.props, ...overrideProps },
+            interactions: [...original.interactions, ...overrideInteractions],
+          };
+        const props = { ...sourceTemplate.props };
+        for (const [key, property] of Object.entries(overrideProps))
+          props[key] = {
+            value: property.value as TemplateValue,
+            span: property.span,
+          };
+        const interactions = [
+          ...sourceTemplate.interactions.filter(
+            (current) =>
+              !overrideInteractions.some(
+                (next) => next.trigger === current.trigger,
+              ),
+          ),
+          ...overrideInteractions,
+        ];
+        const rebuilt = expand(
+          { ...sourceTemplate, props, interactions },
+          components,
+          componentRoots,
+          original.id,
+          screenBase,
+        );
+        return { ...rebuilt, props: { ...rebuilt.props, ...overrideProps } };
+      };
       const states: IRState[] = kids(b, 'state').map((st) => {
         const lowered = lowerOverrides(
           kids(st, 'group'),
@@ -1306,6 +1357,7 @@ function lower(files: CompileFile[]): CompileResult {
           'DAC011',
           undefined,
           expectedTypeFor,
+          rematerialize,
         );
         return {
           name: name(st.name),
@@ -1347,6 +1399,43 @@ function lower(files: CompileFile[]): CompileResult {
         'DAC011',
         undefined,
         expectedTypeFor,
+        (original, overrideProps, overrideInteractions) => {
+          const sourceTemplate = screenTemplates
+            .get(base.name)
+            ?.get(original.id);
+          if (!sourceTemplate)
+            return {
+              ...original,
+              props: { ...original.props, ...overrideProps },
+              interactions: [...original.interactions, ...overrideInteractions],
+            };
+          const templateProps = { ...sourceTemplate.props };
+          for (const [key, property] of Object.entries(overrideProps))
+            templateProps[key] = {
+              value: property.value as TemplateValue,
+              span: property.span,
+            };
+          const interactions = [
+            ...sourceTemplate.interactions.filter(
+              (current) =>
+                !overrideInteractions.some(
+                  (next) => next.trigger === current.trigger,
+                ),
+            ),
+            ...overrideInteractions,
+          ];
+          const rebuilt = expand(
+            { ...sourceTemplate, props: templateProps, interactions },
+            components,
+            componentRoots,
+            original.id,
+            base.name,
+          );
+          return {
+            ...rebuilt,
+            props: { ...rebuilt.props, ...overrideProps },
+          };
+        },
       );
       variant.elements = lowered.elements;
     }
@@ -1362,6 +1451,47 @@ function lower(files: CompileFile[]): CompileResult {
         'DAC031',
         variant.name,
         expectedTypeFor,
+        (original, overrideProps, overrideInteractions) => {
+          const sourceTemplate = screenTemplates
+            .get(
+              variant.variantOf!.form === 'replacement'
+                ? variant.name
+                : base.name,
+            )
+            ?.get(original.id);
+          if (!sourceTemplate)
+            return {
+              ...original,
+              props: { ...original.props, ...overrideProps },
+              interactions: [...original.interactions, ...overrideInteractions],
+            };
+          const templateProps = { ...sourceTemplate.props };
+          for (const [key, property] of Object.entries(overrideProps))
+            templateProps[key] = {
+              value: property.value as TemplateValue,
+              span: property.span,
+            };
+          const interactions = [
+            ...sourceTemplate.interactions.filter(
+              (current) =>
+                !overrideInteractions.some(
+                  (next) => next.trigger === current.trigger,
+                ),
+            ),
+            ...overrideInteractions,
+          ];
+          const rebuilt = expand(
+            { ...sourceTemplate, props: templateProps, interactions },
+            components,
+            componentRoots,
+            original.id,
+            base.name,
+          );
+          return {
+            ...rebuilt,
+            props: { ...rebuilt.props, ...overrideProps },
+          };
+        },
       );
       return {
         name: state.name,
@@ -1716,6 +1846,11 @@ function lowerOverrides(
     type: string,
     property: string,
   ) => string | undefined = () => undefined,
+  rematerialize?: (
+    original: Element,
+    overrideProps: Record<string, IRProperty>,
+    overrideInteractions: Interaction[],
+  ) => Element,
 ): {
   overrides: Override[];
   effects: { target: string; element: Element }[];
@@ -1788,19 +1923,21 @@ function lowerOverrides(
         if (interaction) overrideInteractions.push(interaction);
       }
     }
-    const patched: Element = {
-      ...original,
-      props: { ...original.props, ...overrideProps },
-      interactions: [
-        ...original.interactions.filter(
-          (current) =>
-            !overrideInteractions.some(
-              (next) => next.trigger === current.trigger,
+    const patched: Element = rematerialize
+      ? rematerialize(original, overrideProps, overrideInteractions)
+      : {
+          ...original,
+          props: { ...original.props, ...overrideProps },
+          interactions: [
+            ...original.interactions.filter(
+              (current) =>
+                !overrideInteractions.some(
+                  (next) => next.trigger === current.trigger,
+                ),
             ),
-        ),
-        ...overrideInteractions,
-      ],
-    };
+            ...overrideInteractions,
+          ],
+        };
     overrides.push({
       target,
       props: overrideProps,
