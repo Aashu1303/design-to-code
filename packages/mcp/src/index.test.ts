@@ -32,17 +32,19 @@ async function connect(root = listing) {
   };
 }
 
-test('lists the six read tools', async () => {
+test('lists the read and write tools', async () => {
   const [a, b] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'test', version: '0.0.0' });
   await Promise.all([createServer(listing).connect(a), client.connect(b)]);
   const { tools } = await client.listTools();
   expect(tools.map((t) => t.name).sort()).toEqual([
+    'apply_edit',
     'get_component',
     'get_screen',
     'list_components',
     'list_screens',
     'list_tokens',
+    'update_screen',
     'validate',
   ]);
 });
