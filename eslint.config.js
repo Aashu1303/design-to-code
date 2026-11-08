@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/node_modules/**',
       'actions-runner/**',
+      'packages/tree-sitter-dac/grammar.js',
+      'packages/zed/target/**',
     ],
   },
   js.configs.recommended,

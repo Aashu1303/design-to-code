@@ -1,0 +1,182 @@
+====================
+tap and longpress
+====================
+
+screen A
+  targets: [web/desktop]
+  Button
+    on tap: go B
+    on longpress: state saved
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (interaction
+        (trigger)
+        (go_action
+          (screen_ref
+            (upper_name))))
+      (interaction
+        (trigger)
+        (state_action
+          (lower_name))))))
+
+====================
+go variants and presentations
+====================
+
+screen A
+  targets: [web/desktop]
+  Button
+    on tap: go ContactSheet as sheet
+  Button
+    on tap: go Confirm as modal
+  Button
+    on tap: go ListingDetail.empty
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (interaction
+        (trigger)
+        (go_action
+          (screen_ref
+            (upper_name))
+          (presentation))))
+    (element
+      (upper_name)
+      (interaction
+        (trigger)
+        (go_action
+          (screen_ref
+            (upper_name))
+          (presentation))))
+    (element
+      (upper_name)
+      (interaction
+        (trigger)
+        (go_action
+          (screen_ref
+            (upper_name)
+            (lower_name)))))))
+
+====================
+back and state default
+====================
+
+screen A
+  targets: [web/desktop]
+  Button
+    on tap: back
+  Button
+    on longpress: state default
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (interaction
+        (trigger)
+        (back_action)))
+    (element
+      (upper_name)
+      (interaction
+        (trigger)
+        (state_action
+          (lower_name))))))
+
+====================
+part actions (decision 0007)
+====================
+
+screen Bills
+  targets: [android/compact]
+  AppBottomBar.bills
+    on tap pantry: go Pantry
+    on tap balances: go Balances
+  ConfirmDialog
+    title: "Delete this bill?"
+    on tap cancel: back
+    on tap confirm: go Bills
+    on longpress confirm: state done
+  AppTopBar
+    back: true
+    on tap back: back
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (lower_name)
+      (interaction
+        (trigger)
+        (lower_name)
+        (go_action
+          (screen_ref
+            (upper_name))))
+      (interaction
+        (trigger)
+        (lower_name)
+        (go_action
+          (screen_ref
+            (upper_name)))))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (string
+          (string_content)))
+      (interaction
+        (trigger)
+        (lower_name)
+        (back_action))
+      (interaction
+        (trigger)
+        (lower_name)
+        (go_action
+          (screen_ref
+            (upper_name))))
+      (interaction
+        (trigger)
+        (lower_name)
+        (state_action
+          (lower_name))))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (boolean))
+      (interaction
+        (trigger)
+        (lower_name)
+        (back_action)))))

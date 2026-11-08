@@ -1,0 +1,176 @@
+====================
+screen with states
+====================
+
+screen ListingDetail
+  targets: [ios/iphone-15, android/compact]
+
+  NavBar
+    leading: back
+    title: "Home"
+    IconButton
+      id: save
+      icon: heart
+
+  Stack
+    gap: md
+    ImagePager
+      images: [photo-1, photo-2]
+      ratio: 16:9
+
+  state saved
+    save
+      icon: heart-filled
+      on tap: state default
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)
+        (profile_name)))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (lower_name))
+      (property
+        (lower_name)
+        (string
+          (string_content)))
+      (element
+        (upper_name)
+        (property
+          (lower_name)
+          (lower_name))
+        (property
+          (lower_name)
+          (lower_name))))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (lower_name))
+      (element
+        (upper_name)
+        (property
+          (lower_name)
+          (list
+            (lower_name)
+            (lower_name)))
+        (property
+          (lower_name)
+          (ratio))))
+    (state_block
+      (lower_name)
+      (override_group
+        (lower_name)
+        (property
+          (lower_name)
+          (lower_name))
+        (interaction
+          (trigger)
+          (state_action
+            (lower_name)))))))
+
+====================
+screen variant with override groups
+====================
+
+screen ListingDetail.empty extends ListingDetail
+  save
+    icon: heart
+  title
+    text: "Nothing"
+
+--------------------
+
+(source_file
+  (screen_variant_declaration
+    (upper_name)
+    (lower_name)
+    (upper_name)
+    (override_group
+      (lower_name)
+      (property
+        (lower_name)
+        (lower_name)))
+    (override_group
+      (lower_name)
+      (property
+        (lower_name)
+        (string
+          (string_content))))))
+
+====================
+screen variant with replacement tree
+====================
+
+screen ListingDetail.full extends ListingDetail
+  Stack
+    EmptyState.noListings
+
+--------------------
+
+(source_file
+  (screen_variant_declaration
+    (upper_name)
+    (lower_name)
+    (upper_name)
+    (element
+      (upper_name)
+      (element
+        (upper_name)
+        (lower_name)))))
+
+====================
+multiple declarations and dedents
+====================
+
+screen A
+  targets: [ios/iphone-15]
+  Stack
+    Row
+      Text
+        text: "x"
+    Text
+      text: "y"
+
+screen B
+  targets: [web/desktop]
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (element
+        (upper_name)
+        (element
+          (upper_name)
+          (property
+            (lower_name)
+            (string
+              (string_content)))))
+      (element
+        (upper_name)
+        (property
+          (lower_name)
+          (string
+            (string_content))))))
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))))

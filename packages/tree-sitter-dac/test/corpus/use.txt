@@ -1,0 +1,77 @@
+====================
+use with two-part version
+====================
+
+use acme-ds@3.2
+
+--------------------
+
+(source_file
+  (use_declaration
+    (lower_name)
+    (version)))
+
+====================
+use with three-part version
+====================
+
+use acme-ds@3.2.1
+
+--------------------
+
+(source_file
+  (use_declaration
+    (lower_name)
+    (version)))
+
+====================
+use without trailing newline
+====================
+
+use acme-ds@3.2
+
+--------------------
+
+(source_file
+  (use_declaration
+    (lower_name)
+    (version)))
+
+====================
+comments and blank lines
+====================
+
+# leading comment
+
+use acme-ds@3.2  # trailing
+
+# between
+screen A
+  targets: [ios/iphone-15]
+  Stack # element comment
+    # comment inside
+
+    gap: md
+
+--------------------
+
+(source_file
+  (comment)
+  (use_declaration
+    (lower_name)
+    (version)
+    (comment))
+  (comment)
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (comment)
+      (comment)
+      (property
+        (lower_name)
+        (lower_name)))))

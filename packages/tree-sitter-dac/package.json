@@ -1,0 +1,14 @@
+{
+  "name": "tree-sitter-dac",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tree-sitter grammar for Design-as-Code (.dac) files.",
+  "license": "MIT",
+  "scripts": {
+    "generate": "tree-sitter generate",
+    "test": "tree-sitter generate && tree-sitter test && node scripts/parse-all.mjs"
+  },
+  "devDependencies": {
+    "tree-sitter-cli": "^0.25.10"
+  }
+}

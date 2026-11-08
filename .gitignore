@@ -9,3 +9,6 @@ coverage/
 *.tsbuildinfo
 *.bundle.json
 actions-runner/
+target/
+packages/zed/grammars/
+packages/zed/extension.wasm

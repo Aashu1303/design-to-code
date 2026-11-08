@@ -89,6 +89,7 @@ Then ask, for example: "Create a variant of ListingDetail with the host card abo
 ## Editor
 
 - **VS Code / Cursor:** `pnpm --filter @dac/vscode package`, then install the `.vsix` (see `packages/vscode/README.md`).
+- **Zed:** Extensions → Install Dev Extension → `packages/zed` (see `packages/zed/README.md`).
 - **Neovim and other editors:** run `pnpm exec dac-lsp --stdio` as a language server (see `packages/lsp/README.md`).
 
 ## Figma

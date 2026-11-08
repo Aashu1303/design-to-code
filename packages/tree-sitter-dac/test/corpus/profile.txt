@@ -1,0 +1,58 @@
+====================
+profile with safe area
+====================
+
+profile ios/iphone-15
+  platform: ios
+  viewport: 393x852
+  density: 3
+  safeArea
+    top: 59
+    bottom: 34
+
+--------------------
+
+(source_file
+  (profile_declaration
+    (profile_name)
+    (property
+      (lower_name)
+      (lower_name))
+    (property
+      (lower_name)
+      (size))
+    (property
+      (lower_name)
+      (number))
+    (override_group
+      (lower_name)
+      (property
+        (lower_name)
+        (number))
+      (property
+        (lower_name)
+        (number)))))
+
+====================
+profile minimal
+====================
+
+profile android/compact
+  platform: android
+  viewport: 360x800
+  density: 2.5
+
+--------------------
+
+(source_file
+  (profile_declaration
+    (profile_name)
+    (property
+      (lower_name)
+      (lower_name))
+    (property
+      (lower_name)
+      (size))
+    (property
+      (lower_name)
+      (number))))

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://tree-sitter.github.io/tree-sitter/assets/schemas/config.schema.json",
+  "grammars": [
+    {
+      "name": "dac",
+      "camelcase": "Dac",
+      "scope": "source.dac",
+      "path": ".",
+      "file-types": ["dac"],
+      "highlights": "queries/highlights.scm"
+    }
+  ],
+  "metadata": {
+    "version": "0.0.0",
+    "license": "MIT",
+    "description": "Design-as-Code grammar for tree-sitter",
+    "links": {
+      "repository": "https://github.com/Aashu1303/design-to-code"
+    }
+  }
+}

@@ -1,1 +1,2 @@
 *.bundle.json
+packages/tree-sitter-dac/src/
