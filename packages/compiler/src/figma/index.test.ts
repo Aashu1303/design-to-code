@@ -28,6 +28,20 @@ test('loads a checked mapping with the project, independently of file order', ()
   expect(result.diagnostics).toEqual([]);
   expect(result.project?.components[0]?.native).toBe(true);
   expect(result.figmaMapping).toEqual(mapping);
+  const reference = result.symbols.find(
+    (symbol) => symbol.file === 'ds/figma.json',
+  );
+  expect(reference).toMatchObject({
+    kind: 'component',
+    name: 'Button',
+    declaration: false,
+  });
+  expect(
+    files[1]!.source.slice(
+      reference!.range.start.offset,
+      reference!.range.end.offset,
+    ),
+  ).toBe('Button');
   expect(compile([...files].reverse())).toEqual(result);
   expect(compile([component]).diagnostics).toEqual([]);
 });

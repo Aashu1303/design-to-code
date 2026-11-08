@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Diagnostic, SourceRange } from '../diagnostics.js';
 import type { Component } from '../ir/index.js';
-import type { CompileFile } from '../lower/types.js';
+import type { CompileFile, SymbolEntry } from '../lower/types.js';
 import { diagnostic } from '../lower/diagnostics.js';
 import { keyRanges, range, syntaxErrorOffset } from '../tokens/json.js';
 
@@ -33,6 +33,7 @@ export function loadFigmaMapping(
   components: Component[],
 ) {
   const diagnostics: Diagnostic[] = [];
+  const symbols: SymbolEntry[] = [];
   let mapping: FigmaMapping | undefined;
   const mappingFiles = files
     .filter((file) => /(^|\/)figma\.json$/.test(file.path))
@@ -96,6 +97,13 @@ export function loadFigmaMapping(
         );
         continue;
       }
+      symbols.push({
+        kind: 'component',
+        name,
+        file: file.path,
+        range: at(['components', name]),
+        declaration: false,
+      });
       for (const variant of Object.keys(entry.variants))
         if (!component.variants.some((candidate) => candidate.name === variant))
           report(
@@ -127,5 +135,5 @@ export function loadFigmaMapping(
           );
       }
   }
-  return { mapping, diagnostics };
+  return { mapping, diagnostics, symbols };
 }

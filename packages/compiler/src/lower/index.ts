@@ -316,6 +316,7 @@ function lower(files: CompileFile[]): CompileResult {
   }
   const figma = loadFigmaMapping(sortedFiles, components);
   diagnostics.push(...figma.diagnostics);
+  symbols.push(...figma.symbols);
   for (const variant of screens.filter((screen) => screen.variantOf)) {
     const base = screens.find(
       (screen) => screen.name === variant.variantOf!.base,
