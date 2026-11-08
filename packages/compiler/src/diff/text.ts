@@ -67,9 +67,79 @@ function actions(value: Json | undefined): string {
       .join(', ') || 'none'
   );
 }
+type Obj = { [key: string]: Json };
+const obj = (v: Json | undefined): Obj =>
+  v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const named = (v: Json | undefined): Map<string, Obj> =>
+  new Map(
+    (Array.isArray(v) ? v : []).map((x) => [String(obj(x).name), obj(x)]),
+  );
+const same = (a: Json | undefined, b: Json | undefined) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+function typeName(t: Json | undefined): string {
+  const x = obj(t);
+  if (x.kind === 'ds') return String(x.name);
+  if (x.kind === 'component') return String(x.component);
+  if (x.kind === 'list') return `list of ${typeName(x.of)}`;
+  return String(x.kind ?? 'unknown');
+}
+
+/** What changed inside a design-system component, one readable phrase each. */
+export function componentDetails(change: Change): string[] {
+  const a = obj(change.before),
+    b = obj(change.after),
+    name = change.path,
+    out: string[] = [];
+  const kind = (k: string) => (k === 'prop' ? 'prop' : 'variant');
+  for (const [key, list] of [
+    ['props', 'prop'],
+    ['variants', 'variant'],
+  ] as const) {
+    const old = named(a[key]),
+      next = named(b[key]);
+    for (const [n, y] of next) {
+      const x = old.get(n);
+      if (!x) {
+        out.push(
+          `${name}: ${kind(list)} added ${n}${list === 'prop' ? ` (${typeName(y.type)}${y.default != null ? `, default ${display(y.default)}` : ''})` : ''}`,
+        );
+      } else if (list === 'prop') {
+        if (!same(x.type, y.type))
+          out.push(
+            `${name}: prop ${n} type ${typeName(x.type)} → ${typeName(y.type)}`,
+          );
+        if (!same(x.default, y.default))
+          out.push(
+            `${name}: default ${n} ${display(x.default)} → ${display(y.default)}`,
+          );
+      } else {
+        const xv = obj(x.values),
+          yv = obj(y.values);
+        for (const p of [...new Set([...Object.keys(xv), ...Object.keys(yv)])])
+          if (!same(xv[p], yv[p]))
+            out.push(
+              `${name}: variant ${n} ${p} ${display(obj(xv[p]).value)} → ${display(obj(yv[p]).value)}`,
+            );
+      }
+    }
+    for (const n of old.keys())
+      if (!next.has(n)) out.push(`${name}: ${kind(list)} removed ${n}`);
+  }
+  if (a.extends !== b.extends)
+    out.push(`${name}: extends ${display(a.extends)} → ${display(b.extends)}`);
+  if (a.native !== b.native)
+    out.push(`${name}: ${b.native ? 'now native' : 'now composed'}`);
+  if (!same(a.slot, b.slot)) out.push(`${name}: slot changed`);
+  if (!same(a.root, b.root)) out.push(`${name}: layout changed`);
+  return out.length > 0 ? out : [`${name}: definition changed`];
+}
+
 export function formatDiffText(changes: Change[]): string {
   return changes
-    .map((c) => {
+    .flatMap((c) => {
+      if (c.kind === 'component-changed')
+        return componentDetails(c).map((d) => `Design system: ${d}`);
       let description = `${c.kind.replaceAll('-', ' ')} ${c.path}`;
       if (c.kind === 'element-added' || c.kind === 'element-removed') {
         const split = c.path.lastIndexOf('/');
@@ -107,7 +177,7 @@ export function formatDiffText(changes: Change[]): string {
       }
       if (c.inheritedFrom)
         description += ` (inherited from ${c.inheritedFrom})`;
-      return `${c.screen ?? 'Design system'}: ${description}`;
+      return [`${c.screen ?? 'Design system'}: ${description}`];
     })
     .join('\n');
 }

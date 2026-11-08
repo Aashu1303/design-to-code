@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`semantic diff compiled fixtures > composed-slot > text 1`] = `
-"Design system: component changed Card
+"Design system: Card: layout changed
 ListingDetail: prop changed Card/Stack/Row/AttributeRow[Changed].label ("Inner" → "Changed")"
 `;
 
@@ -194,7 +194,10 @@ exports[`semantic diff compiled fixtures > composed-slot 1`] = `
 ]
 `;
 
-exports[`semantic diff compiled fixtures > definition-default > text 1`] = `"Design system: component changed Button"`;
+exports[`semantic diff compiled fixtures > definition-default > text 1`] = `
+"Design system: Button: variant primary label "Go" → "Next"
+Design system: Button: variant secondary label "Go" → "Next""
+`;
 
 exports[`semantic diff compiled fixtures > definition-default 1`] = `
 [
@@ -319,7 +322,7 @@ exports[`semantic diff compiled fixtures > definition-default 1`] = `
 ]
 `;
 
-exports[`semantic diff compiled fixtures > definition-prop > text 1`] = `"Design system: component changed HostCard"`;
+exports[`semantic diff compiled fixtures > definition-prop > text 1`] = `"Design system: HostCard: prop added bio (text)"`;
 
 exports[`semantic diff compiled fixtures > definition-prop 1`] = `
 [
@@ -402,7 +405,7 @@ exports[`semantic diff compiled fixtures > definition-prop 1`] = `
 ]
 `;
 
-exports[`semantic diff compiled fixtures > definition-variant > text 1`] = `"Design system: component changed Button"`;
+exports[`semantic diff compiled fixtures > definition-variant > text 1`] = `"Design system: Button: variant added quiet"`;
 
 exports[`semantic diff compiled fixtures > definition-variant 1`] = `
 [
