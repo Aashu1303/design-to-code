@@ -1,0 +1,7 @@
+use rasoi-ds@1.0
+
+component FileRow native
+  props
+    name: Text
+    detail: Text = "PDF · 84 KB"
+    removable: Bool = false

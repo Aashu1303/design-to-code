@@ -1,0 +1,11 @@
+use rasoi-ds@1.0
+
+screen DeleteBill
+  targets: [android/compact]
+
+  ConfirmDialog
+    title: "Delete this bill?"
+    message: "Everyone loses its split. This cannot be undone."
+    confirmLabel: "Delete"
+    cancelLabel: "Cancel"
+    on tap: back

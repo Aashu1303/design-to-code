@@ -1,0 +1,17 @@
+use rasoi-ds@1.0
+
+component AppButton native
+  props
+    label: Text
+    kind: ButtonKind = primary
+    status: ButtonState = enabled
+    showIcon: Bool = false
+    icon: Icon = add
+  variant primary
+    kind: primary
+  variant secondary
+    kind: secondary
+  variant text
+    kind: text
+  variant destructive
+    kind: destructive

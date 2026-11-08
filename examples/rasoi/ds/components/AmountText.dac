@@ -1,0 +1,12 @@
+use rasoi-ds@1.0
+
+component AmountText native
+  props
+    amount: Text = "₹1,284.50"
+    tone: AmountTone = neutral
+  variant neutral
+    tone: neutral
+  variant owedToYou
+    tone: owedToYou
+  variant youOwe
+    tone: youOwe

@@ -1,0 +1,14 @@
+use rasoi-ds@1.0
+
+component PantryItemRow native
+  props
+    name: Text
+    detail: Text
+    expiryLabel: Text = "2 days left"
+    freshness: Freshness = fresh
+  variant fresh
+    freshness: fresh
+  variant useSoon
+    freshness: useSoon
+  variant expired
+    freshness: expired

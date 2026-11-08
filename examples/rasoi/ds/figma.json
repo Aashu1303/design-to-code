@@ -1,0 +1,619 @@
+{
+  "version": "1",
+  "components": {
+    "AppButton": {
+      "key": "c2e5344412371ff4d48e1e315e9548fd5d7f4ddf",
+      "variants": {
+        "primary": {
+          "properties": {
+            "Variant": "Primary"
+          }
+        },
+        "secondary": {
+          "properties": {
+            "Variant": "Secondary"
+          }
+        },
+        "text": {
+          "properties": {
+            "Variant": "Text"
+          }
+        },
+        "destructive": {
+          "properties": {
+            "Variant": "Destructive"
+          }
+        }
+      },
+      "props": {
+        "label": {
+          "name": "Label#10:0",
+          "kind": "text"
+        },
+        "showIcon": {
+          "name": "Show icon#124:86",
+          "kind": "boolean"
+        },
+        "icon": {
+          "name": "Icon#124:99",
+          "kind": "instance swap",
+          "values": {
+            "add": "2ccf62ed817a466db7321977471eb4cc1e632199"
+          }
+        },
+        "status": {
+          "name": "State",
+          "kind": "variant",
+          "values": {
+            "enabled": "Enabled"
+          }
+        }
+      }
+    },
+    "AppText": {
+      "key": "a26a6650d55036010969ca409d429b4cdc60429a",
+      "variants": {
+        "display": {
+          "properties": {
+            "Style": "Display"
+          }
+        },
+        "title": {
+          "properties": {
+            "Style": "Title"
+          }
+        },
+        "body": {
+          "properties": {
+            "Style": "Body"
+          }
+        },
+        "label": {
+          "properties": {
+            "Style": "Label"
+          }
+        },
+        "caption": {
+          "properties": {
+            "Style": "Caption"
+          }
+        }
+      },
+      "props": {
+        "text": {
+          "name": "Text#10:13",
+          "kind": "text"
+        }
+      }
+    },
+    "ExpiryChip": {
+      "key": "990a37555f2c627bfb2fde5003fedc8e871d6e51",
+      "variants": {
+        "fresh": {
+          "properties": {
+            "Freshness": "Fresh"
+          }
+        },
+        "useSoon": {
+          "properties": {
+            "Freshness": "Use soon"
+          }
+        },
+        "expired": {
+          "properties": {
+            "Freshness": "Expired"
+          }
+        }
+      },
+      "props": {
+        "label": {
+          "name": "Label#10:19",
+          "kind": "text"
+        }
+      }
+    },
+    "AmountText": {
+      "key": "ba61f67d9c0aa7cd4b06ddd38fda7fc1bef602c9",
+      "variants": {
+        "neutral": {
+          "properties": {
+            "Tone": "Neutral"
+          }
+        },
+        "owedToYou": {
+          "properties": {
+            "Tone": "Owed to you"
+          }
+        },
+        "youOwe": {
+          "properties": {
+            "Tone": "You owe"
+          }
+        }
+      },
+      "props": {
+        "amount": {
+          "name": "Amount#124:3",
+          "kind": "text"
+        }
+      }
+    },
+    "MemberAvatar": {
+      "key": "e44810d06955c8135418d406fb6b15e8fb55df05",
+      "variants": {
+        "small": {
+          "properties": {
+            "Size": "Small"
+          }
+        },
+        "medium": {
+          "properties": {
+            "Size": "Medium"
+          }
+        }
+      },
+      "props": {
+        "initials": {
+          "name": "Initials#10:23",
+          "kind": "text"
+        },
+        "size": {
+          "name": "Size",
+          "kind": "variant",
+          "values": {
+            "small": "Small",
+            "medium": "Medium"
+          }
+        }
+      }
+    },
+    "AppTextField": {
+      "key": "0699c30819d55a6a90eaf85d03386f03abafb60a",
+      "variants": {
+        "empty": {
+          "properties": {
+            "State": "Empty"
+          }
+        },
+        "filled": {
+          "properties": {
+            "State": "Filled"
+          }
+        },
+        "focused": {
+          "properties": {
+            "State": "Focused"
+          }
+        },
+        "error": {
+          "properties": {
+            "State": "Error"
+          }
+        },
+        "disabled": {
+          "properties": {
+            "State": "Disabled"
+          }
+        }
+      },
+      "props": {
+        "label": {
+          "name": "Label#124:7",
+          "kind": "text"
+        },
+        "value": {
+          "name": "Value#124:13",
+          "kind": "text"
+        },
+        "supportingText": {
+          "name": "Supporting text#124:19",
+          "kind": "text"
+        },
+        "showSupportingText": {
+          "name": "Show supporting text#124:25",
+          "kind": "boolean"
+        },
+        "status": {
+          "name": "State",
+          "kind": "variant",
+          "values": {
+            "empty": "Empty",
+            "filled": "Filled",
+            "focused": "Focused",
+            "error": "Error",
+            "disabled": "Disabled"
+          }
+        }
+      }
+    },
+    "AppCard": {
+      "key": "005fb5d3d011ed82b4a6c3e9f4a9cf5e46ae9c7f",
+      "variants": {
+        "static": {
+          "properties": {
+            "Kind": "Static"
+          }
+        },
+        "clickable": {
+          "properties": {
+            "Kind": "Clickable"
+          }
+        }
+      },
+      "props": {},
+      "slot": "Content"
+    },
+    "NoticeBanner": {
+      "key": "5395a6de317b904e11b4e7c2c3bc4ee6609fa66b",
+      "variants": {
+        "info": {
+          "properties": {
+            "Tone": "Info"
+          }
+        },
+        "warning": {
+          "properties": {
+            "Tone": "Warning"
+          }
+        },
+        "danger": {
+          "properties": {
+            "Tone": "Danger"
+          }
+        }
+      },
+      "props": {
+        "title": {
+          "name": "Title#11:0",
+          "kind": "text"
+        },
+        "message": {
+          "name": "Message#11:4",
+          "kind": "text"
+        }
+      }
+    },
+    "ApprovalBanner": {
+      "key": "765922fc652611ad82a1ab0f6b8fac441ebd4046",
+      "variants": {
+        "pending": {
+          "properties": {
+            "State": "Pending"
+          }
+        },
+        "approved": {
+          "properties": {
+            "State": "Approved"
+          }
+        },
+        "changesRequested": {
+          "properties": {
+            "State": "Changes requested"
+          }
+        }
+      },
+      "props": {
+        "message": {
+          "name": "Message#11:8",
+          "kind": "text"
+        },
+        "status": {
+          "name": "State",
+          "kind": "variant",
+          "values": {
+            "pending": "Pending",
+            "approved": "Approved",
+            "changesRequested": "Changes requested"
+          }
+        }
+      }
+    },
+    "ChoiceChip": {
+      "key": "50bbab2af93d343e673fd823ae986794c018f9ed",
+      "variants": {},
+      "props": {
+        "label": {
+          "name": "Label#11:12",
+          "kind": "text"
+        },
+        "selected": {
+          "name": "Selected",
+          "kind": "variant"
+        }
+      }
+    },
+    "MemberChip": {
+      "key": "42712e886315050078a6eb75cd4604f436307a5b",
+      "variants": {},
+      "props": {
+        "name": {
+          "name": "Name#11:15",
+          "kind": "text"
+        },
+        "selected": {
+          "name": "Selected",
+          "kind": "variant"
+        }
+      }
+    },
+    "SplitSelector": {
+      "key": "33d7a00fba62259e9876f48b0627edbd29165e4c",
+      "variants": {
+        "onePerson": {
+          "properties": {
+            "Selected": "One person"
+          }
+        },
+        "equal": {
+          "properties": {
+            "Selected": "Equal"
+          }
+        },
+        "byQuantity": {
+          "properties": {
+            "Selected": "By quantity"
+          }
+        }
+      },
+      "props": {
+        "selected": {
+          "name": "Selected",
+          "kind": "variant",
+          "values": {
+            "onePerson": "One person",
+            "equal": "Equal",
+            "byQuantity": "By quantity"
+          }
+        }
+      }
+    },
+    "QuantityStepper": {
+      "key": "48d7dd897b0ce5780718aa5e78cbd1ee992bc593",
+      "variants": {},
+      "props": {
+        "value": {
+          "name": "Value#11:18",
+          "kind": "text"
+        },
+        "atMinimum": {
+          "name": "At minimum",
+          "kind": "variant"
+        }
+      }
+    },
+    "PantryItemRow": {
+      "key": "7e3abc6259d3936581686e7d5c997f6359b3df5d",
+      "variants": {
+        "fresh": {
+          "properties": {
+            "Freshness": "Fresh"
+          }
+        },
+        "useSoon": {
+          "properties": {
+            "Freshness": "Use soon"
+          }
+        },
+        "expired": {
+          "properties": {
+            "Freshness": "Expired"
+          }
+        }
+      },
+      "props": {
+        "name": {
+          "name": "Name#124:31",
+          "kind": "text"
+        },
+        "detail": {
+          "name": "Detail#124:35",
+          "kind": "text"
+        },
+        "expiryLabel": {
+          "name": "Label#10:19",
+          "kind": "text",
+          "path": "ExpiryChip"
+        }
+      }
+    },
+    "BillLineRow": {
+      "key": "be954ae73e96102b1df29bba8f487bf184ddd775",
+      "variants": {},
+      "props": {
+        "name": {
+          "name": "Name#124:39",
+          "kind": "text"
+        },
+        "splitSummary": {
+          "name": "Split summary#124:42",
+          "kind": "text"
+        },
+        "tag": {
+          "name": "Tag#124:45",
+          "kind": "text"
+        },
+        "tagged": {
+          "name": "Tagged",
+          "kind": "variant"
+        },
+        "amount": {
+          "name": "Amount#124:3",
+          "kind": "text",
+          "path": "AmountText"
+        },
+        "tone": {
+          "name": "Tone",
+          "kind": "variant",
+          "path": "AmountText",
+          "values": {
+            "neutral": "Neutral",
+            "owedToYou": "Owed to you",
+            "youOwe": "You owe"
+          }
+        }
+      }
+    },
+    "FileRow": {
+      "key": "1f65218aa97d33dd30a6c09850311e15f986adec",
+      "variants": {},
+      "props": {
+        "name": {
+          "name": "Name#124:48",
+          "kind": "text"
+        },
+        "detail": {
+          "name": "Detail#124:51",
+          "kind": "text"
+        },
+        "removable": {
+          "name": "Removable",
+          "kind": "variant"
+        }
+      }
+    },
+    "AppTopBar": {
+      "key": "40bc897301f538e051758baa06496b81f03dd357",
+      "variants": {},
+      "props": {
+        "title": {
+          "name": "Title#124:0",
+          "kind": "text"
+        },
+        "back": {
+          "name": "Back",
+          "kind": "variant"
+        }
+      }
+    },
+    "AppBottomBar": {
+      "key": "9c3f13f9d0f724883a15aa0bd1a0865bb37a4cf3",
+      "variants": {
+        "kitchen": {
+          "properties": {
+            "Selected": "Kitchen"
+          }
+        },
+        "pantry": {
+          "properties": {
+            "Selected": "Pantry"
+          }
+        },
+        "bills": {
+          "properties": {
+            "Selected": "Bills"
+          }
+        },
+        "balances": {
+          "properties": {
+            "Selected": "Balances"
+          }
+        }
+      },
+      "props": {
+        "selected": {
+          "name": "Selected",
+          "kind": "variant",
+          "values": {
+            "kitchen": "Kitchen",
+            "pantry": "Pantry",
+            "bills": "Bills",
+            "balances": "Balances"
+          }
+        }
+      }
+    },
+    "ConfirmDialog": {
+      "key": "6c41b92442f5ed04fd4df64062941fc363d92f41",
+      "variants": {},
+      "props": {
+        "title": {
+          "name": "Title#124:54",
+          "kind": "text"
+        },
+        "message": {
+          "name": "Message#124:57",
+          "kind": "text"
+        },
+        "destructive": {
+          "name": "Destructive",
+          "kind": "variant"
+        },
+        "confirmLabel": {
+          "name": "Label#10:0",
+          "kind": "text",
+          "path": "Confirm button"
+        },
+        "cancelLabel": {
+          "name": "Label#10:0",
+          "kind": "text",
+          "path": "Cancel button"
+        }
+      }
+    },
+    "AppBottomSheet": {
+      "key": "9bbdfa38b304e505105403df2b7234a0fb526d41",
+      "variants": {},
+      "props": {
+        "title": {
+          "name": "Title#124:78",
+          "kind": "text"
+        }
+      },
+      "slot": "Content"
+    },
+    "StateViews": {
+      "key": "6ff50cbf1abd238245a42afa084fc089fe479991",
+      "variants": {
+        "loading": {
+          "properties": {
+            "State": "Loading"
+          }
+        },
+        "empty": {
+          "properties": {
+            "State": "Empty"
+          }
+        },
+        "error": {
+          "properties": {
+            "State": "Error"
+          }
+        }
+      },
+      "props": {
+        "title": {
+          "name": "Title#124:66",
+          "kind": "text"
+        },
+        "message": {
+          "name": "Message#124:70",
+          "kind": "text"
+        },
+        "showAction": {
+          "name": "Show action#124:74",
+          "kind": "boolean"
+        },
+        "status": {
+          "name": "State",
+          "kind": "variant",
+          "values": {
+            "loading": "Loading",
+            "empty": "Empty",
+            "error": "Error"
+          }
+        }
+      }
+    },
+    "AppScaffold": {
+      "key": "a5c1ba1d6040a5ecc0bb65026138cf733bc5e578",
+      "variants": {},
+      "props": {
+        "bars": {
+          "name": "Bars",
+          "kind": "variant"
+        }
+      },
+      "slot": "Content"
+    }
+  }
+}

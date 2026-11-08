@@ -1,0 +1,52 @@
+use rasoi-ds@1.0
+
+screen Pantry
+  targets: [android/compact]
+
+  Stack
+    gap: md
+    padding: screenPadding
+    width: fill
+    height: fill
+
+    AppTopBar
+      title: "Pantry"
+
+    NoticeBanner.info
+      title: "Imported from Zepto"
+      message: "12 lines read. Check the quantities before saving."
+
+    List
+      gap: xs
+      width: fill
+      height: fill
+      overflow: scroll
+      empty: StateViews.empty
+      PantryItemRow.useSoon
+        name: "Amul Taaza milk"
+        detail: "1 L · Fridge"
+        expiryLabel: "Use today"
+        on tap: go PantryItem as sheet
+      PantryItemRow.fresh
+        name: "Aashirvaad atta"
+        detail: "5 kg · Shelf"
+        expiryLabel: "3 months left"
+        on tap: go PantryItem as sheet
+      PantryItemRow.fresh
+        name: "Amul butter"
+        detail: "500 g · Fridge"
+        expiryLabel: "2 weeks left"
+        on tap: go PantryItem as sheet
+      PantryItemRow.expired
+        name: "Mother Dairy dahi"
+        detail: "400 g · Fridge"
+        expiryLabel: "Expired 2 days ago"
+        on tap: go PantryItem as sheet
+      PantryItemRow.useSoon
+        name: "Britannia bread"
+        detail: "1 loaf · Shelf"
+        expiryLabel: "1 day left"
+        on tap: go PantryItem as sheet
+
+    AppBottomBar
+      selected: pantry

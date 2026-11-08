@@ -1,0 +1,13 @@
+use rasoi-ds@1.0
+
+component NoticeBanner native
+  props
+    title: Text
+    message: Text = "12 lines read. Check the quantities before saving."
+    tone: NoticeTone = info
+  variant info
+    tone: info
+  variant warning
+    tone: warning
+  variant danger
+    tone: danger

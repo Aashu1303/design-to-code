@@ -1,0 +1,10 @@
+use rasoi-ds@1.0
+
+component AppCard native
+  props
+    cardKind: CardKind = static
+    children: Slot
+  variant static
+    cardKind: static
+  variant clickable
+    cardKind: clickable

@@ -1,0 +1,10 @@
+use rasoi-ds@1.0
+
+component BillLineRow native
+  props
+    name: Text
+    splitSummary: Text = "Equal · 3 people"
+    tag: Text = "Non-food"
+    tagged: Bool = false
+    amount: Text
+    tone: AmountTone = neutral

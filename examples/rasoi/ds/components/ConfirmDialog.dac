@@ -1,0 +1,9 @@
+use rasoi-ds@1.0
+
+component ConfirmDialog native
+  props
+    title: Text
+    message: Text = "Everyone loses its split. This cannot be undone."
+    destructive: Bool = true
+    confirmLabel: Text = "Delete"
+    cancelLabel: Text = "Cancel"

@@ -1,0 +1,7 @@
+profile android/compact
+  platform: android
+  viewport: 360x800
+  density: 2.75
+  safeArea
+    top: 24
+    bottom: 0

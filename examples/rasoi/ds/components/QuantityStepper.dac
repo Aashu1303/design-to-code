@@ -1,0 +1,6 @@
+use rasoi-ds@1.0
+
+component QuantityStepper native
+  props
+    value: Text = "2 L"
+    atMinimum: Bool = false

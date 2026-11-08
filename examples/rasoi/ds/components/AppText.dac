@@ -1,0 +1,16 @@
+use rasoi-ds@1.0
+
+component AppText native
+  props
+    text: Text
+    style: TextStyle = body
+  variant display
+    style: display
+  variant title
+    style: title
+  variant body
+    style: body
+  variant label
+    style: label
+  variant caption
+    style: caption

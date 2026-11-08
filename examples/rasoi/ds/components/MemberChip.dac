@@ -1,0 +1,6 @@
+use rasoi-ds@1.0
+
+component MemberChip native
+  props
+    name: Text
+    selected: Bool = false

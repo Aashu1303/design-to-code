@@ -1,0 +1,11 @@
+use rasoi-ds@1.0
+
+component SplitSelector native
+  props
+    selected: SplitMode = equal
+  variant onePerson
+    selected: onePerson
+  variant equal
+    selected: equal
+  variant byQuantity
+    selected: byQuantity
