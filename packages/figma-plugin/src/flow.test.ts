@@ -1,11 +1,20 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- loose fake Figma nodes */
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { compile, type ir } from '@dac/compiler';
+import { compile, ir } from '@dac/compiler';
 import { buildBundle, type Bundle } from './index.js';
-import { buildFlow, flowOrder, type FlowPage } from './flow.js';
+import { buildFlow, flowOrder, overlayTodo, type FlowPage } from './flow.js';
 import type { FrameApi } from './frames.js';
 import type { LibraryApi } from './library.js';
+import {
+  FakeNode,
+  attached,
+  fake as sharedFake,
+  flatten,
+  library,
+  nodeWithId,
+  type FakePage,
+} from './figma-fake.js';
 
 const root = new URL('../../../fixtures/listing/', import.meta.url);
 const files = ['ds', 'screens'].flatMap((dir) =>
@@ -23,104 +32,15 @@ const compiled = compile(files);
 if (!compiled.project || !compiled.figmaMapping)
   throw new Error(JSON.stringify(compiled.diagnostics));
 const bundle = buildBundle(compiled.project, compiled.figmaMapping);
-const copy = () => structuredClone(bundle);
+const copy = (): Bundle => structuredClone(bundle);
+const profileNames = bundle.ir.profiles.map((p) => p.name);
+const profile0 = profileNames[0]!;
 
-let nextId = 1;
-const live = new Set<FakeNode>();
-class FakeNode {
-  id = `1:${nextId++}`;
-  name = '';
-  type = 'FRAME';
-  children: FakeNode[] = [];
-  parent?: FakeNode;
-  x = 0;
-  y = 0;
-  width = 100;
-  height = 100;
-  layoutMode = 'NONE';
-  data: Record<string, string> = {};
-  reactions: unknown[] = [];
-  overlayPositionType = 'CENTER';
-  removed = false;
-  constructor() {
-    live.add(this);
-  }
-  findAll(predicate: (node: FakeNode) => boolean): FakeNode[] {
-    return this.children.flatMap((node) => [
-      ...(predicate(node) ? [node] : []),
-      ...node.findAll(predicate),
-    ]);
-  }
-  appendChild(child: FakeNode) {
-    child.parent?.children.splice(child.parent.children.indexOf(child), 1);
-    child.parent = this;
-    this.children.push(child);
-  }
-  resize(width: number, height: number) {
-    this.width = width;
-    this.height = height;
-  }
-  remove() {
-    this.removed = true;
-    live.delete(this);
-    this.parent?.children.splice(this.parent.children.indexOf(this), 1);
-    delete this.parent;
-  }
-  setPluginData(key: string, value: string) {
-    this.data[key] = value;
-  }
-  getPluginData(key: string) {
-    return this.data[key] ?? '';
-  }
-  setBoundVariable() {}
-  async setReactionsAsync(reactions: any[]) {
-    setCalls++;
-    for (const r of reactions) {
-      if (!Array.isArray(r.actions) || !r.trigger?.type)
-        throw new Error('Invalid reaction');
-      for (const a of r.actions) {
-        if (a.type === 'BACK') continue;
-        if (a.type !== 'NODE') throw new Error(`Unsupported action ${a.type}`);
-        const dest = [...live].find((n) => n.id === a.destinationId);
-        if (!dest || dest.parent?.type !== 'PAGE')
-          throw new Error('Destination must be a top-level frame');
-        if (!['NAVIGATE', 'OVERLAY'].includes(a.navigation))
-          throw new Error('Bad navigation');
-      }
-    }
-    this.reactions = reactions;
-  }
-  set layoutSizingHorizontal(_: string) {}
-  set layoutSizingVertical(_: string) {}
-}
-let setCalls = 0;
-class FakePage extends FakeNode {
-  override type = 'PAGE';
-  startPoints: { nodeId: string; name: string }[] = [];
-  get flowStartingPoints() {
-    return this.startPoints;
-  }
-  set flowStartingPoints(points) {
-    for (const p of points)
-      if (!live.has([...live].find((n) => n.id === p.nodeId)!))
-        throw new Error('Unknown starting point node');
-    this.startPoints = points;
-  }
-}
-function fake(lockOverlay = false) {
-  const page = new FakePage();
-  const frame = () => {
-    const node = new FakeNode();
-    if (lockOverlay)
-      Object.defineProperty(node, 'overlayPositionType', {
-        get: () => 'CENTER',
-      });
-    return node;
-  };
+// Offline library: every import fails, so native elements become marked placeholder frames.
+function placeholders() {
+  const base = sharedFake();
   const api = {
-    createFrame: frame,
-    createText: () => Object.assign(new FakeNode(), { type: 'TEXT' }),
-    variables: { setBoundVariableForPaint: (paint: unknown) => paint },
+    ...base.api,
     importComponentByKeyAsync: async () => {
       throw new Error('offline');
     },
@@ -129,24 +49,31 @@ function fake(lockOverlay = false) {
     },
     loadFontAsync: async () => {},
     mixed: Symbol('mixed'),
-  };
-  return {
-    page,
-    api: api as unknown as FrameApi & LibraryApi,
-    flow: (b: Bundle, options = {}) =>
-      buildFlow(api as never, page as unknown as FlowPage, b, options),
-  };
+  } as unknown as FrameApi & LibraryApi;
+  return { page: base.page, api };
 }
+const runner = (t: { page: FakePage; api: FrameApi & LibraryApi }) => ({
+  page: t.page,
+  flow: (b: Bundle, options = {}) =>
+    buildFlow(t.api, t.page as unknown as FlowPage, b, options),
+});
+const fake = () => runner(placeholders());
+
 const top = (page: FakePage, name: string) =>
   page.children.find((n) => n.name === name)!;
-const nodeById = (page: FakePage, id: string) =>
-  page.findAll((n) => n.data.dacId === id)[0]!;
 const reactionsOf = (page: FakePage) =>
-  page
-    .findAll((n) => n.reactions.length > 0)
-    .flatMap((n) => n.reactions as any[]);
-const profile0 = bundle.ir.profiles[0]!.name;
-const findInteraction = (b: Bundle, kind: string) => {
+  flatten(page.children).flatMap((n) => n.reactions as any[]);
+const writes = (page: FakePage) =>
+  flatten(page.children).reduce((n, node) => n + node.setReactionsCalls, 0);
+const idsOf = (page: FakePage) =>
+  new Map(page.children.map((n) => [n.name, n]));
+const dangling = (page: FakePage) =>
+  reactionsOf(page).filter(
+    (r) =>
+      r.actions[0].type === 'NODE' &&
+      !attached(nodeWithId(r.actions[0].destinationId)),
+  );
+const interactions = (b: Bundle, kind: string) => {
   const found: { el: ir.Element; i: ir.Interaction }[] = [];
   const visit = (els: ir.Element[]) =>
     els.forEach((el) => {
@@ -157,6 +84,28 @@ const findInteraction = (b: Bundle, kind: string) => {
     });
   b.ir.screens.forEach((s) => visit(s.elements));
   return found;
+};
+const nodeFor = (page: FakePage, id: string, profile = profile0) =>
+  flatten(page.children.filter((f) => f.data.dacProfile === profile)).find(
+    (n) => n.data.dacId === id,
+  )!;
+const json = (value: unknown) =>
+  JSON.stringify(value, (k, v) => (k === 'span' ? undefined : v));
+const snap = (page: FakePage) =>
+  JSON.stringify(page.children, (k, v) =>
+    ['parent', 'overlaySettings'].includes(k) ? undefined : v,
+  );
+const stringProps = (els: ir.Element[]) => {
+  const out: ir.Property[] = [];
+  const visit = (list: ir.Element[]) =>
+    list.forEach((el) => {
+      Object.values(el.props).forEach(
+        (p) => p.value.kind === 'string' && out.push(p),
+      );
+      visit(el.children);
+    });
+  visit(els);
+  return out;
 };
 
 test('flow order: start screen first, then go targets breadth first, states after their screen', () => {
@@ -177,14 +126,7 @@ test('frames sit left to right by flow order with one row per profile', async ()
   const { flow, page } = fake();
   const report = await flow(bundle);
   expect(report.start).toBe('ListingList');
-  const profiles = bundle.ir.profiles.map((p) => p.name);
-  expect(page.children.map((n) => n.name)).toHaveLength(
-    flowOrder(bundle).reduce(
-      (n, i) => n + profiles.filter((p) => i.screen.targets.includes(p)).length,
-      0,
-    ),
-  );
-  const rows = profiles.map((p) =>
+  const rows = profileNames.map((p) =>
     page.children.filter((n) => n.data.dacProfile === p),
   );
   rows.forEach((row, index) => {
@@ -207,127 +149,139 @@ test('frames sit left to right by flow order with one row per profile', async ()
 test('go, sheet, back and state become Figma prototype reactions on the element node', async () => {
   const { flow, page } = fake();
   await flow(bundle);
-  const target = (r: any) =>
-    page.children.find((n) => n.id === r.actions[0].destinationId)!.name;
-  const list = nodeById(page, 'ListingList:' + 'x');
-  void list;
-  const all = reactionsOf(page);
-  const kinds = new Set(
-    all.map(
-      (r) =>
-        `${r.trigger.type}:${r.actions[0].type}:${r.actions[0].navigation ?? ''}`,
+  const target = (r: any) => nodeWithId(r.actions[0].destinationId)!.name;
+  expect(
+    new Set(
+      reactionsOf(page).map(
+        (r) =>
+          `${r.trigger.type}:${r.actions[0].type}:${r.actions[0].navigation ?? ''}`,
+      ),
     ),
-  );
-  expect(kinds).toEqual(
+  ).toEqual(
     new Set([
       'ON_CLICK:NODE:NAVIGATE',
       'ON_CLICK:NODE:OVERLAY',
       'ON_CLICK:BACK:',
     ]),
   );
-  const named = (from: string) =>
-    page
-      .findAll((n) => n.reactions.length > 0)
-      .filter((n) => n.name.startsWith(from) || true);
-  void named;
-  const push = findInteraction(bundle, 'go').filter(
-    (x) => x.i.action.kind === 'go' && x.i.action.presentation === 'push',
-  );
-  expect(push.length).toBeGreaterThan(0);
-  const first = push[0]!;
-  const node = page.children
-    .filter((f) => f.data.dacProfile === profile0)
-    .flatMap((f) => f.findAll((n) => n.data.dacId === first.el.id))[0]!;
-  expect(node.reactions).toEqual([
-    {
-      trigger: { type: 'ON_CLICK' },
-      actions: [
-        {
-          type: 'NODE',
-          destinationId: top(
-            page,
-            `${(first.i.action as any).screen} · ${profile0}`,
-          ).id,
-          navigation: 'NAVIGATE',
-          transition: null,
-        },
-      ],
-    },
-  ]);
-  const sheet = findInteraction(bundle, 'go').find(
+  const push = interactions(bundle, 'go').find(
+    (x) => (x.i.action as any).presentation === 'push',
+  )!;
+  expect(nodeFor(page, push.el.id).reactions[0]).toMatchObject({
+    trigger: { type: 'ON_CLICK' },
+    actions: [
+      {
+        type: 'NODE',
+        navigation: 'NAVIGATE',
+        transition: null,
+        destinationId: top(
+          page,
+          `${(push.i.action as any).screen} · ${profile0}`,
+        ).id,
+      },
+    ],
+  });
+  const sheet = interactions(bundle, 'go').find(
     (x) => (x.i.action as any).presentation === 'sheet',
   )!;
-  const sheetNode = page.children
-    .filter((f) => f.data.dacProfile === profile0)
-    .flatMap((f) => f.findAll((n) => n.data.dacId === sheet.el.id))[0]!;
-  expect(target(sheetNode.reactions[0])).toBe(`ContactSheet · ${profile0}`);
-  expect((sheetNode.reactions[0] as any).actions[0].navigation).toBe('OVERLAY');
-  const state = findInteraction(bundle, 'state').find(
+  const sheetReaction = nodeFor(page, sheet.el.id).reactions[0] as any;
+  expect(target(sheetReaction)).toBe(`ContactSheet · ${profile0}`);
+  expect(sheetReaction.actions[0].navigation).toBe('OVERLAY');
+  const state = interactions(bundle, 'state').find(
     (x) => (x.i.action as any).state === 'saved',
   )!;
-  const stateNode = top(page, `ListingDetail · ${profile0}`).findAll(
-    (n) => n.data.dacId === state.el.id,
-  )[0]!;
-  expect(target(stateNode.reactions[0])).toBe(
+  expect(target(nodeFor(page, state.el.id).reactions[0])).toBe(
     `ListingDetail / saved · ${profile0}`,
   );
   const back = top(page, `ContactSheet · ${profile0}`).findAll(
     (n) => n.reactions.length > 0,
   )[0]!;
-  expect(back.reactions[0]).toEqual({
-    trigger: { type: 'ON_CLICK' },
-    actions: [{ type: 'BACK' }],
-  });
+  expect((back.reactions[0] as any).actions).toEqual([
+    expect.objectContaining({ type: 'BACK' }),
+  ]);
 });
 
-test('modal is an overlay on a centred frame, sheet bottom anchored, longpress is ON_PRESS', async () => {
-  const sheetRun = fake();
-  await sheetRun.flow(bundle);
+test('the sheet and modal destinations are reported for the one-time overlay setup, never written', async () => {
+  const { flow, page } = fake();
+  const report = await flow(bundle);
+  const sheets = report.overlays.filter((o) =>
+    o.frame.startsWith('ContactSheet'),
+  );
+  expect(sheets).toHaveLength(profileNames.length);
   expect(
-    top(sheetRun.page, `ContactSheet · ${profile0}`).overlayPositionType,
-  ).toBe('BOTTOM_CENTER');
-  expect(
-    top(sheetRun.page, `ListingDetail · ${profile0}`).overlayPositionType,
-  ).toBe('CENTER');
+    sheets.every((o) => o.kind === 'sheet' && o.position === 'Bottom center'),
+  ).toBe(true);
+  expect(overlayTodo(report)).toHaveLength(report.overlays.length);
+  expect(overlayTodo(report)[0]).toContain('Bottom center (sheet)');
+  const frame = top(page, `ContactSheet · ${profile0}`);
+  expect(frame.overlayPositionType).toBe('CENTER');
+  expect(() => {
+    (frame as any).overlayPositionType = 'BOTTOM_CENTER';
+  }).toThrow();
 
+  // The designer sets it in the Prototype panel once; re-export (including a rebuild) keeps it.
+  frame.overlaySettings.position = 'BOTTOM_CENTER';
+  const bg = { ...frame.overlaySettings, background: 'SOLID_COLOR' };
+  frame.overlaySettings = bg;
+  const same = await flow(bundle);
+  expect(frame.overlaySettings).toEqual(bg);
+  expect(
+    overlayTodo(same).filter((l) => l.includes(`"ContactSheet · ${profile0}"`)),
+  ).toEqual([]);
+  const edited = copy();
+  const sheetScreen = edited.ir.screens.find((s) => s.name === 'ContactSheet')!;
+  (stringProps(sheetScreen.elements)[0]!.value as any).value = 'Edited';
+  const rebuilt = await flow(edited);
+  expect(rebuilt.updated).toContain(`ContactSheet · ${profile0}`);
+  expect(top(page, `ContactSheet · ${profile0}`)).toBe(frame);
+  expect(frame.overlaySettings).toEqual(bg);
+});
+
+test('modal and longpress: OVERLAY reaction with ON_PRESS, reported as Center', async () => {
   const b = copy();
-  const sheet = findInteraction(b, 'go').find(
-    (x) => (x.i.action as any).presentation === 'sheet',
-  )!;
-  for (const x of findInteraction(b, 'go'))
+  for (const x of interactions(b, 'go'))
     if ((x.i.action as any).presentation === 'sheet') {
       (x.i.action as any).presentation = 'modal';
       x.i.trigger = 'longpress';
     }
   const { flow, page } = fake();
-  await flow(b);
-  const node = page.children.flatMap((f) =>
-    f.findAll((n) => n.data.dacId === sheet.el.id),
-  )[0]!;
-  expect(node.reactions[0]).toMatchObject({
+  const report = await flow(b);
+  const sheet = interactions(b, 'go').find(
+    (x) => (x.i.action as any).presentation === 'modal',
+  )!;
+  expect(nodeFor(page, sheet.el.id).reactions[0]).toMatchObject({
     trigger: { type: 'ON_PRESS' },
     actions: [{ navigation: 'OVERLAY' }],
   });
-  expect(top(page, `ContactSheet · ${profile0}`).overlayPositionType).toBe(
-    'CENTER',
-  );
+  expect(
+    report.overlays.every((o) => o.kind === 'modal' && o.position === 'Center'),
+  ).toBe(true);
+  expect(overlayTodo(report)).toEqual([]);
 });
 
-test('read-only overlay position is reported once instead of failing', async () => {
-  const { flow } = fake(true);
-  const report = await flow(bundle);
-  expect(
-    report.warnings.filter((w) => w.includes('cannot set overlay position')),
-  ).toHaveLength(1);
+test('a frame opened as both sheet and modal lists both requests', async () => {
+  const b = copy();
+  const sheet = interactions(b, 'go').find(
+    (x) => (x.i.action as any).presentation === 'sheet',
+  )!;
+  const other = structuredClone(sheet.i);
+  (other.action as any).presentation = 'modal';
+  const list = b.ir.screens.find((s) => s.name === 'ListingList')!.elements[0]!;
+  list.interactions.push(other);
+  const report = await fake().flow(b);
+  const frames = report.overlays.filter(
+    (o) => o.frame === `ContactSheet · ${profile0}`,
+  );
+  expect(frames.map((o) => o.kind).sort()).toEqual(['modal', 'sheet']);
 });
 
 test('the start screen is the flow starting point of every profile', async () => {
   const { flow, page } = fake();
   await flow(bundle);
   expect(page.flowStartingPoints).toEqual(
-    bundle.ir.profiles.map((p) => ({
-      nodeId: top(page, `ListingList · ${p.name}`).id,
-      name: `ListingList · ${p.name}`,
+    profileNames.map((p) => ({
+      nodeId: top(page, `ListingList · ${p}`).id,
+      name: `ListingList · ${p}`,
     })),
   );
   const other = fake();
@@ -340,49 +294,68 @@ test('the start screen is the flow starting point of every profile', async () =>
   );
 });
 
-const snap = (page: FakePage) =>
-  JSON.stringify(page.children, (k, v) => (k === 'parent' ? undefined : v));
-
-test('re-export changes nothing: same nodes, no writes, no duplicates', async () => {
+test('re-export changes nothing: same nodes, no reaction or start writes, no duplicates', async () => {
   const { flow, page } = fake();
   const first = await flow(bundle);
   const nodes = [...page.children];
   const before = snap(page);
-  setCalls = 0;
+  const nodeCount = flatten(page.children).length;
+  const startWrites = page.flowWrites;
+  const callsBefore = writes(page);
   const second = await flow(bundle);
-  expect(page.children).toEqual(nodes);
   page.children.forEach((n, i) => expect(n).toBe(nodes[i]));
+  expect(flatten(page.children)).toHaveLength(nodeCount);
   expect(snap(page)).toBe(before);
-  expect(setCalls).toBe(0);
+  expect(writes(page)).toBe(callsBefore);
+  expect(page.flowWrites).toBe(startWrites);
   expect(second.created).toEqual([]);
   expect(second.updated).toEqual([]);
   expect(second.unchanged).toHaveLength(first.created.length);
-  expect(second.removed).toEqual([]);
+  expect(second.reactions).toBe(0);
+});
+
+test('reactions read back with legacy action and filled defaults compare equal; a changed target rewrites', async () => {
+  const { flow, page } = fake();
+  await flow(bundle);
+  const node = flatten(page.children).find((n) => n.reactions.length)!;
+  const stored = node.reactions[0] as any;
+  expect(stored.action).toBeDefined();
+  expect(stored.actions[0].resetScrollPosition).toBe(false);
+  const calls = writes(page);
+  await flow(bundle);
+  expect(writes(page)).toBe(calls);
+  // A designer retargeting a link in Figma is corrected on the next export.
+  const goNode = flatten(page.children).find(
+    (n) => (n.reactions[0] as any)?.actions[0].navigation === 'NAVIGATE',
+  )!;
+  const original = goNode.reactions;
+  const other = page.children.find(
+    (n) => n.id !== (goNode.reactions[0] as any).actions[0].destinationId,
+  )!;
+  goNode.reactions = [
+    {
+      ...(original[0] as any),
+      actions: [
+        { ...(original[0] as any).actions[0], destinationId: other.id },
+      ],
+    },
+  ];
+  await flow(bundle);
+  expect(goNode.reactions).toEqual(original);
 });
 
 test('an edit rebuilds only the affected screen frames in place', async () => {
   const { flow, page } = fake();
   await flow(bundle);
-  const nodes = new Map(page.children.map((n) => [n.name, n]));
+  const nodes = idsOf(page);
   const positions = new Map(page.children.map((n) => [n.name, [n.x, n.y]]));
-  const detailBefore = snap(page);
   const edited = copy();
   const list = edited.ir.screens.find((s) => s.name === 'ListingList')!;
-  const strings: ir.Property[] = [];
-  const visit = (els: ir.Element[]) =>
-    els.forEach((el) => {
-      Object.values(el.props).forEach(
-        (p) => p.value.kind === 'string' && strings.push(p),
-      );
-      visit(el.children);
-    });
-  visit(list.elements);
-  (strings[0]!.value as { value: string }).value = 'Edited title';
+  (stringProps(list.elements)[0]!.value as { value: string }).value =
+    'Edited title';
   const report = await flow(edited);
   expect(report.updated.sort()).toEqual(
-    bundleProfileNames()
-      .map((p) => `ListingList · ${p}`)
-      .sort(),
+    profileNames.map((p) => `ListingList · ${p}`).sort(),
   );
   expect(report.created).toEqual([]);
   expect(report.unchanged.length).toBe(page.children.length - 3);
@@ -390,29 +363,98 @@ test('an edit rebuilds only the affected screen frames in place', async () => {
     expect(n).toBe(nodes.get(n.name));
     expect([n.x, n.y]).toEqual(positions.get(n.name));
   }
-  expect(snap(page)).not.toBe(detailBefore);
-  // Links from the rebuilt screen still point at live frames.
-  for (const r of reactionsOf(page))
-    if (r.actions[0].destinationId)
-      expect(
-        live.has([...live].find((n) => n.id === r.actions[0].destinationId)!),
-      ).toBe(true);
+  expect(dangling(page)).toEqual([]);
 });
-function bundleProfileNames() {
-  return bundle.ir.profiles.map((p) => p.name);
-}
+
+// Frames (by name) whose resolved tree contains something matching.
+const framesUsing = (b: Bundle, uses: (tree: string) => boolean) =>
+  flowOrder(b).flatMap((item) =>
+    uses(json(ir.applyState(item.screen, item.state)))
+      ? item.screen.targets.map(
+          (p) =>
+            `${item.screen.name}${item.state === 'default' ? '' : ` / ${item.state}`} · ${p}`,
+        )
+      : [],
+  );
+const contentIds = (page: FakePage) =>
+  new Map(page.children.map((n) => [n.name, n.children.map((c) => c.id)]));
+
+test('a mapping used by one screen rebuilds only its frames', async () => {
+  const names = Object.keys(bundle.figmaMapping!.components);
+  const used = (name: string) =>
+    framesUsing(
+      bundle,
+      (t) =>
+        t.includes(`"kind":"native","type":"${name}"`) ||
+        t.includes(`"type":"${name}","kind":"native"`),
+    );
+  const pick = names.find((n) => {
+    const count = used(n).length;
+    return count > 0 && count < flowOrder(bundle).length * profileNames.length;
+  })!;
+  expect(pick).toBeDefined();
+  const { flow, page } = fake();
+  await flow(bundle);
+  const before = contentIds(page);
+  const edited = copy();
+  edited.figmaMapping!.components[pick]!.key = 'changed-key';
+  const report = await flow(edited);
+  expect(report.updated.sort()).toEqual(used(pick).sort());
+  for (const [name, ids] of before)
+    if (!used(pick).includes(name))
+      expect(
+        page.children.find((n) => n.name === name)!.children.map((c) => c.id),
+      ).toEqual(ids);
+});
+
+test('a token used by some frames rebuilds only those; an unused token changes nothing', async () => {
+  const usedBy = (path: string) => {
+    const [category, ...rest] = path.split('.');
+    return framesUsing(bundle, (t) =>
+      t.includes(`"category":"${category}","name":"${rest.join('.')}"`),
+    );
+  };
+  const total = flowOrder(bundle).length * profileNames.length;
+  const token = bundle.ir.tokens!.find((t) => {
+    const n = usedBy(t.path).length;
+    return n > 0 && n < total && !t.path.startsWith('color.background');
+  })!;
+  expect(token).toBeDefined();
+  const { flow } = fake();
+  await flow(bundle);
+  const unused = copy();
+  unused.ir.tokens!.push({
+    path: 'spacing.unused-by-any-screen',
+    type: 'dimension',
+    values: { light: { value: 1, unit: 'px' }, dark: { value: 1, unit: 'px' } },
+  } as never);
+  const none = await flow(unused);
+  expect(none.updated).toEqual([]);
+  expect(none.created).toEqual([]);
+  const changed = copy();
+  const entry = changed.ir.tokens!.find((t) => t.path === token.path)!;
+  entry.values = {
+    ...entry.values,
+    // Bump the first number in the light value.
+    light: JSON.parse(
+      JSON.stringify(entry.values.light).replace(/\d+(\.\d+)?/, (m) =>
+        String(Number(m) + 1),
+      ),
+    ),
+  } as never;
+  const report = await flow(changed);
+  expect(report.updated.sort()).toEqual(usedBy(token.path).sort());
+});
 
 test('removed screens and states are deleted and reported; unrelated frames stay', async () => {
   const { flow, page } = fake();
   await flow(bundle);
-  const nodes = new Map(page.children.map((n) => [n.name, n]));
+  const nodes = idsOf(page);
   const cut = copy();
   cut.ir.screens = cut.ir.screens.filter((s) => s.name !== 'ContactSheet');
   const report = await flow(cut);
   expect(report.removed.sort()).toEqual(
-    bundleProfileNames()
-      .map((p) => `ContactSheet · ${p}`)
-      .sort(),
+    profileNames.map((p) => `ContactSheet · ${p}`).sort(),
   );
   expect(page.children.some((n) => n.name.startsWith('ContactSheet'))).toBe(
     false,
@@ -422,14 +464,7 @@ test('removed screens and states are deleted and reported; unrelated frames stay
     nodes.get(`ListingList · ${profile0}`),
   );
   expect(report.warnings.some((w) => w.includes('no frame'))).toBe(true);
-  // The dangling sheet link is cleared, not left pointing at a deleted frame.
-  expect(
-    reactionsOf(page).every(
-      (r) =>
-        r.actions[0].type === 'BACK' ||
-        live.has([...live].find((n) => n.id === r.actions[0].destinationId)!),
-    ),
-  ).toBe(true);
+  expect(dangling(page)).toEqual([]);
   const names = page.children.map((n) => n.name);
   expect(new Set(names).size).toBe(names.length);
 });
@@ -455,11 +490,151 @@ test('new screens append after existing frames without moving them', async () =>
   await flow(partial);
   const before = new Map(page.children.map((n) => [n.name, n.x]));
   const report = await flow(bundle);
-  expect(report.created).toHaveLength(bundleProfileNames().length);
+  expect(report.created).toHaveLength(profileNames.length);
   for (const [name, x] of before) expect(top(page, name).x).toBe(x);
   const row = page.children.filter((n) => n.data.dacProfile === profile0);
   const sheet = top(page, `ContactSheet · ${profile0}`);
   expect(sheet.x).toBeGreaterThanOrEqual(
     Math.max(...row.filter((n) => n !== sheet).map((n) => n.x + n.width)),
   );
+});
+
+test('the fake enforces Figma reaction rules', async () => {
+  const { page } = fake();
+  const a = new FakeNode();
+  page.appendChild(a);
+  const nested = new FakeNode();
+  a.appendChild(nested);
+  const ok = {
+    trigger: { type: 'ON_CLICK' },
+    actions: [
+      {
+        type: 'NODE',
+        destinationId: a.id,
+        navigation: 'SWAP',
+        transition: null,
+      },
+    ],
+  };
+  await a.setReactionsAsync([ok]);
+  await expect(a.setReactionsAsync([{ ...ok, actions: [] }])).rejects.toThrow(
+    'at least one action',
+  );
+  await expect(
+    a.setReactionsAsync([{ ...ok, trigger: { type: 'TAP' } }]),
+  ).rejects.toThrow('trigger');
+  await expect(
+    a.setReactionsAsync([
+      { ...ok, actions: [{ ...ok.actions[0], destinationId: nested.id }] },
+    ]),
+  ).rejects.toThrow('top-level');
+  await expect(
+    a.setReactionsAsync([
+      {
+        ...ok,
+        actions: [{ ...ok.actions[0], transition: { type: 'DISSOLVE' } }],
+      },
+    ]),
+  ).rejects.toThrow('transition');
+  expect(() => {
+    page.flowStartingPoints = [{ nodeId: nested.id, name: 'x' }];
+  }).toThrow('starting point');
+});
+
+// Real library instances and editable slots, from the DES-38/44 fake.
+const libraryRun = (b: Bundle = bundle) => {
+  const t = library(b);
+  return { ...runner(t), t };
+};
+
+test('library instances carry the reactions, including children placed into editable slots', async () => {
+  const { flow, page } = libraryRun();
+  const report = await flow(bundle);
+  expect(report.placeholders).toBe(0);
+  expect(report.instances).toBeGreaterThan(30);
+  const reacting = flatten(page.children).filter(
+    (n) => n.reactions.length && n.data.dacId,
+  );
+  expect(reacting.length).toBeGreaterThan(0);
+  expect(reacting.some((n) => n.type === 'INSTANCE')).toBe(true);
+  // Buttons inside the Sheet's editable slot are instances with BACK links.
+  const sheet = flatten([top(page, `ContactSheet · ${profile0}`)]).find(
+    (n) => n.data.dacComponent === 'Sheet',
+  )!;
+  const inSlot = sheet.findAll(
+    (n) => n.data.dacComponent === 'Button' && n.reactions.length > 0,
+  );
+  expect(inSlot.length).toBeGreaterThan(0);
+  expect(
+    inSlot.every(
+      (n) =>
+        n.type === 'INSTANCE' &&
+        (n.reactions[0] as any).actions[0].type === 'BACK',
+    ),
+  ).toBe(true);
+  expect(dangling(page)).toEqual([]);
+});
+
+test('library instances keep their own interactions; unchanged re-export writes nothing; an edit relinks the rebuilt screen', async () => {
+  const { flow, page } = libraryRun();
+  await flow(bundle);
+  const sheetFrame = top(page, `ContactSheet · ${profile0}`);
+  const sheet = flatten([sheetFrame]).find(
+    (n) => n.data.dacComponent === 'Sheet',
+  )!;
+  // Interactions that ship inside the library component or on an instance with no DAC link.
+  const libraryOwn = {
+    trigger: { type: 'ON_CLICK' },
+    actions: [{ type: 'BACK' }],
+  };
+  sheet.reactions = [libraryOwn];
+  const wrapper = sheet.children[0]!;
+  wrapper.reactions = [libraryOwn];
+  const calls = writes(page);
+  const nodes = idsOf(page);
+  const unchanged = await flow(bundle);
+  expect(unchanged.updated).toEqual([]);
+  expect(writes(page)).toBe(calls);
+  expect(sheet.reactions).toEqual([libraryOwn]);
+  expect(wrapper.reactions).toEqual([libraryOwn]);
+
+  // Editing ListingList leaves the Sheet instance and its library reactions alone.
+  const unrelated = copy();
+  (
+    stringProps(
+      unrelated.ir.screens.find((s) => s.name === 'ListingList')!.elements,
+    )[0]!.value as any
+  ).value = 'Edited';
+  await flow(unrelated);
+  expect(flatten([top(page, `ContactSheet · ${profile0}`)])).toContain(sheet);
+  expect(sheet.reactions).toEqual([libraryOwn]);
+
+  // Editing the sheet screen rebuilds its instances and relinks them; links into it stay valid.
+  const edited = copy();
+  (
+    stringProps(
+      edited.ir.screens.find((s) => s.name === 'ContactSheet')!.elements,
+    )[0]!.value as any
+  ).value = 'Edited sheet';
+  const report = await flow(edited);
+  expect(report.updated).toContain(`ContactSheet · ${profile0}`);
+  expect(top(page, `ContactSheet · ${profile0}`)).toBe(
+    nodes.get(`ContactSheet · ${profile0}`),
+  );
+  const fresh = flatten([top(page, `ContactSheet · ${profile0}`)]).filter(
+    (n) => n.data.dacComponent === 'Button' && n.reactions.length,
+  );
+  expect(fresh.length).toBeGreaterThan(0);
+  expect(fresh.every((n) => n.type === 'INSTANCE')).toBe(true);
+  const opener = interactions(bundle, 'go').find(
+    (x) => (x.i.action as any).presentation === 'sheet',
+  )!;
+  expect(
+    (nodeFor(page, opener.el.id).reactions[0] as any).actions[0].destinationId,
+  ).toBe(top(page, `ContactSheet · ${profile0}`).id);
+  expect(dangling(page)).toEqual([]);
+  // A second run after the edit is quiet again.
+  const quiet = writes(page);
+  await flow(edited);
+  expect(writes(page)).toBe(quiet);
 });

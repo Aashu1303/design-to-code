@@ -1,11 +1,92 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- loose reaction shapes */
 import { vi } from 'vitest';
 import type { Bundle } from './index.js';
 import type { LibraryApi } from './library.js';
 import type { FrameApi } from './frames.js';
 
+const nodesById = new Map<string, FakeNode>();
+let nextNodeId = 1;
+const triggers = [
+  'ON_CLICK',
+  'ON_HOVER',
+  'ON_PRESS',
+  'ON_DRAG',
+  'AFTER_TIMEOUT',
+  'MOUSE_UP',
+  'MOUSE_DOWN',
+  'MOUSE_ENTER',
+  'MOUSE_LEAVE',
+  'ON_KEY_DOWN',
+  'ON_MEDIA_HIT',
+  'ON_MEDIA_END',
+];
+const navigations = ['NAVIGATE', 'SWAP', 'OVERLAY', 'SCROLL_TO', 'CHANGE_TO'];
+export const nodeWithId = (id: string) => nodesById.get(id);
+export const attached = (node: FakeNode | undefined): boolean => {
+  for (let n = node; n; n = n.parent) {
+    if (n.removed) return false;
+    if (n.type === 'PAGE') return true;
+  }
+  return false;
+};
+
+// Models Figma's documented reaction rules and returns what Figma reads back:
+// each reaction carries the deprecated singular `action` next to `actions`, with defaults filled.
 export class FakeNode {
+  id = `1:${nextNodeId++}`;
+  constructor() {
+    nodesById.set(this.id, this);
+  }
   name = '';
-  type: 'FRAME' | 'TEXT' | 'INSTANCE' | 'SLOT' = 'FRAME';
+  type: 'FRAME' | 'TEXT' | 'INSTANCE' | 'SLOT' | 'PAGE' = 'FRAME';
+  reactions: unknown[] = [];
+  setReactionsCalls = 0;
+  declare x: number;
+  declare y: number;
+  // Plugins cannot set these; tests configure them the way a designer does in the Prototype panel.
+  overlaySettings = { position: 'CENTER', background: 'NONE' };
+  get overlayPositionType() {
+    return this.overlaySettings.position;
+  }
+  get overlayBackground() {
+    return { type: this.overlaySettings.background };
+  }
+  async setReactionsAsync(reactions: unknown) {
+    this.setReactionsCalls++;
+    if (!Array.isArray(reactions))
+      throw new Error('reactions must be an array');
+    const stored = reactions.map((r: any) => {
+      if (!r || !triggers.includes(r.trigger?.type))
+        throw new Error('Invalid trigger');
+      if (!Array.isArray(r.actions) || !r.actions.length)
+        throw new Error('A reaction needs at least one action');
+      for (const a of r.actions) {
+        if (a.type === 'BACK' || a.type === 'CLOSE') continue;
+        if (a.type !== 'NODE') throw new Error(`Unsupported action ${a.type}`);
+        if (!navigations.includes(a.navigation))
+          throw new Error('Invalid navigation');
+        const dest = nodesById.get(a.destinationId);
+        if (!attached(dest) || dest!.parent?.type !== 'PAGE')
+          throw new Error('Destination must be a top-level frame on a page');
+        if (
+          a.transition !== null &&
+          (typeof a.transition?.type !== 'string' ||
+            typeof a.transition.duration !== 'number')
+        )
+          throw new Error('Invalid transition');
+        if (a.overlayRelativePosition && a.navigation !== 'OVERLAY')
+          throw new Error('overlayRelativePosition needs an OVERLAY action');
+      }
+      return {
+        action: { ...r.actions[0], preserveScrollPosition: false },
+        actions: r.actions.map((a: any) =>
+          a.type === 'NODE' ? { ...a, resetScrollPosition: false } : a,
+        ),
+        trigger: r.trigger,
+      };
+    });
+    this.reactions = stored;
+  }
   componentPropertyReferences: Record<string, string> | null = null;
   failAppend = false;
   findAll(predicate: (node: FakeNode) => boolean): FakeNode[] {
@@ -61,6 +142,7 @@ export class FakeNode {
         (child) => child !== this,
       );
     delete this.parent;
+    nodesById.delete(this.id);
   }
   setPluginData(key: string, value: string) {
     this.data[key] = value;
@@ -109,8 +191,23 @@ export class FakeNode {
   }
 }
 export const removedNodes = new WeakSet<FakeNode>();
+export class FakePage extends FakeNode {
+  override type = 'PAGE' as const;
+  private starts: { nodeId: string; name: string }[] = [];
+  flowWrites = 0;
+  get flowStartingPoints() {
+    return this.starts;
+  }
+  set flowStartingPoints(points: { nodeId: string; name: string }[]) {
+    for (const p of points)
+      if (nodesById.get(p.nodeId)?.parent !== this)
+        throw new Error('Flow starting point must be a frame on this page');
+    this.flowWrites++;
+    this.starts = points;
+  }
+}
 export function fake() {
-  const page = new FakeNode();
+  const page = new FakePage();
   const api = {
     createFrame: () => new FakeNode(),
     createText: () =>

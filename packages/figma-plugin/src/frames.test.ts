@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import { compile } from '@dac/compiler';
-import type { LibraryApi } from './library.js';
 import { buildBundle } from './index.js';
 import { buildFrames, buildLibraryFrames } from './frames.js';
 import {
@@ -38,6 +37,8 @@ function snapshot(node: FakeNode): unknown {
   void _parent;
   delete (props as Partial<FakeNode>).componentPropertyReferences;
   delete (props as Partial<FakeNode>).failAppend;
+  for (const key of ['id', 'reactions', 'setReactionsCalls', 'overlaySettings'])
+    delete (props as Record<string, unknown>)[key];
   return {
     ...props,
     ...(Object.keys(data).length ? { data } : {}),

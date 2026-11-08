@@ -1,6 +1,6 @@
 import { Bundle } from './index.js';
 import { buildLibraryFrames, placeholderFont } from './frames.js';
-import { buildFlow } from './flow.js';
+import { buildFlow, overlayTodo } from './flow.js';
 
 figma.showUI(__html__, { width: 520, height: 640, themeColors: true });
 let busy = false;
@@ -71,7 +71,7 @@ figma.ui.onmessage = async (message: unknown) => {
         figma.viewport.scrollAndZoomIntoView(report.frames);
       figma.ui.postMessage({
         type: 'result',
-        message: `Flow from ${report.start}: ${report.created.length} created, ${report.updated.length} updated, ${report.unchanged.length} unchanged, ${report.removed.length} removed; ${report.reactions} links set (${report.instances} instances, ${report.placeholders} placeholders).${report.removed.length ? `\nRemoved: ${report.removed.join(', ')}` : ''}${report.fallbacks.length ? `\n${report.fallbacks.map((f) => `${f.file}:${f.line}: ${f.id}: ${f.reason}`).join('\n')}` : ''}${report.warnings.length ? `\n${report.warnings.join('\n')}` : ''}`,
+        message: `Flow from ${report.start}: ${report.created.length} created, ${report.updated.length} updated, ${report.unchanged.length} unchanged, ${report.removed.length} removed; ${report.reactions} links set (${report.instances} instances, ${report.placeholders} placeholders).${report.removed.length ? `\nRemoved: ${report.removed.join(', ')}` : ''}${report.fallbacks.length ? `\n${report.fallbacks.map((f) => `${f.file}:${f.line}: ${f.id}: ${f.reason}`).join('\n')}` : ''}${[...overlayTodo(report), ...report.warnings].map((line) => `\n${line}`).join('')}`,
       });
       return;
     }

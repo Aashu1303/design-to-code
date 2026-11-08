@@ -1,4 +1,4 @@
-import type { ir } from '@dac/compiler';
+import { ir } from '@dac/compiler';
 import type { Bundle } from './index.js';
 import {
   buildFrameJobs,
@@ -23,6 +23,14 @@ export interface FlowReport extends BuildReport {
   removed: string[];
   reactions: number;
   start: string;
+  // Every sheet/modal destination. Figma's plugin API cannot set overlay position: set it once in the
+  // Prototype panel; the frame is updated in place, so it survives re-export.
+  overlays: {
+    frame: string;
+    kind: 'sheet' | 'modal';
+    position: 'Bottom center' | 'Center';
+    current: OverlayPositionType;
+  }[];
 }
 export interface FlowItem {
   screen: ir.Screen;
@@ -40,17 +48,59 @@ const hash = (text: string) => {
   }
   return (h >>> 0).toString(16);
 };
+// A frame depends only on the tokens and library mappings its own tree uses, so unrelated edits leave it alone.
 const contentHash = (
   bundle: Bundle,
   profile: ir.Profile,
   elements: ir.Element[],
-) =>
-  hash(
+) => {
+  const tokens = new Set(['color.background', 'color.border']);
+  const natives = new Set<string>();
+  const scan = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(scan);
+    else if (value && typeof value === 'object') {
+      const o = value as Record<string, unknown>;
+      if (o.kind === 'token') tokens.add(`${o.category}.${o.name}`);
+      if (o.kind === 'native') natives.add(String(o.type));
+      for (const [key, v] of Object.entries(o)) if (key !== 'span') scan(v);
+    }
+  };
+  scan(elements);
+  return hash(
     JSON.stringify(
-      [profile, elements, bundle.ir.tokens, bundle.figmaMapping],
+      [
+        profile,
+        elements,
+        bundle.ir.tokens?.filter((t) => tokens.has(t.path)),
+        [...natives]
+          .sort()
+          .map((name) => [name, bundle.figmaMapping?.components[name]]),
+      ],
       (key, value) => (key === 'span' ? undefined : value),
     ),
   );
+};
+
+// Figma reads reactions back with the deprecated `action` beside `actions` and defaults filled in.
+const semantic = (reaction: Reaction) => {
+  const r = reaction as Reaction & { action?: Action };
+  return JSON.stringify([
+    r.trigger,
+    (r.actions ?? (r.action ? [r.action] : [])).map((a) =>
+      a.type === 'NODE'
+        ? [
+            a.type,
+            a.destinationId,
+            a.navigation,
+            a.transition ?? null,
+            a.overlayRelativePosition ?? null,
+          ]
+        : [a.type],
+    ),
+  ]);
+};
+const same = (a: readonly Reaction[], b: readonly Reaction[]) =>
+  a.length === b.length && a.every((r, i) => semantic(r) === semantic(b[i]!));
 
 const children = (el: ir.Element) => {
   const empty = el.props.empty?.value;
@@ -68,20 +118,7 @@ const walk = (elements: ir.Element[], visit: (el: ir.Element) => void) => {
   }
 };
 const treeOf = (screen: ir.Screen, state: string) =>
-  state === 'default'
-    ? screen.elements
-    : screen.states
-        .find((s) => s.name === state)!
-        .effects.reduce(
-          (tree, effect) => replaceTarget(tree, effect),
-          screen.elements,
-        );
-const replaceTarget = (tree: ir.Element[], effect: ir.Effect): ir.Element[] =>
-  tree.map((el) =>
-    el.id === effect.target
-      ? effect.element
-      : { ...el, children: replaceTarget(el.children, effect) },
-  );
+  ir.applyState(screen, state);
 
 // Left to right: start screen, then each screen reached by `go`, breadth first; a screen's states sit right after it.
 export function flowOrder(bundle: Bundle, start?: string): FlowItem[] {
@@ -320,36 +357,26 @@ export async function buildFlow(
     });
     for (const [id, node] of byId) {
       const want = desired.get(id) ?? [];
-      const have = 'reactions' in node ? node.reactions : [];
-      if (JSON.stringify(want) === JSON.stringify(have)) continue;
       if (!('setReactionsAsync' in node)) continue;
+      const owned = node.getPluginData('dacReactions') === '1';
+      // Reactions the library put on an instance are not ours to clear.
+      if (!want.length && !owned) continue;
+      if (same(want, node.reactions)) continue;
       await node.setReactionsAsync(want);
+      node.setPluginData('dacReactions', want.length ? '1' : '');
       reactions += want.length;
     }
   }
 
-  let positionWarned = false;
-  for (const { frame } of frames) {
-    const kinds = overlays.get(frame);
-    if (kinds?.size === 2)
-      warn(
-        `${frame.name} is opened as both sheet and modal; Figma keeps one overlay position per frame (using bottom).`,
-      );
-    const position = kinds?.has('sheet') ? 'BOTTOM_CENTER' : 'CENTER';
-    if (frame.overlayPositionType === position) continue;
-    try {
-      (
-        frame as { overlayPositionType: OverlayPositionType }
-      ).overlayPositionType = position;
-    } catch {
-      if (!positionWarned && position !== 'CENTER') {
-        positionWarned = true;
-        warn(
-          `Figma's plugin API cannot set overlay position. Set ${frame.name} to Bottom center in the Prototype panel.`,
-        );
-      }
-    }
-  }
+  const overlayList: FlowReport['overlays'] = [];
+  for (const { frame } of frames)
+    for (const kind of overlays.get(frame) ?? [])
+      overlayList.push({
+        frame: frame.name,
+        kind,
+        position: kind === 'sheet' ? 'Bottom center' : 'Center',
+        current: frame.overlayPositionType,
+      });
 
   const flowIds = new Set(frames.map(({ frame }) => frame.id));
   const startPoints = frames
@@ -377,5 +404,17 @@ export async function buildFlow(
     removed,
     reactions,
     start,
+    overlays: overlayList,
   };
 }
+
+export const overlayTodo = (report: Pick<FlowReport, 'overlays'>) =>
+  report.overlays
+    .filter(
+      (o) =>
+        o.current !== (o.position === 'Center' ? 'CENTER' : 'BOTTOM_CENTER'),
+    )
+    .map(
+      (o) =>
+        `Set Overlay position of "${o.frame}" to ${o.position} (${o.kind}) in Figma's Prototype panel once; re-export keeps it.`,
+    );
