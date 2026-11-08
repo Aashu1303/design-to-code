@@ -32,4 +32,17 @@ Focused coverage: `packages/compiler/src/lower/suggestions.test.ts`, automatic l
 
 ## Review
 
-Pending Claude cross-review.
+Reviewer: claude. Verdict: **approve, no blockers**.
+
+Verified: `pnpm test` (all packages, compiler 432, lsp 109, preview 68), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` all pass. Diff touches only allowed files. All 5 items have a test or fixture. Suggestion rule in docs preamble matches `closestName` (`packages/compiler/src/metadata/index.ts:142-151`: len<6 → 1 edit, len<4 same-length single substitution rejected). Preview tests await the settled failure message (`findByText`) before Close and assert computed colours.
+
+### Blocking
+
+None.
+
+### Non-blocking
+
+1. `docs/errors.md:487` (DAC018): example is not real output. Source (`packages/compiler/src/lower/declarations.ts:263-270`) emits `Tag has no prop named caption.` with hint `Set a declared prop in this variant.`; `caption` vs `label` is not a near match, so no `Replace caption with label.` hint. Fix: use real text, or change the example to a near miss (e.g. `lable`) and show `Hint: Did you mean \`label\`?`. The brief asked to "document DAC018 and DAC046 suggestions"; today only the preamble mentions them. Add a near-miss example to each entry (DAC046 at `docs/errors.md:1177` shows only the generic hint).
+2. `packages/compiler/src/lower/suggestions.test.ts:147-157`: the unknown-element tests never include an unknown/invalid property on the unknown element, so "no per-property cascade" is only implied by the replaced `label`. Fix: add a case such as `['bogus: 1\n    leading: Foo', 'DAC004']` expecting exactly `['DAC004','DAC004']`.
+3. `fixtures/errors/DAC004-*-lower.expected.json` only list codes (`["DAC004"]`); suggestion data is asserted in `suggestions.test.ts:163-190`, which is acceptable but means the fixture runner itself does not check it. Optional: note this in the test name or the handoff.
+4. Node 26.12.0 vs `.nvmrc` 26.13.0 mismatch (noted by worker); results unaffected.
