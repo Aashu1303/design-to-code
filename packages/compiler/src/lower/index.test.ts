@@ -62,6 +62,18 @@ describe('compile', () => {
     expect(result.diagnostics.length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ['self-recursive component', 'use ds@1.0\ncomponent Card\n  Card\n'],
+    [
+      'mutually recursive unused components',
+      'use ds@1.0\ncomponent A\n  Stack\n    B\ncomponent B\n  Stack\n    A\n',
+    ],
+  ])('rejects %s without throwing', (_label, source) => {
+    const result = compile([{ path: 'components.dac', source }]);
+    expect(result.project).toBeUndefined();
+    expect(result.diagnostics.map(({ code }) => code)).toContain('DAC045');
+  });
+
   it('resolves component, screen and profile names across files', () => {
     const result = compile([
       {

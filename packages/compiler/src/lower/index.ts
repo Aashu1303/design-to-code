@@ -348,7 +348,7 @@ function resolveDeclarations(
         diagnostic(
           source,
           n.range,
-          kind === 'variant' ? 'DAC016' : 'DAC036',
+          kind === 'variant' ? 'DAC016' : 'DAC038',
           `Duplicate ${kind} declaration "${n.text}".`,
           `Rename this declaration; the first is at ${first.range.file}:${first.range.start.line}:${first.range.start.column}.`,
         ),
@@ -392,11 +392,56 @@ function resolveDeclarations(
   const screens = declared.get('screen') ?? new Map();
   const states = declared.get('state') ?? new Map();
   const componentVariants = declared.get('variant') ?? new Map();
+  const report = (
+    file: CompileFile,
+    range: SourceRange,
+    code: string,
+    msg: string,
+    hint: string,
+  ) => diagnostics.push(diagnostic(file, range, code, msg, hint));
   const componentSource = new Map(
     allBlocks
       .filter(({ block }) => block.kind === 'component')
       .map(({ block }) => [name(block.name), block]),
   );
+  const componentEdges = new Map<string, Block[]>();
+  for (const [componentName, block] of componentSource) {
+    const root = kids(block, 'element');
+    componentEdges.set(
+      componentName,
+      root
+        .flatMap((node) => [node, ...blocks(node.body)])
+        .filter((node) => componentSource.has(name(node.name))),
+    );
+  }
+  const reportedCycles = new Set<string>();
+  const visitComponent = (componentName: string, active: string[]) => {
+    if (active.includes(componentName)) return;
+    for (const edge of componentEdges.get(componentName) ?? []) {
+      const target = name(edge.name);
+      if (target === componentName || active.includes(target)) {
+        const key = `${edge.range.file}:${edge.range.start.offset}`;
+        if (!reportedCycles.has(key)) {
+          reportedCycles.add(key);
+          const file = parsed.find(
+            (item) => item.file.path === edge.range.file,
+          )?.file;
+          if (file)
+            report(
+              file,
+              edge.name?.range ?? edge.range,
+              'DAC045',
+              `Component ${target} is recursively included by ${componentName}.`,
+              'Remove the recursive component use.',
+            );
+        }
+        continue;
+      }
+      visitComponent(target, [...active, componentName]);
+    }
+  };
+  for (const componentName of [...componentSource.keys()].sort())
+    visitComponent(componentName, []);
   const propCache = new Map<string, Set<string>>();
   const getComponentProps = (
     component: string,
@@ -420,13 +465,6 @@ function resolveDeclarations(
     return names;
   };
   for (const component of componentSource.keys()) getComponentProps(component);
-  const report = (
-    file: CompileFile,
-    range: SourceRange,
-    code: string,
-    msg: string,
-    hint: string,
-  ) => diagnostics.push(diagnostic(file, range, code, msg, hint));
   const componentSlot = (
     componentName: string,
     visiting = new Set<string>(),
@@ -583,7 +621,7 @@ function resolveDeclarations(
         report(
           file,
           childElements[0]!.name?.range ?? childElements[0]!.range,
-          'DAC036',
+          'DAC042',
           'Space cannot contain child elements.',
           'Remove its children.',
         );
@@ -595,7 +633,7 @@ function resolveDeclarations(
       report(
         file,
         uses[1]!.range,
-        'DAC036',
+        'DAC039',
         'A file may declare only one design system.',
         'Remove the extra use line.',
       );
@@ -611,7 +649,7 @@ function resolveDeclarations(
           (n): n is Block =>
             'body' in n && (n.kind === 'component' || n.kind === 'screen'),
         )!.range,
-        'DAC036',
+        'DAC039',
         'A file with components or screens must select a design system.',
         'Add one use design-system@version line at the top of this file.',
       );
@@ -621,7 +659,7 @@ function resolveDeclarations(
           report(
             file,
             b.range,
-            'DAC036',
+            'DAC040',
             'Profiles cannot have interactions.',
             'Remove the interaction from this profile.',
           );
@@ -635,7 +673,7 @@ function resolveDeclarations(
         report(
           file,
           b.base.name.range,
-          'DAC036',
+          'DAC004',
           `Unknown base component "${b.base.name.text}".`,
           'Use a declared component as the base.',
         );
@@ -662,7 +700,7 @@ function resolveDeclarations(
           report(
             file,
             b.base.name.range,
-            'DAC036',
+            'DAC046',
             `Unknown base screen "${b.base.name.text}".`,
             'Use a declared base screen.',
           );
@@ -670,7 +708,7 @@ function resolveDeclarations(
           report(
             file,
             b.range,
-            'DAC036',
+            'DAC040',
             'Screen properties cannot have interactions.',
             'Put interactions on an element.',
           );
@@ -838,7 +876,7 @@ function resolveDeclarations(
               report(
                 file,
                 node.action.range,
-                'DAC036',
+                'DAC041',
                 `Unknown state "${state}".`,
                 'Use a state declared on the current screen.',
               );
@@ -1338,7 +1376,7 @@ function lower(files: CompileFile[]): CompileResult {
           diagnostic(
             file,
             span,
-            'DAC036',
+            'DAC045',
             `Component reference ${referenceKey} recursively includes itself.`,
             'Remove the recursive component reference.',
           ),
@@ -1659,7 +1697,7 @@ function lowerOverrides(
         diagnostic(
           source,
           group.name.range,
-          'DAC036',
+          'DAC043',
           `The id ${group.name.text} is targeted more than once in this block.`,
           'Keep one override group for this id.',
         ),
@@ -1690,7 +1728,7 @@ function lowerOverrides(
               diagnostic(
                 source,
                 node.name.range,
-                'DAC036',
+                'DAC044',
                 'An id cannot be changed in a state or screen variant.',
                 'Remove id from this override group.',
               ),
@@ -1946,7 +1984,7 @@ function semanticDiagnostic(
       file,
       line,
       column: 1,
-      code: 'DAC036',
+      code: 'DAC047',
       severity: 'error',
       message,
       hint: 'Fix the reported declaration or property.',
@@ -1956,5 +1994,31 @@ function semanticDiagnostic(
   ];
 }
 export function compile(files: CompileFile[]): CompileResult {
-  return lower(files);
+  try {
+    return lower(files);
+  } catch (error) {
+    const file = files[0];
+    if (!file) return { diagnostics: [], symbols: [] };
+    const range: SourceRange = {
+      file: file.path,
+      start: { line: 1, column: 1, offset: 0 },
+      end: {
+        line: 1,
+        column: file.source.length ? 2 : 1,
+        offset: Math.min(1, file.source.length),
+      },
+    };
+    return {
+      diagnostics: [
+        diagnostic(
+          file,
+          range,
+          'DAC047',
+          `Compilation could not finish: ${String(error)}.`,
+          'Check the first declaration and its nested elements.',
+        ),
+      ],
+      symbols: [],
+    };
+  }
 }

@@ -110,3 +110,7 @@ B1 and B2 (decide codes with the lead), B3, B4, B5, B6, then B7 fixtures/tests f
 - **B9:** `compile` now sorts source files by path and declarations within each output kind by path then source offset, so output and symbols do not depend on input file order. Removed the ListingDetail test's manual rank ordering and asserted reversed inputs produce identical IR. Reordered the hand IR by regenerating it using naturally sorted paths. Updated IR/preview tests to select ListingDetail and iOS explicitly instead of relying on default array order.
 
 Verification for B9: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+
+- **B1:** Added a component dependency-cycle check before expansion, covering direct, mutual, unused-component and component-reference recursion with DAC045. Added a top-level `compile` catch that returns DAC047 at a concrete source range instead of allowing exceptions to escape. Added self/mutual cycle tests.
+
+Verification for B1: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
