@@ -138,3 +138,51 @@ Verification for B7 and documentation: full `pnpm test`, `pnpm lint`, `pnpm type
 
 Verification after the module split: full `pnpm test` (including preview), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
 - The public exception fallback also selects its source file by sorted path, keeping its diagnostic deterministic when caller file order changes.
+
+## Re-review
+
+Reviewer: Claude (worker), 2026-11-08. Branch `codex/DES-14` @ f441ef8, diff `e2a882e..HEAD`. `pnpm test`, `lint`, `typecheck`, `format:check` all pass. Re-ran earlier probes in an uncommitted scratch test (deleted).
+
+**Verdict: changes requested. 2 blocking, 4 non-blocking.**
+
+### Prior findings
+
+| Finding | Status |
+| --- | --- |
+| B1 recursion | Fixed. Self, mutual (used and unused) and component-ref-default cycles give DAC045; extends cycles DAC013; no throw. |
+| B2 DAC036 catch-all | Fixed (DAC038-046). But see new blocking N-A: the Zod fallback is still reachable. |
+| B3 composed slot pins | Fixed. Composed and native give `Home:save`; state on the pin resolves, no DAC011. |
+| B4 re-substitution | Fixed. Nested `Wrap`→`Card` state effect, screen-variant override and variant-inherited state all carry the new text value to the inner `Text`. |
+| B5 DAC022/023/042 | Fixed. Fire at top level, nested in a Stack, and in a component body. |
+| B6 state default and ownership | Fixed. `state default` accepted; a state declared only on another screen gives DAC041; a variant may use the base's state. |
+| B7 fixtures | Fixed for all codes listed except DAC047 (see below). Fixtures exist for 004/005/009-014/016-019/021-029/031-033 and 038-046. |
+| B8 | Waived, documented in `lower/README.md`. OK. |
+| B9 file order | Fixed. Listing reversed and rotated gives identical project, symbols and diagnostics. |
+| N1-N5 | Documented (N1-N4) and fixed (N5). OK. |
+| Never throws | 604 line-delete/duplicate mutations of the listing sources: 0 throws, 0 silent "no project, no diagnostics". |
+
+### Blocking
+
+**N-A. DAC047 is reachable from ordinary source, and emits a raw Zod JSON dump.** Lead requirement: unreachable from source. Found by line deletion/duplication of the listing sources (43 hits) and by hand:
+
+- Duplicate prop in a `props` block (`a: Text` twice): `duplicate prop "a"`.
+- Duplicate interaction trigger on one element (two `on tap`): `duplicate trigger "tap"`.
+- Profile missing `platform:`, `viewport:` or `density:` (or bad value): `invalid_value` / `too_small`.
+- Empty `targets:` on a screen: `array too_small`.
+- Component body interaction naming an unknown state (`component W / Stack / on tap: state s`): `unknown state "s"`; DAC041 only runs on screens.
+
+Each needs a catalog code or an existing one (e.g. DAC016-style duplicate for props/triggers, profile-field and `targets` checks in the declaration phase, DAC041 applied to component bodies), a source range, and a fixture. After that, add a test that sweeps the mutation set (or at least the five cases above) and asserts DAC047 never appears. Also the message must not embed the Zod dump; that is the same B2 defect (wrong title/hint for a user mistake) moved to a new code.
+
+**N-B. New DAC038-047 catalog entries do not match the format or depth of existing entries.** Existing entries (e.g. DAC031) have: `Rule`, a `Bad input` dac block, an `Exact diagnostic` text block (file:line:col, frame, `Hint:`), then notes. The new entries have only a rule and a prose "Bad input" with no code example, no exact message, no frame and no hint text. The errors doc is the spec for messages; the real messages (e.g. `Unknown state "s" on screen Home.`, `Component A is recursively included by B.`) are only in code. Add example + exact output for each of DAC038-046 (DAC047 gets a rule and note only) generated from the corresponding `-lower` fixture so they cannot drift. The DAC039 rule is fine (matches spec §3.1 and §15, so N7 is closed).
+
+### Non-blocking
+
+1. **`index.ts` still holds the biggest duplication.** The "rebuild a pinned template with merged props and interactions, then `expand`" closure appears three times (screen state `rematerialize`, variant overrides, variant states; ~35 lines each, differing only in which template map and base name). Extract one `makeRematerializer(templates, baseName)`. Related: `files` sorted by path three times, screen IR name (`b.variant ? ... : name(b.name)`) computed five times, and `index.ts` is still a 700-line `lower()` closure. The split is a clear improvement; this is the remaining leftover.
+2. **Leftovers:** `Number(raw(...) || 0)` profile parsing still in `index.ts:157-166` (this is what lets bad profiles through to N-A); `as unknown as LiteralValue` casts remain at several call sites; `inheritanceResolved` flag plus a second `resolveComponentInheritance` call after the loop is hard to follow (resolve once before the loop). No dead exports found; `nodesDeep`, `valueNames`, `primitiveNames`, `lowerInteraction` are all used.
+3. **DAC047 `catch` in `compile` points at line 1 col 1 of the first file** and has an unrelated hint ("Check the first declaration..."). Acceptable for a true internal fault once N-A removes the user-reachable paths.
+4. **Silent empty failure:** if `Project.parse` fails and there are no declarations at all, `lower` returns no project and no diagnostics (`source && location` is false). Unreachable today (no decls means a valid empty project) but worth a fallback diagnostic or an assertion.
+5. **Test of ordering for DAC046 fixture** expects `["DAC032","DAC046"]` (both fire for `screen Home.empty extends Missing`). Fine, but a one-line note in the errors entry would avoid surprise.
+
+### Resolve before merge
+
+N-A and N-B. Non-blocking items may follow in a cleanup ticket (item 1 is the only one worth doing before DES-15/16 reuse the rematerialize path).
