@@ -2,7 +2,7 @@ name: Component release
 
 on:
   push:
-    tags: ['*-v*']
+    tags: ['vscode-v*', 'figma-plugin-v*', 'zed-v*', 'cli-v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -44,7 +44,16 @@ jobs:
     needs: pick-runner
     runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
     timeout-minutes: 30
+    outputs:
+      asset: ${{ steps.info.outputs.asset }}
+      title: ${{ steps.info.outputs.title }}
+      component: ${{ steps.info.outputs.component }}
     steps:
+      # Self-hosted runners may lack tools that ubuntu-latest has.
+      - run: |
+          for tool in git tar unzip; do
+            command -v "$tool" >/dev/null || { echo "::error::Runner is missing $tool"; exit 1; }
+          done
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.tag || github.ref_name }}
@@ -75,6 +84,23 @@ jobs:
       - env:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: node scripts/smoke-release.mjs "$TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            ${{ steps.info.outputs.asset }}
+            dist-release-notes.md
+          if-no-files-found: error
+
+  # Publishing always runs in the cloud, where gh is installed.
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
       - name: Publish component release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
@@ -82,9 +108,9 @@ jobs:
           RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
           SOURCE_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag || github.ref_name }}
-          ASSET: ${{ steps.info.outputs.asset }}
-          TITLE: ${{ steps.info.outputs.title }}
-          COMPONENT: ${{ steps.info.outputs.component }}
+          ASSET: ${{ needs.release.outputs.asset }}
+          TITLE: ${{ needs.release.outputs.title }}
+          COMPONENT: ${{ needs.release.outputs.component }}
         run: |
           if [[ "$RELEASE_REPO" != "$SOURCE_REPO" && -z "$DESTINATION_TOKEN" ]]; then
             echo "RELEASE_TOKEN is required for an external RELEASE_REPO" >&2

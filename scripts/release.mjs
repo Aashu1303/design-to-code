@@ -30,10 +30,20 @@ const updates = config.versions.map((file) => {
 updates.push([
   changelog,
   old.replace(
-    /^## Unreleased\s*$/m,
+    /^## Unreleased[ \t]*$/m,
     `## Unreleased\n\n## ${version} - ${new Date().toISOString().slice(0, 10)}`,
   ),
 ]);
+if (component === 'zed') {
+  const lock = 'packages/zed/Cargo.lock';
+  updates.push([
+    lock,
+    readFileSync(lock, 'utf8').replace(
+      /(name = "dac"\nversion = )"[^"]+"/,
+      `$1"${version}"`,
+    ),
+  ]);
+}
 // Figma's plugin manifest schema has no version field; package.json is authoritative.
 for (const [file, text] of updates) writeFileSync(file, text);
 git('add', '--', ...updates.map(([file]) => file));

@@ -65,5 +65,7 @@ export function notes(component, version) {
     .find((s) => s.startsWith(`${version} - `));
   if (!section)
     throw new Error(`Missing dated changelog section for ${version}`);
-  return section.slice(section.indexOf('\n') + 1).trim() + '\n';
+  const body = section.slice(section.indexOf('\n') + 1).trim();
+  if (!body) throw new Error(`Changelog section ${version} is empty`);
+  return body + '\n';
 }
