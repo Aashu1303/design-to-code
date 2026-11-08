@@ -7,10 +7,12 @@ screen BillDetail
     gap: md
     padding: screenPadding
     width: fill
+    height: fill
 
     AppTopBar
       title: "Zepto · 28 Oct"
       back: true
+      on tap: back
 
     ApprovalBanner.pending
       id: approval
@@ -19,6 +21,7 @@ screen BillDetail
     List
       gap: xs
       width: fill
+      height: fill
       overflow: scroll
       BillLineRow
         name: "Surf Excel 1 kg"

@@ -7,6 +7,7 @@ screen Bills
     gap: md
     padding: screenPadding
     width: fill
+    height: fill
 
     AppTopBar
       title: "Bills"
@@ -14,6 +15,7 @@ screen Bills
     List
       gap: sm
       width: fill
+      height: fill
       overflow: scroll
       AppCard.clickable
         on tap: go BillDetail

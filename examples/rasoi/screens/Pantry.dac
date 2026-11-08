@@ -7,6 +7,7 @@ screen Pantry
     gap: md
     padding: screenPadding
     width: fill
+    height: fill
 
     AppTopBar
       title: "Pantry"
@@ -18,6 +19,7 @@ screen Pantry
     List
       gap: xs
       width: fill
+      height: fill
       overflow: scroll
       empty: StateViews.empty
       PantryItemRow.useSoon

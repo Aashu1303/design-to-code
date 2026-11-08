@@ -7,6 +7,7 @@ screen Balances
     gap: md
     padding: screenPadding
     width: fill
+    height: fill
 
     AppTopBar
       title: "Balances"
@@ -15,6 +16,7 @@ screen Balances
       gap: sm
       divider: true
       width: fill
+      height: fill
       overflow: scroll
       Row
         gap: sm

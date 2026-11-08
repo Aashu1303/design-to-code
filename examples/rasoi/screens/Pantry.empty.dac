@@ -5,6 +5,7 @@ screen Pantry.empty extends Pantry
     gap: md
     padding: screenPadding
     width: fill
+    height: fill
 
     AppTopBar
       title: "Pantry"

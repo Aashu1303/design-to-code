@@ -54,3 +54,16 @@ Codex cross-review, 2026-11-09. **Verdict: changes required.** Reviewed `git dif
 - Screens use DS components/layout primitives, token spacing, realistic household names, invoices and rupee amounts. Row → sheet, bill → detail, approve → state, delete → modal, Save → back and modal → back actions resolve. The Pantry replacement-tree empty variant is a reasonable documented adaptation of the language restriction.
 - Passed: `pnpm exec dac check examples/rasoi` (0 errors, 0 warnings in 36 files), `pnpm exec dac fmt --check examples/rasoi`, targeted Rasoi test (3/3), full `pnpm test`, `pnpm lint`, `pnpm typecheck`, and `pnpm format:check`.
 - `dac export figma` successfully builds the bundle and reports a mapping-only forecast of 61 instances / 0 placeholders. This is not evidence that real Figma imports succeed; the importer failures above remain. No live Figma or browser rendering was verified.
+
+## Fixes (round 1)
+
+Done now (independent of DES-47):
+
+- **Blocking 4, BillDetail back route.** `AppTopBar` (`back: true`) now has `on tap: back`. Bills → BillDetail (`go BillDetail`) → back returns to Bills; check passes with 0 errors.
+- **Non-blocking 2, bottom bar navigation.** Not fixed, documented. `AppBottomBar` is native, so its items have no per-item actions; no syntax invented. Limitation recorded in `examples/rasoi/README.md` ("Known limitations"). Needs nested control actions in the language (RFC) to fix.
+- **Non-blocking 3, fill height.** `height: fill` on the root `Stack` of Pantry, Pantry.empty, Bills, BillDetail, Balances (spec §5: `width`/`height` accept `fill|hug|token`) and on the scrolling `List` in Pantry, Bills, BillDetail, Balances, so bottom bars sit at the viewport bottom and lists scroll in a bounded region. Not visually checked in a browser (no browser available to this worker).
+- **Non-blocking 1 (part), test keys.** `rasoi.test.ts` now `toEqual`s `bundle.figmaKeys` against 22 hard-coded keys copied from `DES-48-figma.json`; the test does not read `.agents`.
+
+Deferred until DES-47 merges (lead will hand over): Blocking 1 (value maps), 2 (icon assets), 3 (ApprovalBanner `status` → `State` mapping); the importer-level regression test from Non-blocking 1; browser rendering check (Non-blocking 4).
+
+Verified: `dac check examples/rasoi` 0 errors, 0 warnings; `dac fmt --check` clean; `pnpm test`, `lint`, `typecheck`, `format:check` pass.
