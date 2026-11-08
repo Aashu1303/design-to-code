@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0 - 2026-11-08
+
 ## 0.1.0
 
 - Bundle the language server for standalone `.dac` repositories.
