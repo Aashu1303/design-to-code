@@ -103,28 +103,20 @@ try {
       asset,
     ]);
     const bin = join(temp, 'node_modules/dac-cli/dist');
-    run(process.execPath, [join(bin, 'dac.mjs'), 'check', 'examples/rasoi']);
-    run(process.execPath, [
-      join(bin, 'dac.mjs'),
-      'fmt',
-      '--check',
-      'fixtures/listing/screens',
-    ]);
-    run(process.execPath, [
-      join(bin, 'dac.mjs'),
+    const dac = join(temp, 'node_modules/.bin/dac');
+    for (const name of ['dac', 'dac-lsp', 'dac-mcp'])
+      if (!existsSync(join(temp, 'node_modules/.bin', name)))
+        throw new Error(`Missing installed executable: ${name}`);
+    run(dac, ['check', 'examples/rasoi']);
+    run(dac, ['fmt', '--check', 'fixtures/listing/screens']);
+    run(dac, [
       'export',
       'figma',
       'examples/rasoi',
       '-o',
       join(temp, 'figma.json'),
     ]);
-    const preview = spawn(process.execPath, [
-      join(bin, 'dac.mjs'),
-      'preview',
-      'examples/rasoi',
-      '--port',
-      '0',
-    ]);
+    const preview = spawn(dac, ['preview', 'examples/rasoi', '--port', '0']);
     try {
       const url = await new Promise((resolve, reject) => {
         const timer = setTimeout(
