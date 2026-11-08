@@ -6,6 +6,7 @@ import type {
   Node,
   Property as AstProperty,
   Value as AstValue,
+  TypeNode,
 } from '../parser/ast.js';
 import {
   renderFrame,
@@ -25,6 +26,7 @@ import {
   type Value as IRValue,
   type Profile,
   type Project as ProjectIR,
+  type PropType as IRPropType,
   type Screen,
   type TemplateElement,
   type TemplateValue,
@@ -50,6 +52,8 @@ export interface CompileResult {
 const name = (n?: Name) => n?.text ?? '';
 const kids = (b: Block, kind?: string) =>
   b.body.filter((n): n is Block => 'body' in n && (!kind || n.kind === kind));
+const nodesDeep = (nodes: Node[]): Node[] =>
+  nodes.flatMap((n) => ('body' in n ? [n, ...nodesDeep(n.body)] : [n]));
 const props = (b: Block) =>
   b.body.filter((n): n is AstProperty => n.kind === 'property');
 const lowerInteraction = (node: Node): Interaction | undefined => {
@@ -344,7 +348,7 @@ function resolveDeclarations(
         diagnostic(
           source,
           n.range,
-          'DAC036',
+          kind === 'variant' ? 'DAC016' : 'DAC036',
           `Duplicate ${kind} declaration "${n.text}".`,
           `Rename this declaration; the first is at ${first.range.file}:${first.range.start.line}:${first.range.start.column}.`,
         ),
@@ -423,6 +427,168 @@ function resolveDeclarations(
     msg: string,
     hint: string,
   ) => diagnostics.push(diagnostic(file, range, code, msg, hint));
+  const componentSlot = (
+    componentName: string,
+    visiting = new Set<string>(),
+  ): { name: string; accepts?: string } | undefined => {
+    if (visiting.has(componentName)) return;
+    visiting.add(componentName);
+    const block = componentSource.get(componentName);
+    const propBlock = block ? kids(block, 'props')[0] : undefined;
+    const slot = propBlock?.body
+      .filter(
+        (n): n is import('../parser/ast.js').PropDeclaration =>
+          n.kind === 'prop',
+      )
+      .find((p) => p.type?.name.text === 'Slot');
+    if (slot)
+      return {
+        name: name(slot.name),
+        ...(slot.type?.item ? { accepts: slot.type.item.text } : {}),
+      };
+    return block?.base?.name
+      ? componentSlot(block.base.name.text, visiting)
+      : undefined;
+  };
+  for (const { file, block } of allBlocks) {
+    if (block.kind === 'component') {
+      const propNodes = (kids(block, 'props')[0]?.body ?? []).filter(
+        (n): n is import('../parser/ast.js').PropDeclaration =>
+          n.kind === 'prop',
+      );
+      const slotNodes = propNodes.filter((p) => p.type?.name.text === 'Slot');
+      if (slotNodes.length > 1)
+        report(
+          file,
+          slotNodes[1]!.name.range,
+          'DAC029',
+          `${name(block.name)} declares more than one slot prop.`,
+          'Keep only children: Slot.',
+        );
+      else if (slotNodes.length === 1 && slotNodes[0]!.name.text !== 'children')
+        report(
+          file,
+          slotNodes[0]!.name.range,
+          'DAC028',
+          'A slot prop must be named children.',
+          'Rename this prop to children.',
+        );
+      const variants = kids(block, 'variant');
+      const propNames = new Set(propNodes.map((p) => name(p.name)));
+      for (const variant of variants) {
+        if (variant.name && propNames.has(variant.name.text))
+          report(
+            file,
+            variant.name.range,
+            'DAC017',
+            `Variant ${variant.name.text} has the same name as a prop.`,
+            'Rename the variant.',
+          );
+        for (const property of props(variant))
+          if (!propNames.has(property.name.text))
+            report(
+              file,
+              property.name.range,
+              'DAC018',
+              `${name(block.name)} has no prop named ${property.name.text}.`,
+              'Set a declared prop in this variant.',
+            );
+      }
+      const root = kids(block, 'element')[0];
+      const markers = root
+        ? nodesDeep(root.body).filter((n) => n.kind === 'children')
+        : [];
+      const native =
+        !!block.native ||
+        (!!block.base?.name &&
+          componentSource.get(block.base.name.text)?.native);
+      if (native && root)
+        report(
+          file,
+          root.name?.range ?? root.range,
+          'DAC019',
+          `${name(block.name)} is native and cannot have a root element.`,
+          'Remove the root element.',
+        );
+      if (slotNodes.length <= 1 && (root || !block.base)) {
+        const hasSlot =
+          slotNodes.length === 1 ||
+          (!!block.base?.name && !!componentSlot(block.base.name.text));
+        if (markers.length && (native || !hasSlot))
+          report(
+            file,
+            markers[0]!.range,
+            'DAC027',
+            `${name(block.name)} has a children marker but no usable slot.`,
+            'Declare children: Slot or remove the marker.',
+          );
+        else if (!native && hasSlot && markers.length === 0)
+          report(
+            file,
+            root?.range ?? block.range,
+            'DAC025',
+            `${name(block.name)} declares a slot but has no children marker.`,
+            'Add children under its root element.',
+          );
+        else if (!native && hasSlot && markers.length > 1)
+          report(
+            file,
+            markers[1]!.range,
+            'DAC026',
+            `${name(block.name)} has more than one children marker.`,
+            'Keep exactly one children marker.',
+          );
+      }
+    }
+    if (
+      block.kind === 'screen' &&
+      nodesDeep(block.body).some((n) => n.kind === 'children')
+    ) {
+      const marker = nodesDeep(block.body).find((n) => n.kind === 'children');
+      if (marker)
+        report(
+          file,
+          marker.range,
+          'DAC027',
+          'A screen cannot contain a children marker.',
+          'Remove the marker and write elements directly.',
+        );
+    }
+    if (block.kind === 'element') {
+      const childElements = kids(block, 'element');
+      const slot = componentSlot(name(block.name));
+      if (
+        childElements.length &&
+        !slot &&
+        !['Stack', 'Row', 'List', 'Space'].includes(name(block.name))
+      )
+        report(
+          file,
+          childElements[0]!.name?.range ?? childElements[0]!.range,
+          'DAC022',
+          `${name(block.name)} has no children slot.`,
+          'Move the child outside this instance or declare a slot.',
+        );
+      if (slot?.accepts)
+        for (const child of childElements)
+          if (name(child.name) !== slot.accepts)
+            report(
+              file,
+              child.name?.range ?? child.range,
+              'DAC023',
+              `${name(block.name)}.children accepts only ${slot.accepts} and its variants.`,
+              `Replace this child with ${slot.accepts}.`,
+            );
+      if (name(block.name) === 'Space' && childElements.length)
+        report(
+          file,
+          childElements[0]!.name?.range ?? childElements[0]!.range,
+          'DAC036',
+          'Space cannot contain child elements.',
+          'Remove its children.',
+        );
+    }
+  }
   for (const { file, ast } of parsed) {
     const uses = ast.body.filter((n) => n.kind === 'use');
     if (uses.length > 1)
@@ -682,9 +848,13 @@ function resolveDeclarations(
     }
   }
 }
-const astValue = (v?: AstValue): TemplateValue => {
+const astValue = (v?: AstValue, expectedType?: string): TemplateValue => {
   if (!v) return { kind: 'none' };
-  if (v.kind === 'list') return { kind: 'list', items: v.items.map(astValue) };
+  if (v.kind === 'list')
+    return {
+      kind: 'list',
+      items: v.items.map((item) => astValue(item, expectedType)),
+    };
   if (v.kind === 'reference')
     return {
       kind: 'component',
@@ -715,6 +885,21 @@ const astValue = (v?: AstValue): TemplateValue => {
         value: v.value.replace('/', '-'),
       };
     case 'name':
+      if (expectedType === 'Icon')
+        return { kind: 'asset', assetKind: 'icon', name: v.value };
+      if (expectedType === 'Image')
+        return { kind: 'asset', assetKind: 'image', name: v.value };
+      if (expectedType === 'Spacing')
+        return { kind: 'token', category: 'spacing', name: v.value };
+      if (expectedType === 'Color' || expectedType === 'Colour')
+        return { kind: 'token', category: 'color', name: v.value };
+      if (expectedType === 'TextStyle')
+        return { kind: 'token', category: 'type', name: v.value };
+      if (
+        expectedType &&
+        !['Text', 'Number', 'Bool', 'Ratio', 'Slot'].includes(expectedType)
+      )
+        return { kind: 'enum', type: expectedType, value: v.value };
       return { kind: 'token', category: 'spacing', name: v.value };
   }
 };
@@ -773,7 +958,92 @@ function lower(files: CompileFile[]): CompileResult {
       stateBlocks.set(`${screenName}.${name(state.name)}`, state);
   }
   const componentRoots = new Map<string, TemplateElement>();
-  const toValue = (v: AstValue | undefined): TemplateValue => astValue(v);
+  const componentSource = new Map(
+    decls
+      .filter(({ block }) => block.kind === 'component')
+      .map(({ block }) => [name(block.name), block]),
+  );
+  const propTypeCache = new Map<string, Map<string, TypeNode>>();
+  const getPropTypes = (
+    componentName: string,
+    active = new Set<string>(),
+  ): Map<string, TypeNode> => {
+    const cached = propTypeCache.get(componentName);
+    if (cached) return cached;
+    if (active.has(componentName)) return new Map();
+    active.add(componentName);
+    const block = componentSource.get(componentName);
+    const types = block?.base?.name
+      ? new Map(getPropTypes(block.base.name.text, active))
+      : new Map<string, TypeNode>();
+    const propBlock = block ? kids(block, 'props')[0] : undefined;
+    for (const p of (propBlock?.body ?? []).filter(
+      (n): n is import('../parser/ast.js').PropDeclaration => n.kind === 'prop',
+    ))
+      if (p.type) types.set(name(p.name), p.type);
+    propTypeCache.set(componentName, types);
+    return types;
+  };
+  for (const componentName of componentSource.keys())
+    getPropTypes(componentName);
+  const expectedTypeFor = (
+    componentName: string,
+    propertyName: string,
+  ): string | undefined => {
+    const componentType = propTypeCache.get(componentName)?.get(propertyName)
+      ?.name.text;
+    if (componentType) return componentType;
+    if (propertyName === 'width' || propertyName === 'height') return 'Sizing';
+    const primitiveTypes: Record<string, Record<string, string>> = {
+      Stack: {
+        gap: 'Spacing',
+        padding: 'Spacing',
+        align: 'Align',
+        justify: 'Justify',
+        scroll: 'Scroll',
+        snap: 'Bool',
+      },
+      Row: {
+        gap: 'Spacing',
+        padding: 'Spacing',
+        align: 'Align',
+        justify: 'Justify',
+        scroll: 'Scroll',
+        snap: 'Bool',
+      },
+      List: {
+        gap: 'Spacing',
+        padding: 'Spacing',
+        scroll: 'Scroll',
+        snap: 'Bool',
+        divider: 'Bool',
+        overflow: 'Overflow',
+      },
+      Space: { size: 'Spacing' },
+    };
+    return primitiveTypes[componentName]?.[propertyName];
+  };
+  const propType = (type?: TypeNode): IRPropType => {
+    if (!type) return { kind: 'ds', name: 'Text' };
+    let item: IRPropType;
+    if (type.name.text === 'Text') item = { kind: 'text' };
+    else if (type.name.text === 'Number') item = { kind: 'number' };
+    else if (type.name.text === 'Bool') item = { kind: 'bool' };
+    else if (type.name.text === 'Ratio') item = { kind: 'ratio' };
+    else if (type.name.text === 'Icon') item = { kind: 'icon' };
+    else if (type.name.text === 'Image') item = { kind: 'image' };
+    else if (type.name.text === 'Slot' && type.item)
+      item = { kind: 'component', component: type.item.text };
+    else if (type.name.text === 'Slot') item = { kind: 'ds', name: 'Slot' };
+    else if (componentSource.has(type.name.text))
+      item = { kind: 'component', component: type.name.text };
+    else item = { kind: 'ds', name: type.name.text };
+    return type.list ? { kind: 'list', of: item } : item;
+  };
+  const toValue = (
+    v: AstValue | undefined,
+    expectedType?: string,
+  ): TemplateValue => astValue(v, expectedType);
   const template = (
     b: Block,
     prefix: string,
@@ -789,11 +1059,16 @@ function lower(files: CompileFile[]): CompileResult {
     const interactions: Interaction[] = [];
     const children: (TemplateElement | { kind: 'slot'; span: SourceRange })[] =
       [];
+    const siblingCounts = new Map<string, number>();
     for (const node of b.body) {
       if (node.kind === 'property') {
         if (node.name.text === 'id') continue;
+        const value =
+          node.value?.kind === 'name' && propsEnv.has(node.value.value)
+            ? { kind: 'prop' as const, name: node.value.value }
+            : toValue(node.value, expectedTypeFor(type, node.name.text));
         ownProps[node.name.text] = {
-          value: toValue(node.value),
+          value,
           span: node.range,
         };
       } else if (node.kind === 'interaction') {
@@ -801,18 +1076,15 @@ function lower(files: CompileFile[]): CompileResult {
         if (interaction) interactions.push(interaction);
       } else if (node.kind === 'children')
         children.push({ kind: 'slot', span: node.range });
-      else if (node.kind === 'element')
+      else if (node.kind === 'element') {
+        const childType = name(node.name);
+        const ordinal = (siblingCounts.get(childType) ?? 0) + 1;
+        siblingCounts.set(childType, ordinal);
         children.push(
-          template(
-            node,
-            `${local}/${name(node.name)}[${children.filter((c) => 'localId' in c && c.type === name(node.name)).length + 1}]`,
-            propsEnv,
-          ),
+          template(node, `${local}/${childType}[${ordinal}]`, propsEnv),
         );
+      }
     }
-    for (const p of Object.values(ownProps))
-      if (p.value.kind === 'token' && propsEnv.has(p.value.name))
-        p.value = { kind: 'prop', name: p.value.name };
     return {
       localId: local,
       kind: isPrimitive
@@ -830,7 +1102,15 @@ function lower(files: CompileFile[]): CompileResult {
   };
   const nameFromElement = (b: Block, prefix: string) => {
     const id = props(b).find((p) => p.name.text === 'id')?.value;
-    const segment = id?.kind === 'name' ? id.value : `${name(b.name)}[1]`;
+    if (id?.kind === 'name') return prefix ? `${prefix}/${id.value}` : id.value;
+    const type = name(b.name);
+    if (
+      prefix.endsWith(
+        `${type}[${prefix.match(/\[([1-9][0-9]*)\]$/)?.[1] ?? ''}]`,
+      )
+    )
+      return prefix;
+    const segment = `${type}[1]`;
     return prefix ? `${prefix}/${segment}` : segment;
   };
   const orderedDecls = [...decls].sort((a, b) => {
@@ -884,7 +1164,10 @@ function lower(files: CompileFile[]): CompileResult {
         const vals: VariantDecl['values'] = {};
         for (const p of props(v))
           vals[p.name.text] = {
-            value: astValue(p.value) as unknown as LiteralValue,
+            value: astValue(
+              p.value,
+              propTypeCache.get(name(b.name))?.get(p.name.text)?.name.text,
+            ) as unknown as LiteralValue,
             span: p.range,
           };
         return {
@@ -902,24 +1185,12 @@ function lower(files: CompileFile[]): CompileResult {
         extends: b.base?.name?.text ?? null,
         props: ps.map((p) => ({
           name: name(p.name),
-          type:
-            p.type?.name.text === 'Text'
-              ? { kind: 'text' }
-              : p.type?.name.text === 'Number'
-                ? { kind: 'number' }
-                : p.type?.name.text === 'Bool'
-                  ? { kind: 'bool' }
-                  : p.type?.name.text === 'Ratio'
-                    ? { kind: 'ratio' }
-                    : p.type?.name.text === 'Icon'
-                      ? { kind: 'icon' }
-                      : p.type?.name.text === 'Image'
-                        ? { kind: 'image' }
-                        : p.type?.name.text === 'Slot'
-                          ? { kind: 'ds', name: 'Slot' }
-                          : { kind: 'ds', name: name(p.type?.name) },
+          type: propType(p.type),
           default: p.default
-            ? (astValue(p.default) as unknown as LiteralValue)
+            ? (astValue(
+                p.default,
+                p.type?.name.text,
+              ) as unknown as LiteralValue)
             : null,
           inheritedFrom: null,
           span: p.range,
@@ -943,12 +1214,11 @@ function lower(files: CompileFile[]): CompileResult {
           : [];
       const elBlocks = kids(b, 'element');
       const screenBase = name(b.name);
-      const elements: Element[] = elBlocks.map((el, i) => {
+      const siblingCounts = new Map<string, number>();
+      const elements: Element[] = elBlocks.map((el) => {
         const componentName = name(el.name);
-        const ordinal =
-          elBlocks
-            .slice(0, i)
-            .filter((prev) => name(prev.name) === componentName).length + 1;
+        const ordinal = (siblingCounts.get(componentName) ?? 0) + 1;
+        siblingCounts.set(componentName, ordinal);
         const pin = props(el).find((p) => p.name.text === 'id')?.value;
         const elementId =
           pin?.kind === 'name'
@@ -964,6 +1234,9 @@ function lower(files: CompileFile[]): CompileResult {
           elements,
           files,
           diagnostics,
+          'DAC011',
+          undefined,
+          expectedTypeFor,
         );
         return {
           name: name(st.name),
@@ -1002,6 +1275,9 @@ function lower(files: CompileFile[]): CompileResult {
         base.elements,
         files,
         diagnostics,
+        'DAC011',
+        undefined,
+        expectedTypeFor,
       );
       variant.elements = lowered.elements;
     }
@@ -1016,6 +1292,7 @@ function lower(files: CompileFile[]): CompileResult {
         diagnostics,
         'DAC031',
         variant.name,
+        expectedTypeFor,
       );
       return {
         name: state.name,
@@ -1355,6 +1632,10 @@ function lowerOverrides(
   diagnostics: Diagnostic[],
   missingCode = 'DAC011',
   missingVariant?: string,
+  expectedTypeFor: (
+    type: string,
+    property: string,
+  ) => string | undefined = () => undefined,
 ): {
   overrides: Override[];
   effects: { target: string; element: Element }[];
@@ -1415,7 +1696,10 @@ function lowerOverrides(
           continue;
         }
         overrideProps[node.name.text] = {
-          value: astValue(node.value) as IRProperty['value'],
+          value: astValue(
+            node.value,
+            expectedTypeFor(original.type, node.name.text),
+          ) as IRProperty['value'],
           from: 'override',
           span: node.range,
         };
@@ -1585,11 +1869,11 @@ function materialize(
     const nativeChildren = ownTemplates.length
       ? ownTemplates
       : (projection?.elements ?? []);
-    nativeChildren.forEach((child, index) => {
+    const siblingCounts = new Map<string, number>();
+    nativeChildren.forEach((child) => {
       const owner = ownTemplates.length ? id : projection!.ownerId;
-      const siblingCount =
-        nativeChildren.slice(0, index).filter((s) => s.type === child.type)
-          .length + 1;
+      const siblingCount = (siblingCounts.get(child.type) ?? 0) + 1;
+      siblingCounts.set(child.type, siblingCount);
       const segment = child.localId.split('/').at(-1) ?? `${child.type}[1]`;
       const childId =
         sourceContext && /^[a-z]/.test(segment)
@@ -1613,11 +1897,10 @@ function materialize(
       if ('localId' in child) {
         addOwn(child, id, inheritedValues);
       } else if (projection) {
-        projection.elements.forEach((slotChild, index) => {
-          const siblingCount =
-            projection.elements
-              .slice(0, index)
-              .filter((s) => s.type === slotChild.type).length + 1;
+        const siblingCounts = new Map<string, number>();
+        projection.elements.forEach((slotChild) => {
+          const siblingCount = (siblingCounts.get(slotChild.type) ?? 0) + 1;
+          siblingCounts.set(slotChild.type, siblingCount);
           children.push(
             materialize(
               slotChild,

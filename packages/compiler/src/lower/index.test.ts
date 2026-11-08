@@ -1,7 +1,31 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compile } from './index.js';
 
 describe('compile', () => {
+  it.each(
+    readdirSync(resolve(import.meta.dirname, '../../../../fixtures/errors'))
+      .filter((file) => file.endsWith('-lower.dac'))
+      .map((file) =>
+        resolve(import.meta.dirname, '../../../../fixtures/errors', file),
+      ),
+  )('matches lowerer error fixture %s', (file) => {
+    const expected = JSON.parse(
+      readFileSync(file.replace('.dac', '.expected.json'), 'utf8'),
+    ) as string[];
+    const result = compile([
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+      { path: file.split('/').at(-1)!, source: readFileSync(file, 'utf8') },
+    ]);
+    expect(result.project).toBeUndefined();
+    expect(result.diagnostics.map(({ code }) => code)).toEqual(expected);
+  });
+
   it('lowers a project and records declarations and references', () => {
     const result = compile([
       {
@@ -371,6 +395,70 @@ describe('compile', () => {
           declaration: true,
         }),
       ]),
+    );
+  });
+
+  it('compiles the listing project', () => {
+    const root = resolve(import.meta.dirname, '../../../../fixtures/listing');
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory()
+          ? files(resolve(dir, entry.name))
+          : entry.name.endsWith('.dac') || entry.name.endsWith('.json')
+            ? [resolve(dir, entry.name)]
+            : [],
+      );
+    const paths = files(root).sort();
+    const input = (selected: string[]) =>
+      selected.map((path) => ({
+        path: path.slice(root.length + 1),
+        source: readFileSync(path, 'utf8'),
+      }));
+    const result = compile(input(paths));
+    expect(result.diagnostics).toEqual([]);
+    expect(result.project).toBeDefined();
+    expect(result.project).toMatchSnapshot();
+    const handPaths = paths
+      .filter(
+        (path) =>
+          !path.endsWith('ListingDetail.empty.dac') &&
+          !path.endsWith('ListingList.dac'),
+      )
+      .sort((a, b) => {
+        const rank = (path: string) => {
+          if (path.includes('/ds/components/')) return 0;
+          if (path.endsWith('/ios-iphone-15.dac')) return 1;
+          if (path.endsWith('/android-compact.dac')) return 2;
+          if (path.endsWith('/web-desktop.dac')) return 3;
+          if (path.endsWith('/ListingDetail.dac')) return 4;
+          if (path.endsWith('/ContactSheet.dac')) return 5;
+          return 6;
+        };
+        return rank(a) - rank(b) || a.localeCompare(b);
+      });
+    const handProject = compile(input(handPaths));
+    expect(handProject.diagnostics).toEqual([]);
+    const expected = JSON.parse(
+      readFileSync(resolve(root, 'ir/ListingDetail.ir.json'), 'utf8'),
+    ) as unknown;
+    expect(handProject.project).toEqual(expected);
+  });
+
+  it('lowers a large generated screen without quadratic sibling counting', () => {
+    const count = 10_000;
+    const source = `use ds@1.0\nscreen Large\n  targets: [ios/p]\n${'  Space\n'.repeat(count)}`;
+    const result = compile([
+      {
+        path: 'p.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+      { path: 'large.dac', source },
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.project?.screens[0]?.elements).toHaveLength(count);
+    expect(result.project?.screens[0]?.elements.at(-1)?.id).toBe(
+      `Large:Space[${count}]`,
     );
   });
 });

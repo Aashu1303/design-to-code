@@ -1,0 +1,7 @@
+use ds@1.0
+component Panel
+  props
+    children: Slot
+  Stack
+screen Home
+  targets: [ios/p]

@@ -1507,6 +1507,28 @@
                 "offset": 92
               }
             }
+          },
+          {
+            "name": "children",
+            "type": {
+              "kind": "component",
+              "component": "IconButton"
+            },
+            "default": null,
+            "inheritedFrom": null,
+            "span": {
+              "file": "ds/components/NavBar.dac",
+              "start": {
+                "line": 7,
+                "column": 5,
+                "offset": 97
+              },
+              "end": {
+                "line": 7,
+                "column": 31,
+                "offset": 123
+              }
+            }
           }
         ],
         "variants": [],
@@ -1566,6 +1588,28 @@
                 "line": 5,
                 "column": 23,
                 "offset": 70
+              }
+            }
+          },
+          {
+            "name": "children",
+            "type": {
+              "kind": "ds",
+              "name": "Slot"
+            },
+            "default": null,
+            "inheritedFrom": null,
+            "span": {
+              "file": "ds/components/Sheet.dac",
+              "start": {
+                "line": 6,
+                "column": 5,
+                "offset": 75
+              },
+              "end": {
+                "line": 6,
+                "column": 19,
+                "offset": 89
               }
             }
           }
@@ -1841,6 +1885,25 @@
                     "line": 8,
                     "column": 18,
                     "offset": 143
+                  }
+                }
+              },
+              "children": {
+                "value": {
+                  "kind": "none"
+                },
+                "from": "default",
+                "span": {
+                  "file": "ds/components/NavBar.dac",
+                  "start": {
+                    "line": 7,
+                    "column": 5,
+                    "offset": 97
+                  },
+                  "end": {
+                    "line": 7,
+                    "column": 31,
+                    "offset": 123
                   }
                 }
               }
@@ -3880,27 +3943,6 @@
                       }
                     }
                   },
-                  "tone": {
-                    "value": {
-                      "kind": "enum",
-                      "type": "Tone",
-                      "value": "primary"
-                    },
-                    "from": "variant",
-                    "span": {
-                      "file": "ds/components/Button.dac",
-                      "start": {
-                        "line": 8,
-                        "column": 5,
-                        "offset": 112
-                      },
-                      "end": {
-                        "line": 8,
-                        "column": 18,
-                        "offset": 125
-                      }
-                    }
-                  },
                   "width": {
                     "value": {
                       "kind": "enum",
@@ -3919,6 +3961,27 @@
                         "line": 51,
                         "column": 18,
                         "offset": 960
+                      }
+                    }
+                  },
+                  "tone": {
+                    "value": {
+                      "kind": "enum",
+                      "type": "Tone",
+                      "value": "primary"
+                    },
+                    "from": "variant",
+                    "span": {
+                      "file": "ds/components/Button.dac",
+                      "start": {
+                        "line": 8,
+                        "column": 5,
+                        "offset": 112
+                      },
+                      "end": {
+                        "line": 8,
+                        "column": 18,
+                        "offset": 125
                       }
                     }
                   }
@@ -4173,12 +4236,31 @@
                     "offset": 129
                   }
                 }
+              },
+              "children": {
+                "value": {
+                  "kind": "none"
+                },
+                "from": "default",
+                "span": {
+                  "file": "ds/components/Sheet.dac",
+                  "start": {
+                    "line": 6,
+                    "column": 5,
+                    "offset": 75
+                  },
+                  "end": {
+                    "line": 6,
+                    "column": 19,
+                    "offset": 89
+                  }
+                }
               }
             },
             "interactions": [],
             "children": [
               {
-                "id": "ContactSheet:Sheet[1]/Stack[1]",
+                "id": "ContactSheet:Sheet[1]/children/Stack[1]",
                 "kind": "primitive",
                 "type": "Stack",
                 "variant": null,
@@ -4229,7 +4311,7 @@
                 "interactions": [],
                 "children": [
                   {
-                    "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]",
+                    "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]",
                     "kind": "composed",
                     "type": "HostCard",
                     "variant": null,
@@ -4278,7 +4360,7 @@
                     "interactions": [],
                     "children": [
                       {
-                        "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]",
+                        "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]",
                         "kind": "primitive",
                         "type": "Row",
                         "variant": null,
@@ -4350,7 +4432,7 @@
                         "interactions": [],
                         "children": [
                           {
-                            "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]/Stack[1]",
+                            "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]/Stack[1]",
                             "kind": "primitive",
                             "type": "Stack",
                             "variant": null,
@@ -4380,7 +4462,7 @@
                             "interactions": [],
                             "children": [
                               {
-                                "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[1]",
+                                "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[1]",
                                 "kind": "native",
                                 "type": "Text",
                                 "variant": "title",
@@ -4444,7 +4526,7 @@
                                 }
                               },
                               {
-                                "id": "ContactSheet:Sheet[1]/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[2]",
+                                "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[2]",
                                 "kind": "native",
                                 "type": "Text",
                                 "variant": "caption",
@@ -4553,7 +4635,7 @@
                     }
                   },
                   {
-                    "id": "ContactSheet:Sheet[1]/Stack[1]/Button[1]",
+                    "id": "ContactSheet:Sheet[1]/children/Stack[1]/Button[1]",
                     "kind": "native",
                     "type": "Button",
                     "variant": "primary",
@@ -4578,27 +4660,6 @@
                           }
                         }
                       },
-                      "tone": {
-                        "value": {
-                          "kind": "enum",
-                          "type": "Tone",
-                          "value": "primary"
-                        },
-                        "from": "variant",
-                        "span": {
-                          "file": "ds/components/Button.dac",
-                          "start": {
-                            "line": 8,
-                            "column": 5,
-                            "offset": 112
-                          },
-                          "end": {
-                            "line": 8,
-                            "column": 18,
-                            "offset": 125
-                          }
-                        }
-                      },
                       "width": {
                         "value": {
                           "kind": "enum",
@@ -4617,6 +4678,27 @@
                             "line": 16,
                             "column": 20,
                             "offset": 316
+                          }
+                        }
+                      },
+                      "tone": {
+                        "value": {
+                          "kind": "enum",
+                          "type": "Tone",
+                          "value": "primary"
+                        },
+                        "from": "variant",
+                        "span": {
+                          "file": "ds/components/Button.dac",
+                          "start": {
+                            "line": 8,
+                            "column": 5,
+                            "offset": 112
+                          },
+                          "end": {
+                            "line": 8,
+                            "column": 18,
+                            "offset": 125
                           }
                         }
                       }
@@ -4658,7 +4740,7 @@
                     }
                   },
                   {
-                    "id": "ContactSheet:Sheet[1]/Stack[1]/Button[2]",
+                    "id": "ContactSheet:Sheet[1]/children/Stack[1]/Button[2]",
                     "kind": "native",
                     "type": "Button",
                     "variant": "ghost",
@@ -4683,27 +4765,6 @@
                           }
                         }
                       },
-                      "tone": {
-                        "value": {
-                          "kind": "enum",
-                          "type": "Tone",
-                          "value": "ghost"
-                        },
-                        "from": "variant",
-                        "span": {
-                          "file": "ds/components/Button.dac",
-                          "start": {
-                            "line": 12,
-                            "column": 5,
-                            "offset": 186
-                          },
-                          "end": {
-                            "line": 12,
-                            "column": 16,
-                            "offset": 197
-                          }
-                        }
-                      },
                       "width": {
                         "value": {
                           "kind": "enum",
@@ -4722,6 +4783,27 @@
                             "line": 20,
                             "column": 20,
                             "offset": 400
+                          }
+                        }
+                      },
+                      "tone": {
+                        "value": {
+                          "kind": "enum",
+                          "type": "Tone",
+                          "value": "ghost"
+                        },
+                        "from": "variant",
+                        "span": {
+                          "file": "ds/components/Button.dac",
+                          "start": {
+                            "line": 12,
+                            "column": 5,
+                            "offset": 186
+                          },
+                          "end": {
+                            "line": 12,
+                            "column": 16,
+                            "offset": 197
                           }
                         }
                       }
