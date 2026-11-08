@@ -3,6 +3,8 @@ import { ir } from '@dac/compiler';
 import type { Bundle } from './index.js';
 import {
   buildFrameJobs,
+  pageRight,
+  presentationOf,
   type BuildReport,
   type FrameApi,
   type FrameJob,
@@ -70,6 +72,7 @@ const contentHash = (
   return hash(
     JSON.stringify(
       [
+        'frames-v2',
         profile,
         elements,
         bundle.ir.tokens?.filter((t) => tokens.has(t.path)),
@@ -215,11 +218,8 @@ export async function buildFlow(
     const y = profiles
       .slice(0, row)
       .reduce((sum, p) => sum + p.viewport.height + ROW_GAP, 0);
-    // New frames go after the row's existing frames, so nothing the designer placed moves.
-    let x = 0;
-    for (const [key, node] of existing)
-      if (JSON.parse(key)[2] === profile.name)
-        x = Math.max(x, node.x + node.width + GAP);
+    // New frames clear all page content; existing frames keep designer positions.
+    let x = pageRight(page);
     for (const item of items) {
       if (!item.screen.targets.includes(profile.name)) continue;
       const elements = treeOf(item.screen, item.state);
@@ -227,11 +227,15 @@ export async function buildFlow(
       const old = existing.get(key);
       wanted.set(key, {
         item,
-        hash: contentHash(bundle, profile, elements),
+        hash: hash(
+          contentHash(bundle, profile, elements) +
+            (presentationOf(bundle.ir, item.screen.name) ?? 'push'),
+        ),
         job: {
           name: frameName(item, profile),
           profile,
           elements,
+          presentation: presentationOf(bundle.ir, item.screen.name),
           ...(old ? { existing: old } : { x, y }),
           data: {
             dacFlow: '1',

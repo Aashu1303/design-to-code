@@ -638,3 +638,78 @@ test('library instances keep their own interactions; unchanged re-export writes 
   await flow(edited);
   expect(writes(page)).toBe(quiet);
 });
+
+test('flow frames start after unrelated content and retain designer positions', async () => {
+  const source = copy();
+  const target = placeholders();
+  const existing = new FakeNode();
+  existing.x = 2000;
+  existing.width = 700;
+  target.page.appendChild(existing);
+  const report = await buildFlow(
+    target.api,
+    target.page as unknown as FlowPage,
+    source,
+  );
+  expect(Math.min(...report.frames.map((f) => f.x))).toBe(2780);
+  report.frames[0]!.x = -500;
+  await buildFlow(target.api, target.page as unknown as FlowPage, source, {
+    force: true,
+  });
+  expect(report.frames[0]!.x).toBe(-500);
+});
+
+test.each(['sheet', 'modal'] as const)(
+  'overlay %s sizing updates existing frames when presentation changes',
+  async (presentation) => {
+    const source = copy();
+    const origin = source.ir.screens[0]!;
+    const destination = source.ir.screens[1]!;
+    const clear = (elements: ir.Element[]) => {
+      for (const el of elements) {
+        el.interactions = [];
+        clear(el.children);
+      }
+    };
+    for (const screen of source.ir.screens) {
+      clear(screen.elements);
+      for (const state of screen.states)
+        clear(state.effects.map((e) => e.element));
+    }
+    const element = origin.elements[0]!;
+    const target = placeholders();
+    const first = await buildFlow(
+      target.api,
+      target.page as unknown as FlowPage,
+      source,
+    );
+    const frame = first.frames.find(
+      (f) => f.getPluginData('dacScreen') === destination.name,
+    )!;
+    expect(frame.layoutSizingVertical).toBe('FIXED');
+    element.interactions.push({
+      trigger: 'tap',
+      action: { kind: 'go', screen: destination.name, presentation },
+      span: element.span,
+    } as ir.Element['interactions'][number]);
+    const next = await buildFlow(
+      target.api,
+      target.page as unknown as FlowPage,
+      source,
+    );
+    expect(next.updated).toContain(frame.name);
+    expect(next.frames).toContain(frame);
+    expect(frame).toMatchObject({
+      fills: [],
+      paddingTop: 0,
+      paddingBottom: 0,
+      layoutSizingVertical: 'HUG',
+      layoutSizingHorizontal: presentation === 'modal' ? 'HUG' : 'FIXED',
+    });
+    expect(frame.width).toBe(
+      source.ir.profiles.find(
+        (p) => p.name === frame.getPluginData('dacProfile'),
+      )!.viewport.width,
+    );
+  },
+);
