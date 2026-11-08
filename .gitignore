@@ -12,3 +12,5 @@ actions-runner/
 target/
 packages/zed/grammars/
 packages/zed/extension.wasm
+
+dist-release-notes.md
