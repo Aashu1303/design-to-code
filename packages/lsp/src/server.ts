@@ -23,6 +23,9 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { entryAt } from './analysis.js';
 import type { Entry } from './analysis.js';
 import { quickFixes } from './actions.js';
+import { colorsIn, presentations } from './color.js';
+import { complete } from './complete.js';
+import { hover } from './hover.js';
 import { toPath, toRange, toUri } from './convert.js';
 import {
   checkNewName,
@@ -165,6 +168,9 @@ export function startServer(
     return {
       capabilities: {
         textDocumentSync: TextDocumentSyncKind.Incremental,
+        hoverProvider: true,
+        completionProvider: { triggerCharacters: ['.', ' ', ':', '[', ','] },
+        colorProvider: true,
         definitionProvider: true,
         referencesProvider: true,
         renameProvider: { prepareProvider: true },
@@ -224,6 +230,36 @@ export function startServer(
     }
     project.closeDocument(path);
     schedule(project);
+  });
+
+  connection.onHover(({ textDocument, position }) => {
+    const at = locate(textDocument.uri);
+    return (at && hover(at.analysis, at.file, position)) ?? null;
+  });
+
+  connection.onCompletion(({ textDocument, position }) => {
+    const at = locate(textDocument.uri);
+    const doc = documents.get(textDocument.uri);
+    if (!at || !doc) return [];
+    return complete(at.analysis, at.file, doc.getText(), position);
+  });
+
+  connection.onDocumentColor(({ textDocument }) => {
+    const at = locate(textDocument.uri);
+    return at ? colorsIn(at.analysis, at.file) : [];
+  });
+
+  connection.onColorPresentation(({ textDocument, color, range }) => {
+    const doc = documents.get(textDocument.uri);
+    const at = locate(textDocument.uri);
+    if (!at) return [];
+    // The picker works on the text under the range: a token name, or a JSON key.
+    const current = doc?.getText(range) ?? '';
+    if (!isDac(at.file)) return [{ label: current }];
+    return presentations(at.analysis, current, color).map((label) => ({
+      label,
+      textEdit: TextEdit.replace(range, label),
+    }));
   });
 
   connection.onDefinition(({ textDocument, position }) => {
