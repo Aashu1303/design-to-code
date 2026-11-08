@@ -1,0 +1,173 @@
+import type { ir } from '@dac/compiler';
+import type { Bundle } from './index.js';
+
+export type LibraryApi = Pick<
+  PluginAPI,
+  'importComponentByKeyAsync' | 'importComponentSetByKeyAsync'
+>;
+export type InstanceFactory = (element: ir.Element) => InstanceNode;
+type Imported = ComponentNode | ComponentSetNode;
+const failure = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+// Cache successful and failed imports, including component-set probes, for this run only.
+export async function prepareLibrary(
+  api: LibraryApi,
+  bundle: Bundle,
+  elements: ir.Element[],
+): Promise<InstanceFactory> {
+  const imports = new Map<string, Promise<Imported>>();
+  const load = (key: string) => {
+    let pending = imports.get(key);
+    if (!pending) {
+      pending = api
+        .importComponentByKeyAsync(key)
+        .catch(async (componentError: unknown) => {
+          try {
+            return await api.importComponentSetByKeyAsync(key);
+          } catch (setError) {
+            throw new Error(
+              `Cannot import key ${key}: ${failure(componentError)}; ${failure(setError)}`,
+            );
+          }
+        });
+      imports.set(key, pending);
+    }
+    return pending;
+  };
+  const loaded = new Map<string, Imported | Error>();
+  const visit = (el: ir.Element) => {
+    const mapping = bundle.figmaMapping?.components[el.type];
+    if (el.kind === 'native' && mapping) {
+      void load(mapping.key);
+      for (const [name, prop] of Object.entries(mapping.props)) {
+        const v = el.props[name]?.value;
+        if (prop.kind === 'instance swap' && v?.kind === 'string')
+          void load(v.value);
+      }
+    }
+    el.children.forEach(visit);
+    for (const prop of Object.values(el.props))
+      if (prop.value.kind === 'component') visit(prop.value.element);
+  };
+  elements.forEach(visit);
+  await Promise.all(
+    [...imports].map(async ([key, pending]) => {
+      try {
+        loaded.set(key, await pending);
+      } catch (error) {
+        loaded.set(key, new Error(failure(error)));
+      }
+    }),
+  );
+  const imported = (key: string) => {
+    const value = loaded.get(key);
+    if (!value) throw new Error(`Missing imported key ${key}`);
+    if (value instanceof Error) throw value;
+    return value;
+  };
+  const component = (key: string, values: Record<string, string>) => {
+    const node = imported(key);
+    const candidates =
+      node.type === 'COMPONENT_SET'
+        ? node.children.filter(
+            (child): child is ComponentNode => child.type === 'COMPONENT',
+          )
+        : node.parent?.type === 'COMPONENT_SET'
+          ? node.parent.children.filter(
+              (child): child is ComponentNode => child.type === 'COMPONENT',
+            )
+          : [node];
+    if (!Object.keys(values).length)
+      return node.type === 'COMPONENT_SET' ? node.defaultVariant : node;
+    const found = candidates.find((candidate) =>
+      Object.entries(values).every(
+        ([name, value]) => candidate.variantProperties?.[name] === value,
+      ),
+    );
+    if (!found)
+      throw new Error(`No variant for ${key}: ${JSON.stringify(values)}`);
+    return found;
+  };
+  const variantValues = (el: ir.Element) => {
+    const mapping = bundle.figmaMapping?.components[el.type];
+    if (!mapping) throw new Error(`No mapping for ${el.type}`);
+    const variant = el.variant ? mapping.variants[el.variant] : undefined;
+    if (el.variant && !variant)
+      throw new Error(`No mapping for variant ${el.type}.${el.variant}`);
+    const values = { ...variant?.properties };
+    for (const [name, prop] of Object.entries(mapping.props)) {
+      const v = el.props[name]?.value;
+      if (prop.kind === 'variant' && v && v.kind !== 'none') {
+        if (v.kind !== 'enum' && v.kind !== 'string' && v.kind !== 'token')
+          throw new Error(`Invalid variant prop ${name}`);
+        values[prop.name] = v.kind === 'token' ? v.name : v.value;
+      }
+    }
+    return { mapping, values };
+  };
+  return (el) => {
+    if (el.children.length)
+      throw new Error('Native slot children have no placement in the mapping');
+    const { mapping, values } = variantValues(el);
+    const main = component(mapping.key, values);
+    const instance = main.createInstance();
+    try {
+      const properties: Record<string, string | boolean> = {};
+      for (const [name, value] of Object.entries(values))
+        properties[name] = value;
+      for (const [name, prop] of Object.entries(mapping.props)) {
+        const v = el.props[name]?.value;
+        if (!v || v.kind === 'none' || prop.kind === 'variant') continue;
+        const expected = {
+          text: 'TEXT',
+          boolean: 'BOOLEAN',
+          'instance swap': 'INSTANCE_SWAP',
+        }[prop.kind];
+        const matches = Object.entries(instance.componentProperties).filter(
+          ([key, value]) =>
+            value.type === expected &&
+            (key === prop.name ||
+              key.split('#')[0] === prop.name.split('#')[0]),
+        );
+        const exact = matches.find(([key]) => key === prop.name);
+        const key =
+          exact?.[0] ?? (matches.length === 1 ? matches[0]![0] : undefined);
+        if (!key)
+          throw new Error(
+            `Cannot resolve ${prop.kind} property ${name} → ${prop.name}`,
+          );
+        if (prop.kind === 'text' && v.kind === 'string')
+          properties[key] = v.value;
+        else if (prop.kind === 'boolean' && v.kind === 'bool')
+          properties[key] = v.value;
+        else if (prop.kind === 'instance swap') {
+          let target: ComponentNode;
+          if (v.kind === 'string') target = component(v.value, {});
+          else if (v.kind === 'component') {
+            const nested = variantValues(v.element);
+            target = component(nested.mapping.key, nested.values);
+            if (
+              v.element.children.length ||
+              Object.entries(nested.mapping.props).some(
+                ([p, m]) =>
+                  m.kind !== 'variant' &&
+                  v.element.props[p]?.value.kind !== 'none' &&
+                  v.element.props[p],
+              )
+            )
+              throw new Error(
+                `Instance swap ${name} cannot apply nested overrides or slots`,
+              );
+          } else throw new Error(`Invalid instance swap prop ${name}`);
+          properties[key] = target.id;
+        } else throw new Error(`Invalid ${prop.kind} prop ${name}`);
+      }
+      instance.setProperties(properties);
+      return instance;
+    } catch (error) {
+      instance.remove();
+      throw error;
+    }
+  };
+}

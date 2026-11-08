@@ -1,5 +1,5 @@
 import { Bundle } from './index.js';
-import { buildFrames, placeholderFont } from './frames.js';
+import { buildLibraryFrames, placeholderFont } from './frames.js';
 
 figma.showUI(__html__, { width: 520, height: 640, themeColors: true });
 let busy = false;
@@ -48,7 +48,7 @@ figma.ui.onmessage = async (message: unknown) => {
       page.name = pageName;
     }
     await figma.setCurrentPageAsync(page);
-    const report = buildFrames(
+    const report = await buildLibraryFrames(
       figma,
       page,
       bundle,
@@ -60,7 +60,7 @@ figma.ui.onmessage = async (message: unknown) => {
       figma.viewport.scrollAndZoomIntoView(report.frames);
     figma.ui.postMessage({
       type: 'result',
-      message: `Created ${report.frames.length} frames. Bound variables: ${report.bound.join(', ') || 'none'}.${report.warnings.length ? `\n${report.warnings.join('\n')}` : ''}`,
+      message: `Created ${report.frames.length} frames (${report.instances} instances, ${report.placeholders} placeholders). Bound variables: ${report.bound.join(', ') || 'none'}.${report.fallbacks.length ? `\n${report.fallbacks.map((f) => `${f.file}:${f.line}: ${f.id}: ${f.reason}`).join('\n')}` : ''}${report.warnings.length ? `\n${report.warnings.join('\n')}` : ''}`,
     });
   } catch (error) {
     figma.ui.postMessage({

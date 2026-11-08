@@ -7,7 +7,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
       {
         "children": [
           {
-            "characters": "NavBar",
+            "characters": "NavBar · unmapped",
             "fontName": {
               "family": "Inter",
               "style": "Regular",
@@ -41,7 +41,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "IconButton",
+                "characters": "IconButton · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -63,6 +63,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "IconButton",
               "dacId": "ListingDetail:save",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "",
             },
             "fills": [],
@@ -82,6 +83,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           "dacComponent": "NavBar",
           "dacId": "ListingDetail:NavBar[1]",
           "dacPlaceholder": "true",
+          "dacStatus": "unmapped",
           "dacVariant": "",
         },
         "fills": [],
@@ -113,7 +115,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
       {
         "children": [
           {
-            "characters": "ImagePager",
+            "characters": "ImagePager · unmapped",
             "fontName": {
               "family": "Inter",
               "style": "Regular",
@@ -135,6 +137,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           "dacComponent": "ImagePager",
           "dacId": "ListingDetail:ImagePager[1]",
           "dacPlaceholder": "true",
+          "dacStatus": "unmapped",
           "dacVariant": "",
         },
         "fills": [],
@@ -153,7 +156,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "Text.title",
+                "characters": "Text.title · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -191,6 +194,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "Text",
               "dacId": "ListingDetail:Stack[1]/Text[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "title",
             },
             "fills": [],
@@ -208,7 +212,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -262,6 +266,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[1]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -297,7 +302,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -367,6 +372,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[2]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -402,7 +408,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -456,6 +462,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[3]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -490,7 +497,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "HostCard",
+                "characters": "HostCard · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -544,6 +551,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "HostCard",
               "dacId": "ListingDetail:Stack[1]/HostCard[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "",
             },
             "fills": [],
@@ -559,7 +567,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "Button.primary",
+                "characters": "Button.primary · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -597,6 +605,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "Button",
               "dacId": "ListingDetail:Stack[1]/Button[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "primary",
             },
             "fills": [],
@@ -663,7 +672,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
       {
         "children": [
           {
-            "characters": "NavBar",
+            "characters": "NavBar · unmapped",
             "fontName": {
               "family": "Inter",
               "style": "Regular",
@@ -697,7 +706,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "IconButton",
+                "characters": "IconButton · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -719,6 +728,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "IconButton",
               "dacId": "ListingDetail:save",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "",
             },
             "fills": [],
@@ -738,6 +748,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           "dacComponent": "NavBar",
           "dacId": "ListingDetail:NavBar[1]",
           "dacPlaceholder": "true",
+          "dacStatus": "unmapped",
           "dacVariant": "",
         },
         "fills": [],
@@ -769,7 +780,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
       {
         "children": [
           {
-            "characters": "ImagePager",
+            "characters": "ImagePager · unmapped",
             "fontName": {
               "family": "Inter",
               "style": "Regular",
@@ -791,6 +802,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           "dacComponent": "ImagePager",
           "dacId": "ListingDetail:ImagePager[1]",
           "dacPlaceholder": "true",
+          "dacStatus": "unmapped",
           "dacVariant": "",
         },
         "fills": [],
@@ -809,7 +821,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "Text.title",
+                "characters": "Text.title · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -847,6 +859,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "Text",
               "dacId": "ListingDetail:Stack[1]/Text[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "title",
             },
             "fills": [],
@@ -864,7 +877,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -918,6 +931,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[1]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -953,7 +967,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -1023,6 +1037,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[2]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -1058,7 +1073,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -1112,6 +1127,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[3]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -1146,7 +1162,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "HostCard",
+                "characters": "HostCard · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -1200,6 +1216,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "HostCard",
               "dacId": "ListingDetail:Stack[1]/HostCard[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "",
             },
             "fills": [],
@@ -1215,7 +1232,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "Button.primary",
+                "characters": "Button.primary · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -1253,6 +1270,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "Button",
               "dacId": "ListingDetail:Stack[1]/Button[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "primary",
             },
             "fills": [],
@@ -1319,7 +1337,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
       {
         "children": [
           {
-            "characters": "NavBar",
+            "characters": "NavBar · unmapped",
             "fontName": {
               "family": "Inter",
               "style": "Regular",
@@ -1353,7 +1371,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "IconButton",
+                "characters": "IconButton · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -1375,6 +1393,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "IconButton",
               "dacId": "ListingDetail:save",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "",
             },
             "fills": [],
@@ -1394,6 +1413,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           "dacComponent": "NavBar",
           "dacId": "ListingDetail:NavBar[1]",
           "dacPlaceholder": "true",
+          "dacStatus": "unmapped",
           "dacVariant": "",
         },
         "fills": [],
@@ -1425,7 +1445,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
       {
         "children": [
           {
-            "characters": "ImagePager",
+            "characters": "ImagePager · unmapped",
             "fontName": {
               "family": "Inter",
               "style": "Regular",
@@ -1447,6 +1467,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           "dacComponent": "ImagePager",
           "dacId": "ListingDetail:ImagePager[1]",
           "dacPlaceholder": "true",
+          "dacStatus": "unmapped",
           "dacVariant": "",
         },
         "fills": [],
@@ -1465,7 +1486,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "Text.title",
+                "characters": "Text.title · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -1503,6 +1524,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "Text",
               "dacId": "ListingDetail:Stack[1]/Text[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "title",
             },
             "fills": [],
@@ -1520,7 +1542,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -1574,6 +1596,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[1]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -1609,7 +1632,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -1679,6 +1702,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[2]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -1714,7 +1738,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               {
                 "children": [
                   {
-                    "characters": "AttributeRow",
+                    "characters": "AttributeRow · unmapped",
                     "fontName": {
                       "family": "Inter",
                       "style": "Regular",
@@ -1768,6 +1792,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
                   "dacComponent": "AttributeRow",
                   "dacId": "ListingDetail:attributes/AttributeRow[3]",
                   "dacPlaceholder": "true",
+                  "dacStatus": "unmapped",
                   "dacVariant": "",
                 },
                 "fills": [],
@@ -1802,7 +1827,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "HostCard",
+                "characters": "HostCard · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -1856,6 +1881,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "HostCard",
               "dacId": "ListingDetail:Stack[1]/HostCard[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "",
             },
             "fills": [],
@@ -1871,7 +1897,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
           {
             "children": [
               {
-                "characters": "Button.primary",
+                "characters": "Button.primary · unmapped",
                 "fontName": {
                   "family": "Inter",
                   "style": "Regular",
@@ -1909,6 +1935,7 @@ exports[`ListingDetail creates a stable auto layout tree on all three profiles 1
               "dacComponent": "Button",
               "dacId": "ListingDetail:Stack[1]/Button[1]",
               "dacPlaceholder": "true",
+              "dacStatus": "unmapped",
               "dacVariant": "primary",
             },
             "fills": [],

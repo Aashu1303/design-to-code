@@ -1,8 +1,9 @@
 import { readFileSync, readdirSync } from 'node:fs';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { compile } from '@dac/compiler';
+import type { LibraryApi } from './library.js';
 import { buildBundle } from './index.js';
-import { buildFrames, type FrameApi } from './frames.js';
+import { buildFrames, buildLibraryFrames, type FrameApi } from './frames.js';
 
 const root = new URL('../../../fixtures/listing/', import.meta.url);
 const files = ['ds', 'screens'].flatMap((dir) =>
@@ -22,7 +23,7 @@ if (!compiled.project || !compiled.figmaMapping)
 const bundle = buildBundle(compiled.project, compiled.figmaMapping);
 class FakeNode {
   name = '';
-  type: 'FRAME' | 'TEXT' = 'FRAME';
+  type: 'FRAME' | 'TEXT' | 'INSTANCE' = 'FRAME';
   children: FakeNode[] = [];
   parent?: FakeNode;
   width = 100;
@@ -477,4 +478,323 @@ test('fake API rejects text before font assignment and invalid variable bindings
       { resolvedType: 'FLOAT' } as Variable,
     ),
   ).toThrow('Invalid paint');
+});
+
+class FakeInstance extends FakeNode {
+  override type = 'INSTANCE' as const;
+  componentProperties: Record<
+    string,
+    { type: string; value: string | boolean }
+  >;
+  constructor(public main: FakeComponent) {
+    super();
+    this.layoutMode = main.autoLayout ? 'HORIZONTAL' : 'NONE';
+    this.componentProperties = structuredClone(main.properties);
+    for (const [key, value] of Object.entries(main.variantProperties))
+      this.componentProperties[key] = { type: 'VARIANT', value };
+  }
+  setProperties(values: Record<string, string | boolean>) {
+    for (const [key, value] of Object.entries(values)) {
+      const prop = this.componentProperties[key];
+      if (!prop) throw new Error(`Unknown property ${key}`);
+      if ((prop.type === 'BOOLEAN') !== (typeof value === 'boolean'))
+        throw new Error(`Wrong property type ${key}`);
+      if (prop.type === 'INSTANCE_SWAP' && !String(value).startsWith('id:'))
+        throw new Error('Swap requires a node id');
+    }
+    const variant = {
+      ...this.main.variantProperties,
+      ...Object.fromEntries(
+        Object.entries(values).filter(
+          ([key]) => this.componentProperties[key]?.type === 'VARIANT',
+        ),
+      ),
+    };
+    if (this.main.parent) {
+      const next = this.main.parent.children.find((c) =>
+        Object.entries(variant).every(([k, v]) => c.variantProperties[k] === v),
+      );
+      if (!next) throw new Error('Invalid variant combination');
+      this.main = next;
+    }
+    for (const [key, value] of Object.entries(values))
+      this.componentProperties[key]!.value = value;
+  }
+}
+class FakeComponent {
+  type = 'COMPONENT' as const;
+  id: string;
+  parent?: FakeSet;
+  autoLayout = true;
+  constructor(
+    public key: string,
+    public variantProperties: Record<string, string>,
+    public properties: Record<
+      string,
+      { type: string; value: string | boolean }
+    >,
+  ) {
+    this.id = `id:${key}:${JSON.stringify(variantProperties)}`;
+  }
+  createInstance() {
+    return new FakeInstance(this);
+  }
+}
+class FakeSet {
+  type = 'COMPONENT_SET' as const;
+  constructor(public children: FakeComponent[]) {
+    children.forEach((c) => (c.parent = this));
+  }
+  get defaultVariant() {
+    return this.children[0]!;
+  }
+}
+function library(source = bundle) {
+  const target = fake();
+  const entries = new Map<string, FakeComponent | FakeSet>();
+  const all = (
+    elements: (typeof source.ir.screens)[0]['elements'],
+  ): typeof elements =>
+    elements.flatMap((el) => [
+      el,
+      ...all(el.children),
+      ...Object.values(el.props).flatMap((p) =>
+        p.value.kind === 'component' ? all([p.value.element]) : [],
+      ),
+    ]);
+  const elements = source.ir.screens.flatMap((s) => all(s.elements));
+  for (const [name, mapping] of Object.entries(
+    source.figmaMapping!.components,
+  )) {
+    const properties: FakeComponent['properties'] = {};
+    const variants: Record<string, Set<string>> = {};
+    const add = (key: string, value: string) =>
+      (variants[key] ??= new Set()).add(value);
+    for (const variant of Object.values(mapping.variants))
+      for (const [key, value] of Object.entries(variant.properties))
+        add(key, value);
+    for (const [prop, m] of Object.entries(mapping.props)) {
+      if (m.kind === 'variant') {
+        for (const el of elements.filter((e) => e.type === name)) {
+          const v = el.props[prop]?.value;
+          if (v?.kind === 'enum' || v?.kind === 'string') add(m.name, v.value);
+          else if (v?.kind === 'token') add(m.name, v.name);
+        }
+      } else
+        properties[`${m.name.split('#')[0]}#live:123`] = {
+          type: {
+            text: 'TEXT',
+            boolean: 'BOOLEAN',
+            'instance swap': 'INSTANCE_SWAP',
+          }[m.kind],
+          value: m.kind === 'boolean' ? false : '',
+        };
+    }
+    let combinations: Record<string, string>[] = [{}];
+    for (const [key, values] of Object.entries(variants))
+      combinations = combinations.flatMap((c) =>
+        [...values].map((value) => ({ ...c, [key]: value })),
+      );
+    const components = combinations.map(
+      (v) => new FakeComponent(mapping.key, v, properties),
+    );
+    entries.set(
+      mapping.key,
+      Object.keys(variants).length ? new FakeSet(components) : components[0]!,
+    );
+  }
+  const importComponentByKeyAsync = vi.fn(async (key: string) => {
+    const entry = entries.get(key);
+    if (!(entry instanceof FakeComponent))
+      throw new Error('Unavailable component');
+    return entry;
+  });
+  const importComponentSetByKeyAsync = vi.fn(async (key: string) => {
+    const entry = entries.get(key);
+    if (!(entry instanceof FakeSet))
+      throw new Error('Unavailable component set');
+    return entry;
+  });
+  return {
+    ...target,
+    entries,
+    importComponentByKeyAsync,
+    importComponentSetByKeyAsync,
+    api: {
+      ...target.api,
+      importComponentByKeyAsync,
+      importComponentSetByKeyAsync,
+    } as unknown as FrameApi & LibraryApi,
+  };
+}
+const exportLibrary = (
+  target: ReturnType<typeof library>,
+  source = bundle,
+  screens = source.ir.screens.map((s) => s.name),
+) =>
+  buildLibraryFrames(
+    target.api,
+    target.page as unknown as PageNode,
+    source,
+    screens,
+  );
+
+test('listing flow uses at least 90% library instances and caches imports across screens/profiles', async () => {
+  const target = library();
+  const report = await exportLibrary(target);
+  expect(
+    report.instances / (report.instances + report.placeholders),
+  ).toBeGreaterThanOrEqual(0.9);
+  expect(report.instances).toBeGreaterThan(30);
+  expect(
+    report.fallbacks.every((f) => f.reason.includes('slot children')),
+  ).toBe(true);
+  for (const calls of [
+    target.importComponentByKeyAsync.mock.calls,
+    target.importComponentSetByKeyAsync.mock.calls,
+  ])
+    expect(new Set(calls.map(([key]) => key)).size).toBe(calls.length);
+  const instances = flatten(target.page.children).filter(
+    (n): n is FakeInstance => n instanceof FakeInstance,
+  );
+  expect(
+    instances.some(
+      (i) =>
+        i.componentProperties['Text#live:123']?.value === '₹28,000 / month',
+    ),
+  ).toBe(true);
+  expect(
+    instances.some(
+      (i) => i.componentProperties['Snap#live:123']?.value === true,
+    ),
+  ).toBe(true);
+  expect(instances.every((i) => i.data.dacId && i.data.dacComponent)).toBe(
+    true,
+  );
+  expect(instances.some((i) => i.horizontal === 'FILL')).toBe(true);
+});
+function single() {
+  const source = structuredClone(bundle);
+  const base = source.ir.screens
+    .flatMap((s) => flattenElements(s.elements))
+    .find((el) => el.type === 'Button')!;
+  source.ir.screens = [
+    { ...source.ir.screens[0]!, elements: [structuredClone(base)] },
+  ];
+  source.profiles = [source.profiles[0]!];
+  return source;
+}
+function flattenElements(
+  elements: (typeof bundle.ir.screens)[0]['elements'],
+): typeof elements {
+  return elements.flatMap((e) => [e, ...flattenElements(e.children)]);
+}
+test('re-export changes the selected library variant and resolves suffixed properties', async () => {
+  const source = single();
+  const el = source.ir.screens[0]!.elements[0]!;
+  for (const tone of ['secondary', 'ghost']) {
+    el.variant = tone;
+    el.props.tone!.value = { kind: 'enum', type: 'Tone', value: tone };
+    const target = library(source);
+    const report = await exportLibrary(target, source);
+    expect(report.instances).toBe(1);
+    const instance = target.page.children[0]!.children[0] as FakeInstance;
+    expect(instance.main.variantProperties.Tone).toBe(tone);
+    expect(instance.componentProperties['Label#live:123']?.value).toBe(
+      'Send message',
+    );
+    expect(instance.data.dacVariant).toBe(tone);
+  }
+});
+
+test.each([
+  'missing mapping',
+  'failed import',
+  'missing variant',
+  'missing property',
+  'wrong type',
+  'ambiguous property',
+  'invalid variant',
+  'slot',
+])(
+  '%s falls back without aborting and records source and reason',
+  async (scenario) => {
+    const source = single();
+    const el = source.ir.screens[0]!.elements[0]!;
+    const mapping = source.figmaMapping!.components.Button!;
+    const target = library(source);
+    if (scenario === 'missing mapping') {
+      delete source.figmaMapping!.components.Button;
+      delete source.figmaKeys.Button;
+    }
+    if (scenario === 'failed import') target.entries.delete(mapping.key);
+    if (scenario === 'missing variant') delete mapping.variants[el.variant!];
+    if (scenario === 'missing property') mapping.props.label!.name = 'Missing';
+    if (scenario === 'wrong type')
+      el.props.label!.value = { kind: 'bool', value: true };
+    if (scenario === 'invalid variant')
+      el.props.tone!.value = { kind: 'enum', type: 'Tone', value: 'missing' };
+    if (scenario === 'slot')
+      el.children.push({ ...structuredClone(el), children: [] });
+    if (scenario === 'ambiguous property') {
+      mapping.props.label!.name = 'Label';
+      const entry = target.entries.get(mapping.key) as FakeSet;
+      entry.children.forEach(
+        (c) => (c.properties['Label#other:0'] = { type: 'TEXT', value: '' }),
+      );
+    }
+    const report = await exportLibrary(target, source);
+    expect(report.placeholders).toBeGreaterThan(0);
+    expect(report.fallbacks[0]).toMatchObject({
+      id: el.id,
+      file: el.span.file,
+      line: el.span.start.line,
+      reason: expect.any(String),
+    });
+    expect(target.page.children[0]!.children[0]!.data.dacStatus).toBe(
+      'unmapped',
+    );
+    expect(
+      flatten(target.page.children).filter((n) => n.type === 'INSTANCE'),
+    ).toHaveLength(scenario === 'slot' ? 1 : 0);
+  },
+);
+
+test('instance swap resolves a published key to a node id, with component-ref variants', async () => {
+  for (const ref of [false, true]) {
+    const source = single();
+    const el = source.ir.screens[0]!.elements[0]!;
+    source.figmaMapping!.components.Button!.props.icon = {
+      name: 'Icon',
+      kind: 'instance swap',
+    };
+    el.props.icon = {
+      ...el.props.label!,
+      value: ref
+        ? {
+            kind: 'component',
+            component: 'IconButton',
+            variant: null,
+            element: {
+              ...structuredClone(el),
+              type: 'IconButton',
+              variant: null,
+              props: {},
+              children: [],
+            },
+          }
+        : { kind: 'string', value: 'published-icon' },
+    };
+    const target = library(source);
+    target.entries.set(
+      'published-icon',
+      new FakeComponent('published-icon', {}, {}),
+    );
+    const report = await exportLibrary(target, source);
+    expect(report.instances).toBe(1);
+    const instance = target.page.children[0]!.children[0] as FakeInstance;
+    expect(instance.componentProperties['Icon#live:123']?.value).toMatch(
+      /^id:/,
+    );
+  }
 });
