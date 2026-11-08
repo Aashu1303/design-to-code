@@ -8,6 +8,7 @@ screen ContactSheet
     Stack
       gap: md
       padding: md
+      width: fill
       HostCard
         name: "Meera Rao"
         since: "Host since 2021"

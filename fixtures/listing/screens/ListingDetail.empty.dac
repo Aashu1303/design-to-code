@@ -4,6 +4,7 @@ screen ListingDetail.empty extends ListingDetail
   Stack
     gap: md
     padding: md
+    width: fill
 
     NavBar
       title: "Listing"

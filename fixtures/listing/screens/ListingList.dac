@@ -6,6 +6,7 @@ screen ListingList
   Stack
     gap: md
     padding: md
+    width: fill
 
     NavBar
       title: "Listings"
