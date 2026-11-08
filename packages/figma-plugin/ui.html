@@ -22,6 +22,21 @@
       section {
         border-top: 1px solid #888;
       }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 4px;
+        border-bottom: 1px solid #888;
+      }
+      li {
+        margin-bottom: 12px;
+        overflow-wrap: anywhere;
+      }
       pre {
         white-space: pre-wrap;
         overflow-wrap: anywhere;
@@ -51,6 +66,7 @@
       Export whole flow with prototype links
     </button>
     <pre id="status" aria-live="polite"></pre>
+    <div id="fidelity" aria-live="polite"></div>
     <script>
       /* UI_SCRIPT */
     </script>
