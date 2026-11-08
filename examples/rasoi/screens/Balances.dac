@@ -1,0 +1,51 @@
+use rasoi-ds@1.0
+
+screen Balances
+  targets: [android/compact]
+
+  Stack
+    gap: md
+    padding: screenPadding
+    width: fill
+
+    AppTopBar
+      title: "Balances"
+
+    List
+      gap: sm
+      divider: true
+      width: fill
+      overflow: scroll
+      Row
+        gap: sm
+        justify: between
+        width: fill
+        MemberAvatar
+          initials: "RS"
+        AppText.body
+          text: "Rohan Sharma"
+        AmountText.owedToYou
+          amount: "₹642.00"
+      Row
+        gap: sm
+        justify: between
+        width: fill
+        MemberAvatar
+          initials: "MR"
+        AppText.body
+          text: "Meera Rao"
+        AmountText.owedToYou
+          amount: "₹305.75"
+      Row
+        gap: sm
+        justify: between
+        width: fill
+        MemberAvatar
+          initials: "AS"
+        AppText.body
+          text: "Asha Singh"
+        AmountText.youOwe
+          amount: "₹1,284.50"
+
+    AppBottomBar
+      selected: balances

@@ -1,0 +1,19 @@
+use rasoi-ds@1.0
+
+component AppTextField native
+  props
+    label: Text = "Household name"
+    value: Text = "Flat 4B"
+    supportingText: Text = "Shown to everyone in the flat"
+    showSupportingText: Bool = true
+    status: FieldState = empty
+  variant empty
+    status: empty
+  variant filled
+    status: filled
+  variant focused
+    status: focused
+  variant error
+    status: error
+  variant disabled
+    status: disabled

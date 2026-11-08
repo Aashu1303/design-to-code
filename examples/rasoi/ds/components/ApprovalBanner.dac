@@ -1,0 +1,12 @@
+use rasoi-ds@1.0
+
+component ApprovalBanner native
+  props
+    message: Text = "2 of 3 approved"
+    status: ApprovalState = pending
+  variant pending
+    status: pending
+  variant approved
+    status: approved
+  variant changesRequested
+    status: changesRequested

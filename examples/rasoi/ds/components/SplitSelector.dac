@@ -1,0 +1,5 @@
+use rasoi-ds@1.0
+
+component SplitSelector native
+  props
+    selected: SplitMode = equal

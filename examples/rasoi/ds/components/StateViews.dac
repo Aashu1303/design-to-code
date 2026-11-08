@@ -1,0 +1,14 @@
+use rasoi-ds@1.0
+
+component StateViews native
+  props
+    title: Text = "No bills yet"
+    message: Text = "Import a Zepto, Blinkit or Instamart invoice to start splitting."
+    showAction: Bool = true
+    status: ViewState = empty
+  variant loading
+    status: loading
+  variant empty
+    status: empty
+  variant error
+    status: error

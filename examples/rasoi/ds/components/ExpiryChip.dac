@@ -1,0 +1,12 @@
+use rasoi-ds@1.0
+
+component ExpiryChip native
+  props
+    label: Text = "2 days left"
+    freshness: Freshness = fresh
+  variant fresh
+    freshness: fresh
+  variant useSoon
+    freshness: useSoon
+  variant expired
+    freshness: expired

@@ -1,0 +1,26 @@
+use rasoi-ds@1.0
+
+screen PantryItem
+  targets: [android/compact]
+
+  AppBottomSheet
+    title: "Move to"
+    Stack
+      gap: md
+      padding: screenPadding
+      width: fill
+      Row
+        gap: xs
+        ChoiceChip
+          label: "Fridge"
+          selected: true
+        ChoiceChip
+          label: "Freezer"
+        ChoiceChip
+          label: "Shelf"
+      QuantityStepper
+        value: "1 L"
+      AppButton.primary
+        label: "Save"
+        width: fill
+        on tap: back

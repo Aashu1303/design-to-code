@@ -1,0 +1,6 @@
+use rasoi-ds@1.0
+
+component AppTopBar native
+  props
+    title: Text
+    back: Bool = false

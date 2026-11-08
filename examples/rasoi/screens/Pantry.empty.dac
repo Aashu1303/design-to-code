@@ -1,0 +1,18 @@
+use rasoi-ds@1.0
+
+screen Pantry.empty extends Pantry
+  Stack
+    gap: md
+    padding: screenPadding
+    width: fill
+
+    AppTopBar
+      title: "Pantry"
+
+    StateViews.empty
+      title: "Your pantry is empty"
+      message: "Import a Zepto, Blinkit or Instamart invoice to add items."
+      showAction: true
+
+    AppBottomBar
+      selected: pantry
