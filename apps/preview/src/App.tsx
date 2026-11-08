@@ -82,7 +82,10 @@ export function App({ live }: { live: LiveState | undefined }) {
       if (a.presentation === 'push') {
         update(
           {
-            stack: [...sel.stack, entryOf(sel.screen, state)],
+            stack: [
+              ...sel.stack,
+              entryOf(sel.screen ?? screen.name, state),
+            ],
             screen: a.screen,
             state: undefined,
             overlay: undefined,

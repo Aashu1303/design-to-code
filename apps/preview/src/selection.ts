@@ -60,21 +60,34 @@ export function readSelection(hash: string): Selection {
 
 const parseStack = (value: string) => value.split(',');
 
+// `/`, `,` and `@` are legal in the hash and only separate fields here, so
+// keep them readable instead of URLSearchParams' percent-encoding.
+const enc = (v: string) =>
+  encodeURIComponent(v)
+    .replace(/%2F/g, '/')
+    .replace(/%2C/g, ',')
+    .replace(/%40/g, '@');
+
 export function writeSelection(s: Selection): string {
-  const p = new URLSearchParams();
+  const parts: string[] = [];
+  const put = (k: string, v: string | undefined) => {
+    if (v) parts.push(`${k}=${enc(v)}`);
+  };
   const stack = s.stack.filter(Boolean);
-  if (stack.length > 0) p.set('stack', stack.join(','));
-  if (s.screen) p.set('screen', s.screen);
-  if (s.state) p.set('state', s.state);
+  put('stack', stack.length > 0 ? stack.join(',') : undefined);
+  put('screen', s.screen);
+  put('state', s.state);
   if (s.overlay)
-    p.set(
+    put(
       'overlay',
-      [s.overlay.presentation, s.overlay.name, s.overlay.state ?? '']
-        .join('/')
-        .replace(/\/$/, ''),
+      [
+        s.overlay.presentation,
+        s.overlay.name,
+        s.overlay.state ?? '',
+      ].join('/').replace(/\/$/, ''),
     );
-  if (s.profile) p.set('profile', s.profile);
-  p.set('mode', s.mode);
-  if (!s.proto) p.set('proto', '0');
-  return `#${p}`;
+  put('profile', s.profile);
+  put('mode', s.mode);
+  if (!s.proto) put('proto', '0');
+  return `#${parts.join('&')}`;
 }
