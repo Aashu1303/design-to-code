@@ -155,6 +155,34 @@ describe('compile', () => {
     ]);
   });
 
+  it('diagnoses component inheritance depth across files', () => {
+    const result = compile([
+      {
+        path: 'a/components.dac',
+        source:
+          'use ds@1.0\ncomponent Base\n  Stack\ncomponent Middle extends Base\n  props\n    title: Text\n',
+      },
+      {
+        path: 'b/components.dac',
+        source:
+          'use ds@1.0\ncomponent Leaf extends Middle\n  props\n    badge: Text\n',
+      },
+    ]);
+    expect(result.diagnostics.map(({ code }) => code)).toContain('DAC013');
+  });
+
+  it('reports a missing design-system selection with DAC039', () => {
+    const result = compile([
+      { path: 'missing-use.dac', source: 'screen Home\n  targets: [ios/p]\n' },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics.map(({ code }) => code)).toEqual(['DAC039']);
+  });
+
   it('resolves component variants and dotted screen navigation', () => {
     const valid = compile([
       {
@@ -576,9 +604,9 @@ describe('compile', () => {
       readFileSync(resolve(root, 'ir/ListingDetail.ir.json'), 'utf8'),
     ) as unknown;
     expect(handProject.project).toEqual(expected);
-    expect(compile(input([...handPaths].reverse())).project).toEqual(
-      handProject.project,
-    );
+    const reversed = compile(input([...handPaths].reverse()));
+    expect(reversed.project).toEqual(handProject.project);
+    expect(reversed.symbols).toEqual(handProject.symbols);
   });
 
   it('lowers a large generated screen without quadratic sibling counting', () => {

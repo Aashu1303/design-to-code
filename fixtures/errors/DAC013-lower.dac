@@ -1,0 +1,9 @@
+use ds@1.0
+component Base
+  Stack
+component Card extends Base
+  props
+    label: Text
+component Featured extends Card
+  props
+    badge: Text

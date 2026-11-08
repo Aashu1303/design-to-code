@@ -1,0 +1,7 @@
+use ds@1.0
+screen Home
+  targets: [ios/p]
+screen Other
+  targets: [ios/p]
+screen Home.empty extends Other
+  Stack

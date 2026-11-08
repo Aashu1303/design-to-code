@@ -125,3 +125,9 @@ Verification for B2/B3/B5/B6: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `
 - **B4:** State effects and override-form screen variants now re-materialize pinned source targets from their templates using merged effective props and interactions. This re-substitutes changed props into expanded descendants; added a composed Card test checking both the saved-state effect and screen variant subtree.
 
 Verification for B4: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+
+- **B7:** Added lowerer fixtures for every source-reachable code emitted by the lowerer: DAC004/005/009/010/011/012/013/014/016/017/018/019/021/022/023/024/025/026/027/028/029/031/032/033 and DAC038–DAC046. Existing parser fixtures cover parser-origin DAC027/033/036. Multi-file inheritance and missing-use behavior have inline tests. DAC047 is reserved for an unexpected internal exception or schema failure, is documented as a defensive fallback, and has no ordinary source fixture by design.
+- **B8:** Waived phasing/repetition behavior is now documented in `packages/compiler/src/lower/README.md`: parser/declaration checks precede deeper lowering, and source-use property errors may repeat at each use.
+- **N1/N2/N3/N4:** Documented the current token-use and leaf-name limitations, component-template pin ownership gap, and retained `children` slot prop in `packages/compiler/src/lower/README.md` and the IR README. The IR README explains why `check.ts` allows declared `children` props and that projected elements live separately in `children`.
+
+Verification for B7 and documentation: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.

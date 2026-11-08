@@ -1,0 +1,6 @@
+use ds@1.0
+component Card
+  props
+    content: Slot
+  Stack
+    children

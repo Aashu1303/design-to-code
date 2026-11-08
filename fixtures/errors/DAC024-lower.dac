@@ -1,0 +1,8 @@
+use ds@1.0
+component Card native
+  props
+    children: Slot
+screen Home
+  targets: [ios/p]
+  Card
+    children: none

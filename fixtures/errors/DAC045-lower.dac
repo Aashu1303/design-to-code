@@ -1,0 +1,4 @@
+use ds@1.0
+component Card
+  Stack
+    Card

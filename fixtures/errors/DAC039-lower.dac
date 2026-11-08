@@ -1,0 +1,4 @@
+use first@1.0
+use second@1.0
+screen Home
+  targets: [ios/p]

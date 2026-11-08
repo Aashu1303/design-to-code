@@ -979,7 +979,12 @@ function lower(files: CompileFile[]): CompileResult {
     diagnostics.push(...p.diagnostics);
     parsed.push({ file, ast: p.ast });
   }
-  const symbols = [...collectSymbols(parsed), ...collectTokenSymbols(files)];
+  const symbols = [
+    ...collectSymbols(parsed),
+    ...collectTokenSymbols(
+      [...files].sort((a, b) => a.path.localeCompare(b.path)),
+    ),
+  ];
   const explicitPinRanges = new Map<string, Name>();
   for (const { file, ast } of parsed)
     for (const block of blocks(ast.body)) {
