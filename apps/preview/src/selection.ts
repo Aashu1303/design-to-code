@@ -80,11 +80,9 @@ export function writeSelection(s: Selection): string {
   if (s.overlay)
     put(
       'overlay',
-      [
-        s.overlay.presentation,
-        s.overlay.name,
-        s.overlay.state ?? '',
-      ].join('/').replace(/\/$/, ''),
+      [s.overlay.presentation, s.overlay.name, s.overlay.state ?? '']
+        .join('/')
+        .replace(/\/$/, ''),
     );
   put('profile', s.profile);
   put('mode', s.mode);

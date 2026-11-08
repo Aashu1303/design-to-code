@@ -39,20 +39,13 @@ function synth() {
     'primitive',
     [tap({ kind: 'go', screen: 'Detail', presentation: 'push' })],
   );
-  const modal = t.el(
-    'Button',
-    {},
-    [],
-    'native',
-    [tap({ kind: 'go', screen: 'Alright', presentation: 'modal' })],
-  );
-  const detail = t.el(
-    'Text',
-    { text: 'detail' },
-    [],
-    'primitive',
-    [tap({ kind: 'back' }), press({ kind: 'go', screen: 'Alright', presentation: 'sheet' })],
-  );
+  const modal = t.el('Button', {}, [], 'native', [
+    tap({ kind: 'go', screen: 'Alright', presentation: 'modal' }),
+  ]);
+  const detail = t.el('Text', { text: 'detail' }, [], 'primitive', [
+    tap({ kind: 'back' }),
+    press({ kind: 'go', screen: 'Alright', presentation: 'sheet' }),
+  ]);
   const variant = t.el('Text', { text: 'variant' });
   const screens = [
     t.screen([open, modal], 'Home'),
@@ -222,30 +215,24 @@ test('snap scrolls on a native pager and on an overflow:scroll list', () => {
 });
 
 test('a state action on an overlay applies to the presented screen', () => {
-  const body = t.el('Button', {}, [], 'native', [tap({ kind: 'state', state: 'on' })]);
+  const body = t.el('Button', {}, [], 'native', [
+    tap({ kind: 'state', state: 'on' }),
+  ]);
   const reset = t.el('Button', {}, [], 'native', [
     tap({ kind: 'state', state: 'default' }),
   ]);
-  const sheetScreen = t.screen(
-    [body, reset],
-    'Sheet',
-    [
-      {
-        name: 'on',
-        overrides: [],
-        effects: [{ target: body.id, element: body }],
-        inheritedFrom: null,
-        span: t.span,
-      },
-    ],
-  );
-  const opener = t.el(
-    'Stack',
-    {},
-    [],
-    'primitive',
-    [tap({ kind: 'go', screen: 'Sheet', presentation: 'modal' })],
-  );
+  const sheetScreen = t.screen([body, reset], 'Sheet', [
+    {
+      name: 'on',
+      overrides: [],
+      effects: [{ target: body.id, element: body }],
+      inheritedFrom: null,
+      span: t.span,
+    },
+  ]);
+  const opener = t.el('Stack', {}, [], 'primitive', [
+    tap({ kind: 'go', screen: 'Sheet', presentation: 'modal' }),
+  ]);
   const project: ir.Project = {
     version: '0.2',
     ds: { name: 'acme', version: '1.0' },

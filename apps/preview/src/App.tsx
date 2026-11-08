@@ -54,8 +54,7 @@ export function App({ live }: { live: LiveState | undefined }) {
     [project, sel.mode],
   );
   const screen: ir.Screen | undefined =
-    project?.screens.find((s) => s.name === sel.screen) ??
-    project?.screens[0];
+    project?.screens.find((s) => s.name === sel.screen) ?? project?.screens[0];
   const profiles = project && screen ? profilesFor(project, screen) : [];
   const profile = profiles.find((p) => p.name === sel.profile) ?? profiles[0];
   const state = screen?.states.some((s) => s.name === sel.state)
@@ -82,10 +81,7 @@ export function App({ live }: { live: LiveState | undefined }) {
       if (a.presentation === 'push') {
         update(
           {
-            stack: [
-              ...sel.stack,
-              entryOf(sel.screen ?? screen.name, state),
-            ],
+            stack: [...sel.stack, entryOf(sel.screen ?? screen.name, state)],
             screen: a.screen,
             state: undefined,
             overlay: undefined,
@@ -122,10 +118,7 @@ export function App({ live }: { live: LiveState | undefined }) {
         true,
       );
     } else {
-      update(
-        { state: a.state === 'default' ? undefined : a.state },
-        true,
-      );
+      update({ state: a.state === 'default' ? undefined : a.state }, true);
     }
   };
 

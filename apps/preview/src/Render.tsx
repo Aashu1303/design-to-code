@@ -1,7 +1,14 @@
 import { ir } from '@dac/compiler';
 import { Fragment, type CSSProperties, useEffect, useRef } from 'react';
 
-import { axisOf, primitiveStyle, sizing, snaps, scrollStyle, type Axis } from './layout.js';
+import {
+  axisOf,
+  primitiveStyle,
+  sizing,
+  snaps,
+  scrollStyle,
+  type Axis,
+} from './layout.js';
 import type { Theme } from './tokens.js';
 
 type Run = (x: ir.Interaction) => void;
@@ -125,7 +132,14 @@ function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
         {text !== undefined && ` "${text}"`}
       </span>
       {el.children.map((c) => (
-        <Node key={c.id} el={c} parent="column" snapChild={snap} proto={proto} run={run} />
+        <Node
+          key={c.id}
+          el={c}
+          parent="column"
+          snapChild={snap}
+          proto={proto}
+          run={run}
+        />
       ))}
     </div>
   );
@@ -138,12 +152,7 @@ export function Node(props: NodeProps) {
   if (snapChild) style.scrollSnapAlign = 'start';
   const handlers = useInteractions(el, proto, run);
   return (
-    <div
-      data-id={el.id}
-      data-primitive={el.type}
-      style={style}
-      {...handlers}
-    >
+    <div data-id={el.id} data-primitive={el.type} style={style} {...handlers}>
       {el.type !== 'Space' && <Children el={el} proto={proto} run={run} />}
     </div>
   );
@@ -161,7 +170,14 @@ interface ScreenProps {
 // The device frame: the profile's viewport, safe areas as padding, theme
 // variables in scope. Top-level elements stack;
 // like any element they hug unless they say `width: fill`.
-export function Screen({ screen, profile, theme, state, proto, run }: ScreenProps) {
+export function Screen({
+  screen,
+  profile,
+  theme,
+  state,
+  proto,
+  run,
+}: ScreenProps) {
   const { viewport, safeArea } = profile;
   return (
     <div
