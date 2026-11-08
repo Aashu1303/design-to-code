@@ -134,3 +134,26 @@ test('screen, profile, state and theme survive a recompile and a reload', () => 
       .value,
   ).toBe('dark');
 });
+
+test('state picker and device frames expose listing states and all targets', () => {
+  render(<App live={listing()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ListingDetail' }));
+  const statePicker = screen.getByRole('combobox', { name: 'State' });
+  expect(
+    [...statePicker.querySelectorAll('option')].map((o) => o.value),
+  ).toContain('saved');
+  fireEvent.change(statePicker, { target: { value: 'saved' } });
+  const profilePicker = screen.getByRole('combobox', { name: 'Profile' });
+  fireEvent.change(profilePicker, { target: { value: 'all' } });
+  expect(screen.getAllByTestId('device-frame')).toHaveLength(3);
+  expect(window.location.hash).toContain('profile=all');
+  expect(
+    screen
+      .getAllByTestId('viewport')
+      .some((view) => view.style.paddingTop === '59px'),
+  ).toBe(true);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), {
+    target: { value: '0.5' },
+  });
+  expect(window.location.hash).toContain('zoom=0.5');
+});

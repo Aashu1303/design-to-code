@@ -189,6 +189,50 @@ interface ScreenProps {
   run?: Run | undefined;
 }
 
+export function DeviceFrame({
+  screen,
+  profile,
+  theme,
+  state,
+  proto,
+  run,
+  zoom = 1,
+  inert = false,
+}: ScreenProps & { zoom?: number; inert?: boolean }) {
+  const rounded = profile.platform !== 'web';
+  return (
+    <div
+      data-testid="device-frame"
+      data-platform={profile.platform}
+      data-profile={profile.name}
+      style={{
+        width: profile.viewport.width * zoom,
+        maxWidth: '100%',
+        overflow: 'auto',
+        padding: profile.platform === 'web' ? 8 : 10,
+        border: '1px solid #9aa3b2',
+        borderRadius: rounded ? 24 : 4,
+        background: profile.platform === 'web' ? '#d9dde5' : '#202631',
+        boxSizing: 'border-box',
+      }}
+    >
+      <div
+        inert={inert}
+        style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}
+      >
+        <Screen
+          screen={screen}
+          profile={profile}
+          theme={theme}
+          state={state}
+          proto={proto}
+          run={run}
+        />
+      </div>
+    </div>
+  );
+}
+
 // The device frame: the profile's viewport, safe areas as padding, theme
 // variables in scope. Top-level elements stack;
 // like any element they hug unless they say `width: fill`.
