@@ -1,1 +1,1 @@
-export const placeholder = 'vscode';
+export const languageId = 'dac';

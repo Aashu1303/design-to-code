@@ -1,0 +1,50 @@
+{
+  "comments": {
+    "lineComment": "#"
+  },
+  "brackets": [
+    ["[", "]"],
+    ["<", ">"]
+  ],
+  "autoClosingPairs": [
+    {
+      "open": "[",
+      "close": "]"
+    },
+    {
+      "open": "\"",
+      "close": "\"",
+      "notIn": ["comment", "string"]
+    }
+  ],
+  "surroundingPairs": [
+    {
+      "open": "[",
+      "close": "]"
+    },
+    {
+      "open": "\"",
+      "close": "\"",
+      "notIn": ["comment", "string"]
+    }
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(?:component|screen|profile|props|variant|state|children)(?:\\s[^:#]*)?(?:\\s*#.*)?$|^\\s*[A-Z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9-]*)?(?:\\s+#.*)?\\s*$",
+    "decreaseIndentPattern": "^\\s*\\]"
+  },
+  "wordPattern": "(-?\\d*\\.\\d+)|(\\b[A-Za-z][A-Za-z0-9-]*\\b)",
+  "onEnterRules": [
+    {
+      "beforeText": "^\\s*(?:component|screen|profile|props|variant|state|children)(?:\\s[^:#]*)?(?:\\s*#.*)?$",
+      "action": {
+        "indentAction": 1
+      }
+    },
+    {
+      "beforeText": "^\\s*[A-Z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9-]*)?(?:\\s+#.*)?\\s*$",
+      "action": {
+        "indentAction": 1
+      }
+    }
+  ]
+}

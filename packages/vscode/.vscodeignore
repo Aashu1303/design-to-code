@@ -1,0 +1,10 @@
+src/**
+**/*.map
+**/*.test.js
+**/*.d.ts
+*.tsbuildinfo
+.vscode/**
+build.mjs
+package.mjs
+tsconfig.json
+*.vsix
