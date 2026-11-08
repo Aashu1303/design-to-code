@@ -50,12 +50,33 @@ export interface ServerOptions {
 const baseKinds: ReadonlySet<number> = new Set(
   Array.from({ length: 18 }, (_, i) => i + 1),
 );
-const kindFallback: Partial<Record<number, CompletionItemKind>> = {
-  [CompletionItemKind.EnumMember]: CompletionItemKind.Value,
-  [CompletionItemKind.Struct]: CompletionItemKind.Class,
-  [CompletionItemKind.Event]: CompletionItemKind.Property,
-  [CompletionItemKind.Constant]: CompletionItemKind.Value,
+const kindFallbacks: Partial<Record<number, CompletionItemKind[]>> = {
+  [CompletionItemKind.EnumMember]: [
+    CompletionItemKind.Value,
+    CompletionItemKind.Constant,
+    CompletionItemKind.Text,
+  ],
+  [CompletionItemKind.Struct]: [
+    CompletionItemKind.Class,
+    CompletionItemKind.Reference,
+    CompletionItemKind.Text,
+  ],
+  [CompletionItemKind.Event]: [
+    CompletionItemKind.Property,
+    CompletionItemKind.Keyword,
+    CompletionItemKind.Text,
+  ],
 };
+
+/** The item's kind if the client has it, else the first fallback it has; none if nothing fits. */
+function pickKind(
+  kind: CompletionItemKind,
+  supported: ReadonlySet<number>,
+): CompletionItemKind | undefined {
+  return [kind, ...(kindFallbacks[kind] ?? [CompletionItemKind.Text])].find(
+    (k) => supported.has(k),
+  );
+}
 
 /** The hover text without markdown markers, for clients that only render plain text. */
 const plain = (md: string) => md.replace(/\*\*/g, '').replace(/`/g, '');
@@ -175,9 +196,7 @@ export function startServer(
     const text = params.capabilities.textDocument;
     markdown = !!text?.hover?.contentFormat?.includes('markdown');
     itemKinds = new Set(
-      text?.completion?.completionItem
-        ? (text.completion.completionItemKind?.valueSet ?? [...baseKinds])
-        : [...baseKinds],
+      text?.completion?.completionItemKind?.valueSet ?? [...baseKinds],
     );
     watchesFiles =
       !!params.capabilities.workspace?.didChangeWatchedFiles
@@ -270,10 +289,11 @@ export function startServer(
     const at = locate(textDocument.uri);
     const doc = documents.get(textDocument.uri);
     if (!at || !doc) return [];
-    return complete(at.analysis, at.file, doc.getText(), position).map((i) =>
-      i.kind && !itemKinds.has(i.kind)
-        ? { ...i, kind: kindFallback[i.kind] ?? CompletionItemKind.Text }
-        : i,
+    return complete(at.analysis, at.file, doc.getText(), position).map(
+      ({ kind, ...item }) => {
+        const picked = kind && pickKind(kind, itemKinds);
+        return picked ? { ...item, kind: picked } : item;
+      },
     );
   });
 

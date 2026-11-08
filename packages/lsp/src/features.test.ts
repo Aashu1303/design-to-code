@@ -1018,6 +1018,31 @@ describe('review fixes', () => {
       expect(i.kind, i.label).toBeLessThanOrEqual(18);
   });
 
+  test('a valueSet without completionItem is honoured', async () => {
+    c.dispose();
+    c = await connect(dir, 0, {
+      textDocument: {
+        completion: { completionItemKind: { valueSet: [1, 2, 3, 5, 10, 12] } },
+      },
+    });
+    const { items } = await itemsAt(head + '  Button\n    tone: |');
+    expect(items.length).toBeGreaterThan(0);
+    for (const i of items) expect(i.kind, i.label).toBe(12);
+    const { items: props } = await itemsAt(head + '  Button\n    |');
+    for (const i of props)
+      expect([undefined, 1, 2, 3, 5, 10, 12], i.label).toContain(i.kind);
+  });
+
+  test('kind is omitted when nothing the client lists fits', async () => {
+    c.dispose();
+    c = await connect(dir, 0, {
+      textDocument: { completion: { completionItemKind: { valueSet: [5] } } },
+    });
+    const { items } = await itemsAt(head + '  Button\n    tone: |');
+    expect(items.length).toBeGreaterThan(0);
+    for (const i of items) expect(i.kind, i.label).toBeUndefined();
+  });
+
   test('clients that list their kinds keep the precise ones', async () => {
     const { items } = await itemsAt(head + '  Button\n    tone: |');
     expect(items.every((i) => i.kind === 20)).toBe(true);
