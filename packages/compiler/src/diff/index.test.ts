@@ -23,9 +23,12 @@ describe('semantic diff compiled fixtures', () => {
       const extra = readdirSync(dir)
         .filter((file) => file.startsWith(side + '.') && file.endsWith('.json'))
         .map((file) => ({
-          path: file.endsWith('.dark.json')
-            ? 'tokens/spacing.dark.json'
-            : 'tokens/spacing.json',
+          path:
+            'tokens/' +
+            file
+              .slice(side.length + 1)
+              .replace(/^tokens\.json$/, 'spacing.json')
+              .replace(/^dark\.json$/, 'spacing.dark.json'),
           source: readFileSync(join(dir, file), 'utf8'),
         }));
       return project(readFileSync(join(dir, side + '.dac'), 'utf8'), extra);
@@ -46,6 +49,30 @@ describe('semantic diff compiled fixtures', () => {
     expect(changes).toMatchSnapshot();
     expect(formatDiffText(changes)).toMatchSnapshot('text');
     expect(formatDiffText(changes)).not.toContain('undefined');
+    for (const line of formatDiffText(changes).split('\n')) {
+      const sides = line.match(/([^()]*?) → ([^()]*)/);
+      if (sides) expect(sides[1]!.trim()).not.toBe(sides[2]!.trim());
+    }
+    if (name === 'library-conversion') {
+      expect(formatDiffText(changes).split('\n')).toEqual([
+        'Design system: AttributeRow is now a library component',
+        'Design system: EmptyState is now a library component',
+        'Design system: HostCard is now a library component',
+      ]);
+      const reverse = diffProjects(after, before);
+      expect(reverse.map((c) => c.kind)).toEqual([
+        'component-changed',
+        'component-changed',
+        'component-changed',
+      ]);
+      expect(formatDiffText(reverse)).toBe(
+        [
+          'Design system: AttributeRow is now composed',
+          'Design system: EmptyState is now composed',
+          'Design system: HostCard is now composed',
+        ].join('\n'),
+      );
+    }
     expect(JSON.parse(formatDiffJson(changes))).toEqual({
       version: '1',
       changes,

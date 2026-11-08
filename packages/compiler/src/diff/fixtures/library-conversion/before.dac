@@ -1,0 +1,289 @@
+use acme-ds@3.2
+
+
+component AttributeRow
+  props
+    icon: Icon
+    label: Text
+    value: Text
+    badge: Text = none
+  Row
+    justify: between
+    padding: xs
+    Label
+      icon: icon
+      text: label
+      tone: secondary
+    Text.body
+      text: value
+
+
+component Button native
+  props
+    label: Text
+    tone: Tone = primary
+  variant primary
+    tone: primary
+  variant secondary
+    tone: secondary
+  variant ghost
+    tone: ghost
+
+
+component EmptyState
+  props
+    title: Text
+    body: Text
+  variant noAttributes
+    title: "No details yet"
+    body: "The host has not added any details."
+  variant noListings
+    title: "No listings yet"
+    body: "Check back soon."
+  Stack
+    gap: sm
+    padding: lg
+    align: center
+    Text.title
+      text: title
+    Text.body
+      text: body
+
+
+component HostCard
+  props
+    name: Text
+    since: Text
+  Row
+    gap: md
+    padding: md
+    align: center
+    Stack
+      gap: xs
+      Text.title
+        text: name
+      Text.caption
+        text: since
+
+
+component IconButton native
+  props
+    icon: Icon
+
+
+component ImagePager native
+  props
+    images: Image[]
+    ratio: Ratio = 16:9
+    scroll: Scroll = horizontal
+    snap: Bool = true
+
+
+component Label native
+  props
+    icon: Icon = none
+    text: Text
+    tone: Tone = primary
+
+
+component NavBar native
+  props
+    title: Text
+    leading: Leading = none
+    children: Slot<IconButton>
+
+
+component Sheet native
+  props
+    title: Text = none
+    children: Slot
+
+
+component Text native
+  props
+    text: Text
+    style: TextStyle = body
+  variant title
+    style: title
+  variant body
+    style: body
+  variant caption
+    style: caption
+
+profile android/compact
+  platform: android
+  viewport: 360x800
+  density: 2.75
+  safeArea
+    top: 24
+    bottom: 0
+
+profile ios/iphone-15
+  platform: ios
+  viewport: 393x852
+  density: 3
+  safeArea
+    top: 59
+    bottom: 34
+
+profile web/desktop
+  platform: web
+  viewport: 1440x900
+  density: 1
+
+
+screen ContactSheet
+  targets: [ios/iphone-15, android/compact, web/desktop]
+
+  Sheet
+    title: "Contact owner"
+    Stack
+      gap: md
+      padding: md
+      HostCard
+        name: "Meera Rao"
+        since: "Host since 2021"
+      Button.primary
+        label: "Send message"
+        width: fill
+        on tap: back
+      Button.ghost
+        label: "Cancel"
+        width: fill
+        on tap: back
+
+
+screen ListingDetail
+  targets: [ios/iphone-15, android/compact, web/desktop]
+
+  NavBar
+    title: "Listing"
+    leading: back
+    IconButton
+      id: save
+      icon: heart
+      on tap: state saved
+
+  Space
+    size: md
+
+  ImagePager
+    images: [photo-1, photo-2, photo-3]
+    ratio: 16:9
+    scroll: horizontal
+    snap: true
+
+  Stack
+    gap: sm
+    padding: md
+    Text.title
+      text: "₹28,000 / month"
+    List
+      id: attributes
+      divider: true
+      overflow: scroll
+      empty: EmptyState.noAttributes
+      AttributeRow
+        icon: bed
+        label: "Bedrooms"
+        value: "2"
+      AttributeRow
+        icon: area
+        label: "Area"
+        value: "950 sq ft"
+        badge: "New"
+      AttributeRow
+        icon: calendar
+        label: "Available from"
+        value: "1 Dec"
+    HostCard
+      name: "Meera Rao"
+      since: "Host since 2021"
+    Button.primary
+      label: "Contact owner"
+      width: fill
+      on tap: go ContactSheet as sheet
+
+  state saved
+    save
+      icon: heart-filled
+      on tap: state default
+
+
+screen ListingDetail.empty extends ListingDetail
+  NavBar
+    title: "Listing"
+    leading: back
+    IconButton
+      id: save
+      icon: heart
+      on tap: state saved
+
+  Space
+    size: md
+
+  ImagePager
+    images: [photo-1, photo-2, photo-3]
+    ratio: 16:9
+    scroll: horizontal
+    snap: true
+
+  Stack
+    gap: sm
+    padding: md
+    Text.title
+      text: "₹28,000 / month"
+    List
+      id: attributes
+      divider: true
+      overflow: scroll
+      empty: EmptyState.noAttributes
+    HostCard
+      name: "Meera Rao"
+      since: "Host since 2021"
+    Button.primary
+      label: "Contact owner"
+      width: fill
+      on tap: go ContactSheet as sheet
+
+
+screen ListingList
+  targets: [ios/iphone-15, android/compact, web/desktop]
+
+  NavBar
+    title: "Listings"
+
+  List
+    divider: true
+    overflow: scroll
+    empty: EmptyState.noListings
+    Stack
+      gap: xs
+      padding: md
+      on tap: go ListingDetail
+      Text.title
+        text: "₹28,000 / month"
+      Text.body
+        text: "2 BHK in Indiranagar"
+      Text.caption
+        text: "Posted 2 days ago"
+    Stack
+      gap: xs
+      padding: md
+      on tap: go ListingDetail
+      Text.title
+        text: "₹45,000 / month"
+      Text.body
+        text: "3 BHK in Koramangala"
+      Text.caption
+        text: "Posted 5 days ago"
+    Stack
+      gap: xs
+      padding: md
+      on tap: go ListingDetail.empty
+      Text.title
+        text: "₹12,500 / month"
+      Text.body
+        text: "Studio in HSR Layout"
+      Text.caption
+        text: "Posted today"

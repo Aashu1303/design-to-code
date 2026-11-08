@@ -1,0 +1,57 @@
+{
+  "color": {
+    "$type": "color",
+    "primary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1216, 0.3686, 1.0],
+        "hex": "#1F5EFF"
+      }
+    },
+    "secondary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3569, 0.3922, 0.4588],
+        "hex": "#5B6475"
+      }
+    },
+    "danger": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.851, 0.1765, 0.1255],
+        "hex": "#D92D20"
+      }
+    },
+    "background": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#FFFFFF"
+      }
+    },
+    "surface": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9569, 0.9608, 0.9686],
+        "hex": "#F4F5F7"
+      }
+    },
+    "border": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8824, 0.8941, 0.9176],
+        "hex": "#E1E4EA"
+      }
+    },
+    "onPrimary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#FFFFFF"
+      }
+    },
+    "canvas": {
+      "$value": "{color.background}"
+    }
+  }
+}

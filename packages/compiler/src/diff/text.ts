@@ -129,7 +129,7 @@ export function componentDetails(change: Change): string[] {
   if (a.extends !== b.extends)
     out.push(`${name}: extends ${display(a.extends)} → ${display(b.extends)}`);
   if (a.native !== b.native)
-    out.push(`${name}: ${b.native ? 'now native' : 'now composed'}`);
+    return [`${name} is now ${b.native ? 'a library component' : 'composed'}`];
   if (!same(a.slot, b.slot)) out.push(`${name}: slot changed`);
   if (!same(a.root, b.root)) out.push(`${name}: layout changed`);
   return out.length > 0 ? out : [`${name}: definition changed`];

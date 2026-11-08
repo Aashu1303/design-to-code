@@ -13,6 +13,7 @@ export { label as elementLabel } from './elements.js';
 
 export function diffProjects(before: Project, after: Project): Change[] {
   const changes: Change[] = [];
+  const converted = new Set<string>();
   function emit(
     kind: ChangeKind,
     path: string,
@@ -44,6 +45,7 @@ export function diffProjects(before: Project, after: Project): Change[] {
       visit(name, old.get(name), next.get(name));
   }
   declarations(before.components, after.components, (name, a, b) => {
+    if (a && b && a.native !== b.native) converted.add(name);
     if (!a || !b || !equal(a, b))
       emit(
         !a ? 'component-added' : !b ? 'component-removed' : 'component-changed',
@@ -95,7 +97,7 @@ export function diffProjects(before: Project, after: Project): Change[] {
         a.span,
         b.span,
       );
-    changes.push(...diffElements(a.elements, b.elements, name));
+    changes.push(...diffElements(a.elements, b.elements, name, converted));
     declarations(a.states, b.states, (state, x, y) => {
       if (!x || !y || !equal(x, y))
         emit(
