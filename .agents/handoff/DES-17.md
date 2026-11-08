@@ -46,4 +46,35 @@ Author: Codex, 2026-11-08. Branch: `codex/DES-17`. Ready for Claude cross-review
 
 ## Review
 
-Pending Claude cross-review.
+Reviewer: Claude, 2026-11-08. Checked `main...codex/DES-17` against the brief, AGENTS.md, spec §4-5, errors.md and DTCG 2025.10. `pnpm test` (compiler 260), `lint`, `typecheck`, `format:check` all pass. Probed with a throwaway test (deleted, not committed).
+
+**Verdict: one blocking item (docs), rest non-blocking. Merge after B1.**
+
+### Blocking
+
+- **B1. DAC051 catalog entry is incomplete.** `docs/errors.md:1253` is a prose paragraph placed after the "Scope notes for fixture authors" section. Every other entry has `Rule:` / `Severity:`, `Bad input`, `Exact diagnostic` (file:line:col, source excerpt with caret) and `Hint:`. Add those, move the entry above the scope notes, and use a real emitted message, e.g. `DAC051-tokens.json:4:6: error DAC051: light: Alias cycle from spacing.b to spacing.a.` with hint `Repair the DTCG token definition or alias.`. Keep the fixture reference.
+
+### Non-blocking
+
+- **N1. Cycle diagnostics cascade and double up.** A 3-cycle gives 6 DAC051s: one real cycle error plus "Cannot resolve alias" on each member, each repeated for light and dark (the dark pass reruns on an unchanged file). errors.md says to avoid follow-on errors. Suggest: skip dependents whose target already failed, and report dark only when a dark file defines or overrides the path (or the failure differs from light).
+- **N2. Dark override file must restate `$type`.** `tokens/a.json` has `spacing.md` with explicit `$type`; `a.dark.json` with only `{"spacing":{"md":{"$value":...}}}` fails with "Token spacing.md needs a supported $type." The light table knows the type. Fall back to the light type, or reword the message to say the dark file must repeat it. Listing's dark file works only because it repeats the group `$type`.
+- **N3. Category is the first path segment, README says groups "only organize names".** `byLeaf` keys on `path.split('.')[0]`, so `ds.color.red` is never reachable by bare name. This matches the table but contradicts the sentence. Reword: top-level group name is the category.
+- **N4. DAC007/DAC008 messages are weaker than the catalog.** Actual: "This property needs a spacing token." / "Unknown spacing token roomy." with a generic hint. Catalog promises property name, offending value kind, valid names and a concrete `Replace X with md`. Same drift exists for DAC005, so not blocking, but listing the valid token names in DAC008 would help designers and AI. Ranges are exact (value token only).
+- **N5. Alias whose group `$type` differs from the referenced type silently takes the referenced type** (DTCG precedence, so correct): `spacing.a` = `{color.x}` under a dimension group compiles with no diagnostic and `spacing.a` has type color in the table. Unreachable from `.dac` (DAC008) and harmless, but a warning would be kinder. An explicit-`$type` mismatch correctly gives DAC051.
+- **N6. Duplicate JSON keys in one object are silently last-wins** (`JSON.parse`); no diagnostic. A BOM at file start gives "Malformed JSON" at 1:4; strip it. Very deep nesting (100k `[`) reports the syntax position at col ~6655 (stack overflow caught) instead of the real offset. None throw.
+- **N7. Cascaded wrong-category message.** Same leaf with a different `$type` in the right category (e.g. `spacing.g.a` is `number`) reports "Unknown spacing token a", not a type mismatch. Fine, just terse.
+- **N8. `gap: [md]` (list for a scalar prop) compiles clean.** Likely pre-existing (list branch maps items), not DES-17's; flag for DES-18 prop typing.
+- **N9. Legacy DTCG string values (`"16px"`, `"#fff"`) are rejected as invalid.** Matches 2025.10 object form and the fixtures; worth one line in the IR README so DS authors know.
+- **N10. Extra declaration symbols.** A `*.dark.json` override also emits a `declaration: true` symbol for the same canonical name (two declarations per overridden token). Good for go-to-declaration, but rename tooling should treat both as one. Mention in the lower README.
+
+### Verified OK
+
+- Alias chains (3 deep), self-alias and 3-cycles diagnosed; aliases across files resolve; wrong-type explicit alias gives DAC051.
+- `$type` inheritance through nested groups, and group override by inner group, behave per DTCG.
+- Malformed JSON (empty, truncated, trailing comma, non-object roots, `null`, numeric `$type`, bad value, bad unit, `$value` only, empty or dotted names, `__proto__`/`constructor` keys): all ranged DAC051, none throw, no prototype pollution.
+- Dark: missing-light path, type change, dark-only file, dark alias to missing token all diagnosed at the dark file; light aliases follow dark overrides (`spacing.b` -> alias of overridden `spacing.a`).
+- Same leaf `md` in spacing/radius/size resolves per property category; ambiguity within a category gives DAC008.
+- Raw `16`, `1.5`, `"x"`, `true`, `16:9`, `-1`, and `100` for width give DAC007 on the value range; `fill`/`hug`/`none` and enums are not token uses; prop reference beats a same-named token; keyword wins over a token named `fill`.
+- Symbol ranges: declaration covers the JSON key only, even when a description string contains the same name; UTF-16 columns correct for non-BMP keys; CRLF ok; only `tokens/**.json` loaded.
+- IR: listing compile has 0 diagnostics, 20 table tokens, all 7 referenced token paths exist; `ir.Project` rejects a table missing a referenced token, duplicate paths and an invalid dark value; version stays 0.2 (table optional on read, always emitted) which is a defensible additive choice. Theme convention (`*.dark.json` overrides, light default, resolve per theme) is documented in the IR README and is minimal.
+- No edits to `packages/cli/**` or `apps/preview/**`.
