@@ -7,7 +7,6 @@ screen PantryItem
     title: "Move to"
     Stack
       gap: md
-      padding: screenPadding
       width: fill
       Row
         gap: xs

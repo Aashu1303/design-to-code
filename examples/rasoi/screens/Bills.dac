@@ -4,52 +4,56 @@ screen Bills
   targets: [android/compact]
 
   Stack
-    gap: md
-    padding: screenPadding
     width: fill
     height: fill
 
     AppTopBar
       title: "Bills"
 
-    List
-      gap: sm
+    Stack
+      gap: md
+      padding: screenPadding
       width: fill
       height: fill
-      overflow: scroll
-      AppCard.clickable
-        on tap: go BillDetail
-        Stack
-          gap: xxs
-          width: fill
-          AppText.title
-            text: "Zepto · 28 Oct"
-          AppText.body
-            text: "12 items · Paid by Asha"
-          AmountText.neutral
-            amount: "₹1,284.50"
-      AppCard.clickable
-        on tap: go BillDetail
-        Stack
-          gap: xxs
-          width: fill
-          AppText.title
-            text: "Blinkit · 24 Oct"
-          AppText.body
-            text: "7 items · Paid by Rohan"
-          AmountText.neutral
-            amount: "₹642.00"
-      AppCard.clickable
-        on tap: go BillDetail
-        Stack
-          gap: xxs
-          width: fill
-          AppText.title
-            text: "Instamart · 19 Oct"
-          AppText.body
-            text: "9 items · Paid by Meera"
-          AmountText.neutral
-            amount: "₹917.25"
+
+      List
+        gap: sm
+        width: fill
+        height: fill
+        overflow: scroll
+        AppCard.clickable
+          on tap: go BillDetail
+          Stack
+            gap: xxs
+            width: fill
+            AppText.title
+              text: "Zepto · 28 Oct"
+            AppText.body
+              text: "12 items · Paid by Asha"
+            AmountText.neutral
+              amount: "₹1,284.50"
+        AppCard.clickable
+          on tap: go BillDetail
+          Stack
+            gap: xxs
+            width: fill
+            AppText.title
+              text: "Blinkit · 24 Oct"
+            AppText.body
+              text: "7 items · Paid by Rohan"
+            AmountText.neutral
+              amount: "₹642.00"
+        AppCard.clickable
+          on tap: go BillDetail
+          Stack
+            gap: xxs
+            width: fill
+            AppText.title
+              text: "Instamart · 19 Oct"
+            AppText.body
+              text: "9 items · Paid by Meera"
+            AmountText.neutral
+              amount: "₹917.25"
 
     AppBottomBar
       selected: bills

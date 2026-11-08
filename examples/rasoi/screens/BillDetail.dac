@@ -4,8 +4,6 @@ screen BillDetail
   targets: [android/compact]
 
   Stack
-    gap: md
-    padding: screenPadding
     width: fill
     height: fill
 
@@ -14,47 +12,53 @@ screen BillDetail
       back: true
       on tap: back
 
-    ApprovalBanner.pending
-      id: approval
-      message: "2 of 3 approved"
-
-    List
-      gap: xs
+    Stack
+      gap: md
+      padding: screenPadding
       width: fill
       height: fill
-      overflow: scroll
-      BillLineRow
-        name: "Surf Excel 1 kg"
-        splitSummary: "Equal · 3 people"
-        tag: "Non-food"
-        tagged: true
-        amount: "₹284.00"
-      BillLineRow
-        name: "Amul Taaza milk 1 L"
-        splitSummary: "Equal · 3 people"
-        amount: "₹68.00"
-      BillLineRow
-        name: "Aashirvaad atta 5 kg"
-        splitSummary: "By quantity"
-        amount: "₹312.50"
 
-    SplitSelector
-      selected: equal
+      ApprovalBanner.pending
+        id: approval
+        message: "2 of 3 approved"
 
-    FileRow
-      name: "zepto-invoice-oct.pdf"
-      detail: "PDF · 84 KB"
+      List
+        gap: xs
+        width: fill
+        height: fill
+        overflow: scroll
+        BillLineRow
+          name: "Surf Excel 1 kg"
+          splitSummary: "Equal · 3 people"
+          tag: "Non-food"
+          tagged: true
+          amount: "₹284.00"
+        BillLineRow
+          name: "Amul Taaza milk 1 L"
+          splitSummary: "Equal · 3 people"
+          amount: "₹68.00"
+        BillLineRow
+          name: "Aashirvaad atta 5 kg"
+          splitSummary: "By quantity"
+          amount: "₹312.50"
 
-    AppButton.primary
-      id: approve
-      label: "Approve split"
-      width: fill
-      on tap: state approved
+      SplitSelector
+        selected: equal
 
-    AppButton.destructive
-      label: "Delete bill"
-      width: fill
-      on tap: go DeleteBill as modal
+      FileRow
+        name: "zepto-invoice-oct.pdf"
+        detail: "PDF · 84 KB"
+
+      AppButton.primary
+        id: approve
+        label: "Approve split"
+        width: fill
+        on tap: state approved
+
+      AppButton.destructive
+        label: "Delete bill"
+        width: fill
+        on tap: go DeleteBill as modal
 
   state approved
     approval
