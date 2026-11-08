@@ -1,4 +1,4 @@
-import { format } from '@dac/compiler';
+import { format, parse } from '@dac/compiler';
 import type { CompileFile, CompileResult, Diagnostic, ir } from '@dac/compiler';
 
 type Project = ir.Project;
@@ -154,6 +154,20 @@ const compactComponent = (c: Component) =>
     .filter(Boolean)
     .join('; ');
 
+/** The screen's own declaration, cut out by the compiler's AST ranges and formatted by the compiler. */
+function declaration(file: CompileFile, screen: ir.Screen): string {
+  const at = screen.span.start.offset;
+  const block = parse(file.source, file.path).ast.body.find(
+    (n) =>
+      n.kind === 'screen' &&
+      n.range.start.offset <= at &&
+      at < n.range.end.offset,
+  );
+  if (!block) return '';
+  const { start, end } = block.range;
+  return format(file.source.slice(start.offset, end.offset), file.path).text;
+}
+
 export function getScreen(
   project: Project,
   files: CompileFile[],
@@ -162,7 +176,7 @@ export function getScreen(
   const screen = project.screens.find((s) => s.name === name);
   if (!screen) return undefined;
   const file = files.find((f) => f.path === screen.span.file);
-  const source = file ? format(file.source, file.path).text : '';
+  const source = file ? declaration(file, screen) : '';
   const byName = new Map(project.components.map((c) => [c.name, c]));
   const components = usedComponents(project, screen)
     .map((n) => byName.get(n))

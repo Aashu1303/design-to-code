@@ -1,5 +1,11 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 import { compile } from '@dac/compiler';
 import type { CompileFile, CompileResult } from '@dac/compiler';
@@ -16,10 +22,29 @@ function walk(dir: string): string[] {
   });
 }
 
+const within = (realRoot: string, real: string) =>
+  real === realRoot || real.startsWith(realRoot + sep);
+
+/** Canonical path of `path`, or of its deepest existing ancestor when it doesn't exist yet. */
+function canonical(path: string): string {
+  for (let p = path; ; p = dirname(p)) {
+    try {
+      return realpathSync(p);
+    } catch {
+      if (dirname(p) === p) return p;
+    }
+  }
+}
+
 /** Same file set as `dac check`, with paths relative to the project root. */
 export function readProject(root: string): CompileFile[] {
-  const dirs = ['ds', 'screens'].map((n) => join(root, n)).filter(isDir);
+  const realRoot = realpathSync(root);
+  const inside = (path: string) => within(realRoot, canonical(path));
+  const dirs = ['ds', 'screens']
+    .map((n) => join(root, n))
+    .filter((d) => isDir(d) && inside(d));
   return (dirs.length > 0 ? dirs.flatMap(walk) : walk(root))
+    .filter((p) => inside(p) && existsSync(p))
     .sort()
     .map((path) => ({
       path: relative(root, path).split('\\').join('/'),
@@ -31,7 +56,10 @@ export function readProject(root: string): CompileFile[] {
 export function projectPath(root: string, input: string): string | undefined {
   if (isAbsolute(input) || !/\.(dac|json)$/.test(input)) return undefined;
   const path = relative(root, resolve(root, input)).split('\\').join('/');
-  return path === '' || path.startsWith('..') ? undefined : path;
+  if (path === '' || path.startsWith('..')) return undefined;
+  return within(realpathSync(root), canonical(resolve(root, input)))
+    ? path
+    : undefined;
 }
 
 export interface Snapshot {

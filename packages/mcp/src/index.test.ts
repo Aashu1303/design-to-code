@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  readFileSync,
+  mkdirSync,
+  mkdtempSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -198,4 +205,77 @@ test('recompiles per call quickly on the sample', async () => {
   const each = (performance.now() - start) / runs;
   console.log(`validate: ${each.toFixed(1)} ms per call`);
   expect(each).toBeLessThan(50);
+});
+
+const screenSource = (name: string) =>
+  `use acme-ds@3.2\n\nscreen ${name}\n  targets: [web/desktop]\n\n  Space\n    size: md\n`;
+
+function copyListing() {
+  const dir = mkdtempSync(join(tmpdir(), 'dac-mcp-'));
+  cpSync(listing, dir, { recursive: true });
+  return dir;
+}
+
+test('symlinks leaving the project are ignored and rejected', async () => {
+  const outside = mkdtempSync(join(tmpdir(), 'dac-mcp-out-'));
+  writeFileSync(join(outside, 'Leak.dac'), screenSource('OutsideProject'));
+  mkdirSync(join(outside, 'dir'));
+  const dir = copyListing();
+  symlinkSync(join(outside, 'Leak.dac'), join(dir, 'screens/Leak.dac'));
+  symlinkSync(join(outside, 'dir'), join(dir, 'screens/linked'));
+  const call = await connect(dir);
+  expect((await call('list_screens')).text).not.toContain('OutsideProject');
+  for (const file of ['screens/Leak.dac', 'screens/linked/New.dac']) {
+    const r = await call('validate', { file, source: screenSource('New') });
+    expect(r.isError).toBe(true);
+  }
+  const ok = await call('validate', {
+    file: 'screens/Fresh.dac',
+    source: screenSource('Fresh'),
+  });
+  expect(ok.isError).toBe(false);
+});
+
+test('a screens root symlinked outside the project is ignored', async () => {
+  const outside = mkdtempSync(join(tmpdir(), 'dac-mcp-out-'));
+  writeFileSync(join(outside, 'Leak.dac'), screenSource('OutsideProject'));
+  const dir = mkdtempSync(join(tmpdir(), 'dac-mcp-'));
+  cpSync(join(listing, 'ds'), join(dir, 'ds'), { recursive: true });
+  symlinkSync(outside, join(dir, 'screens'));
+  const call = await connect(dir);
+  expect(JSON.parse((await call('list_screens')).text)).toEqual([]);
+  const r = await call('validate', {
+    file: 'screens/New.dac',
+    source: screenSource('New'),
+  });
+  expect(r.isError).toBe(true);
+});
+
+test('in-root symlinked file still works', async () => {
+  const dir = copyListing();
+  mkdirSync(join(dir, 'extra'));
+  writeFileSync(join(dir, 'extra/Real.dac'), screenSource('Linked'));
+  symlinkSync(join(dir, 'extra/Real.dac'), join(dir, 'screens/Alias.dac'));
+  const call = await connect(dir);
+  expect((await call('list_screens')).text).toContain('Linked');
+});
+
+test('get_screen returns only the requested declaration', async () => {
+  const dir = copyListing();
+  const file = join(dir, 'screens/ListingDetail.dac');
+  const original = readFileSync(file, 'utf8');
+  writeFileSync(
+    file,
+    `${original}\nscreen Unrelated\n  targets: [web/desktop]\n\n  Sheet\n    title: "Secret"\n`,
+  );
+  const call = await connect(dir);
+  const { text, isError } = await call('get_screen', { name: 'ListingDetail' });
+  expect(isError).toBe(false);
+  expect(text).toContain('screen ListingDetail');
+  expect(text).not.toContain('Unrelated');
+  expect(text).not.toContain('Secret');
+  expect(text).not.toContain('\nSheet native');
+  const other = (await call('get_screen', { name: 'Unrelated' })).text;
+  expect(other).toContain('Secret');
+  expect(other).not.toContain('Contact owner');
 });
