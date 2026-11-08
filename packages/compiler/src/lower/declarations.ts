@@ -183,6 +183,19 @@ export function resolveDeclarations(
       const propNodes = (kids(block, 'props')[0]?.body ?? []).filter(
         (n): n is PropDeclaration => n.kind === 'prop',
       );
+      const seenProps = new Set<string>();
+      for (const prop of propNodes) {
+        const propName = name(prop.name);
+        if (seenProps.has(propName))
+          report(
+            file,
+            prop.name.range,
+            'DAC038',
+            `${name(block.name)} declares prop ${propName} more than once.`,
+            'Keep one declaration for this prop.',
+          );
+        seenProps.add(propName);
+      }
       const slotNodes = propNodes.filter((p) => p.type?.name.text === 'Slot');
       if (slotNodes.length > 1)
         report(
@@ -291,6 +304,122 @@ export function resolveDeclarations(
     }
   }
   for (const { file, ast } of parsed) {
+    for (const profile of ast.body.filter(
+      (node): node is Block => 'body' in node && node.kind === 'profile',
+    )) {
+      const profileProps = props(profile);
+      const seen = new Set<string>();
+      for (const property of profileProps) {
+        if (seen.has(property.name.text))
+          report(
+            file,
+            property.name.range,
+            'DAC038',
+            `Profile ${name(profile.name)} repeats ${property.name.text}.`,
+            'Keep one declaration for this profile field.',
+          );
+        seen.add(property.name.text);
+        if (!['platform', 'viewport', 'density'].includes(property.name.text))
+          report(
+            file,
+            property.name.range,
+            'DAC005',
+            `Profile ${name(profile.name)} has no field named ${property.name.text}.`,
+            'Use platform, viewport, density, or the safeArea group.',
+          );
+      }
+      for (const field of ['platform', 'viewport', 'density'])
+        if (!seen.has(field))
+          report(
+            file,
+            profile.name?.range ?? profile.range,
+            'DAC049',
+            `Profile ${name(profile.name)} is missing ${field}.`,
+            `Add ${field} with a valid profile value.`,
+          );
+      const platform = profileProps.find((p) => p.name.text === 'platform');
+      if (
+        platform &&
+        (platform.value?.kind !== 'name' ||
+          !['ios', 'android', 'web'].includes(platform.value.value))
+      )
+        report(
+          file,
+          platform.value?.range ?? platform.name.range,
+          'DAC006',
+          'Profile.platform must be ios, android, or web.',
+          'Choose ios, android, or web.',
+        );
+      const viewport = profileProps.find((p) => p.name.text === 'viewport');
+      if (
+        viewport &&
+        (viewport.value?.kind !== 'size' ||
+          viewport.value.value.split('x').some((dimension) => Number(dimension) <= 0))
+      )
+        report(
+          file,
+          viewport.value?.range ?? viewport.name.range,
+          'DAC006',
+          'Profile.viewport must be a positive width x height size.',
+          'Use a positive size such as 393x852.',
+        );
+      const density = profileProps.find((p) => p.name.text === 'density');
+      if (
+        density &&
+        (density.value?.kind !== 'number' || Number(density.value.value) <= 0)
+      )
+        report(
+          file,
+          density.value?.range ?? density.name.range,
+          'DAC006',
+          'Profile.density must be a positive number.',
+          'Use a number greater than 0.',
+        );
+      const safeAreas = kids(profile, 'group').filter(
+        (group) => name(group.name) === 'safeArea',
+      );
+      if (safeAreas.length > 1)
+        report(
+          file,
+          safeAreas[1]!.name?.range ?? safeAreas[1]!.range,
+          'DAC038',
+          `Profile ${name(profile.name)} repeats safeArea.`,
+          'Keep one safeArea group.',
+        );
+      for (const safeArea of safeAreas) {
+        const sides = new Set<string>();
+        for (const property of props(safeArea)) {
+          if (sides.has(property.name.text))
+            report(
+              file,
+              property.name.range,
+              'DAC038',
+              `Profile ${name(profile.name)} repeats safeArea.${property.name.text}.`,
+              'Keep one declaration for this safe-area side.',
+            );
+          sides.add(property.name.text);
+          if (!['top', 'bottom', 'leading', 'trailing'].includes(property.name.text))
+            report(
+              file,
+              property.name.range,
+              'DAC005',
+              `safeArea has no side named ${property.name.text}.`,
+              'Use top, bottom, leading, or trailing.',
+            );
+          if (
+            property.value?.kind !== 'number' ||
+            Number(property.value.value) < 0
+          )
+            report(
+              file,
+              property.value?.range ?? property.name.range,
+              'DAC006',
+              `safeArea.${property.name.text} must be a non-negative number.`,
+              'Use a number greater than or equal to 0.',
+            );
+        }
+      }
+    }
     const uses = ast.body.filter((n) => n.kind === 'use');
     if (uses.length > 1)
       report(
@@ -418,6 +547,32 @@ export function resolveDeclarations(
         }
       }
       if (b.kind === 'element') {
+        const properties = new Set<string>();
+        const triggers = new Set<string>();
+        for (const node of b.body) {
+          if (node.kind === 'property') {
+            if (properties.has(node.name.text))
+              report(
+                file,
+                node.name.range,
+                'DAC038',
+                `${name(b.name)} repeats property ${node.name.text}.`,
+                'Keep one declaration for this property.',
+              );
+            properties.add(node.name.text);
+          }
+          if (node.kind === 'interaction' && node.event) {
+            if (triggers.has(node.event.text))
+              report(
+                file,
+                node.event.range,
+                'DAC048',
+                `${name(b.name)} has more than one ${node.event.text} interaction.`,
+                'Keep one interaction for this trigger.',
+              );
+            triggers.add(node.event.text);
+          }
+        }
         const componentName = name(b.name);
         const isPrimitive = primitiveNames.has(componentName);
         if (!isPrimitive && !components.has(componentName)) {
@@ -527,6 +682,35 @@ export function resolveDeclarations(
         }
       }
     }
+    const knownStateNames = new Set(
+      [...states.keys()].map((key) => key.slice(key.lastIndexOf('.') + 1)),
+    );
+    for (const component of ast.body.filter(
+      (node): node is Block => 'body' in node && node.kind === 'component',
+    )) {
+      const elements = kids(component, 'element').flatMap((element) => [
+        element,
+        ...blocks(element.body),
+      ]);
+      for (const element of elements)
+        for (const node of element.body)
+          if (node.kind === 'interaction' && node.action?.kind === 'state') {
+            const state =
+              node.action.target && 'text' in node.action.target
+                ? node.action.target.text
+                : '';
+            if (state && state !== 'default' && !knownStateNames.has(state))
+              report(
+                file,
+                node.action.target && 'range' in node.action.target
+                  ? node.action.target.range
+                  : node.action.range,
+                'DAC041',
+                `Unknown state "${state}" in component ${name(component.name)}.`,
+                'Use a state declared by a screen that uses this component, or use default.',
+              );
+          }
+    }
     for (const screen of ast.body.filter(
       (node): node is Block => 'body' in node && node.kind === 'screen',
     )) {
@@ -564,6 +748,19 @@ export function resolveDeclarations(
                 'Use a state declared on this screen or its base, or use default.',
               );
           }
+    }
+    for (const screen of ast.body.filter(
+      (node): node is Block => 'body' in node && node.kind === 'screen' && !node.variant,
+    )) {
+      const targets = props(screen).find((property) => property.name.text === 'targets');
+      if (!targets || targets.value?.kind !== 'list' || targets.value.items.length === 0)
+        report(
+          file,
+          targets?.value?.range ?? targets?.name.range ?? screen.name?.range ?? screen.range,
+          'DAC050',
+          `Screen ${name(screen.name)} must target at least one profile.`,
+          'Add one or more declared profiles to targets.',
+        );
     }
   }
   return { propCache, propTypeCache, componentSlots };

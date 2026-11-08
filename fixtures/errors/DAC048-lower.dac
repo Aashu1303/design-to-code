@@ -1,0 +1,6 @@
+use ds@1.0
+screen Home
+  targets: [ios/p]
+  Stack
+    on tap: go Home
+    on tap: go Home

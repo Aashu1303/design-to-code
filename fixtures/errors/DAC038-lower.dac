@@ -1,5 +1,6 @@
 use ds@1.0
 component Card
-  Stack
-component Card
+  props
+    title: Text
+    title: Text
   Stack

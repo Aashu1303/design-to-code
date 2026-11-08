@@ -157,13 +157,13 @@ function lower(files: CompileFile[]): CompileResult {
       const [w, h] = (raw(viewport) || '0x0').split('x').map(Number);
       const safe = kids(b, 'group').find((x) => x.name?.text === 'safeArea');
       const sv = Object.fromEntries(
-        props(safe ?? b).map((p) => [p.name.text, Number(raw(p.value) || 0)]),
+        props(safe ?? b).map((p) => [p.name.text, Number(raw(p.value))]),
       );
       profiles.push({
         name: name(b.name),
         platform: raw(get('platform')) as Profile['platform'],
         viewport: { width: w!, height: h! },
-        density: Number(raw(get('density')) || 0),
+        density: Number(raw(get('density'))),
         safeArea: {
           top: sv.top ?? 0,
           bottom: sv.bottom ?? 0,
@@ -660,8 +660,8 @@ function lower(files: CompileFile[]): CompileResult {
                 source,
                 location.range,
                 'DAC047',
-                `Lowered IR failed validation: ${String(e)}.`,
-                'Fix the invalid element or declaration before retrying.',
+                'Lowered IR did not satisfy internal validation.',
+                'Check the reported declaration and its required values.',
               ),
             ]
           : []),
@@ -691,8 +691,8 @@ export function compile(files: CompileFile[]): CompileResult {
           file,
           range,
           'DAC047',
-          `Compilation could not finish: ${String(error)}.`,
-          'Check the first declaration and its nested elements.',
+          'Compilation could not finish because of an internal compiler error.',
+          'Check the reported declaration and its nested elements.',
         ),
       ],
       symbols: [],
