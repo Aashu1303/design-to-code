@@ -58,4 +58,25 @@ Initial full test run passed; lint found three test-only issues, fixed. Final co
 
 ## Review
 
-Pending lead-assigned Claude cross-review. Worker stopped after commit and `hc send t1` report, per brief.
+Reviewer: claude. Ran: `pnpm test` (all pass), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, plugin build: all green. `dac export figma fixtures/listing` (text and `--json`) runs; output headline is "Forecast fidelity: 69.6% — FAIL", JSON has `mode: "forecast"`, 180/138/42, 42 unmapped.
+
+### Blocking
+
+1. **Forecast and exporter use different rules for unmapped props.** Explains the whole 42-element gap (96/138 vs 138/138).
+   - `fidelity.ts:129-136` (`mappingGaps`) turns "props without Figma mappings" into a reason, and `forecastFidelity` (`fidelity.ts:160-163`) counts any reason as a placeholder (`instance: reasons.length === 0`).
+   - Real exporter: `frames.ts:266-275` does `report.instances++` first, then only `warn(...)` for omitted props and returns the instance. Missing key, missing variant, missing slot, unresolved prop all throw (`frames.ts:200-212`, `library.ts:121-124,138`) and become placeholders. Omitted props never do.
+   - All 42 forecast placeholders are this case only (verified in the output: every entry is `Props without Figma mappings`): `figma.json` has `IconButton.props = {}` (no `icon`), `ImagePager` has only `scroll`/`snap` (no `images`, `ratio`), `AttributeRow` has `label`/`value`/`badge` (no `icon`). Sources: ListingDetail.dac:14 (icon), :19 (images, ratio), :34, :38, :43 (icon); ListingDetail.empty.dac:12 (icon), :17 (images, ratio). ListingDetail 5 gaps x 6 (2 states x 3 profiles) = 30, empty 2 x 6 = 12.
+   - So: forecast is too strict relative to the exporter. The sample mapping is also genuinely incomplete (icon/images/ratio are never mapped), but the exporter does not treat that as a placeholder, and the "actual" report then says 100% PASS while still listing the same 42 gaps. Brief requires same rules; they differ.
+   - Fix (pick one, then update README/handoff/tests): (a) recommended: split reasons into blocking (key/variant/slot) vs non-blocking (omitted props). Forecast counts only blocking ones as placeholders; omitted props stay in `unmapped` with a `severity`/`kind` field, shown in UI/Markdown/CLI as "property gaps". Listing forecast becomes 138/138 = 100%, matches fake run. Or (b) make the exporter also demote such an instance to a placeholder/degraded (changes DES-38 behaviour, out of this ticket's files). Add one test that asserts forecast share == actual share on the listing with the sample mapping and with a mapping missing a variant.
+   - The "conservative forecast" decision in the handoff and the README/UI text ("Any mapping gap counts as a forecast placeholder; actual exports may retain library defaults") document the divergence rather than remove it; with (a) that text goes away.
+
+### Non-blocking
+
+- `frames.ts:268-270` omitted-prop filter does not skip `value.kind === 'none'`, `mappingGaps` (`fidelity.ts:126`) does. Warning text vs report can differ for `none` props. Align (frames.ts is in allowed files).
+- Forecast ignores checks the exporter does at import time: variant prop value validity and property-name matching (`library.ts:125-170`), instance-swap resolution. Forecast can therefore be optimistic there. Already stated in handoff; fine, but the text should say "mapping-only" (it does).
+- Manual count verified: IR totals 180 = 138 native + 42 primitives, per-screen 12/54/42/30 native and 3/12/12/15 primitives, matches the handoff table; `List.empty` reference not rendered in nonempty ListingDetail is consistent with `renderedChildren`. file:line on every entry points at the element's source line (checked ListingDetail.dac lines 14, 19, 34, 38, 43).
+- Plugin UI (`report-ui.ts`): headline shows percentage plus PASS/FAIL/N/A vs 90%, per-screen table, gap list with a `file:line` copy button each, "Copy report as Markdown" with execCommand fallback and visible failure state; text via `textContent`. OK.
+- CLI is labelled forecast in both text (headline + disclaimer) and JSON (`mode`). Does not fail below target. OK.
+- Repeated state/profile copies inflate the list (42 entries for 7 source locations). Consider grouping by `file:line` in UI/CLI text; not required.
+
+Verdict: blocking item 1 must be resolved before merge; everything else is mergeable.
