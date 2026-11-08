@@ -150,11 +150,23 @@ describe('DTCG tokens', () => {
       ),
       'utf8',
     );
-    const result = loadTokens([{ path: 'tokens/cycle.json', source }]);
+    const result = loadTokens([{ path: 'tokens/DAC051-tokens.json', source }]);
     expect(result.diagnostics.some((d) => d.message.includes('cycle'))).toBe(
       true,
     );
     expect(result.tokens).toEqual([]);
+    expect(result.diagnostics).toHaveLength(1);
+    const d = result.diagnostics[0]!;
+    const catalog = readFileSync(
+      new URL('../../../../docs/errors.md', import.meta.url),
+      'utf8',
+    );
+    expect(catalog).toContain(
+      `${d.file}:${d.line}:${d.column}: error ${d.code}: ${d.message}\n${d.frame}\n  Hint: ${d.hint}`,
+    );
+    expect(catalog.indexOf('### DAC051')).toBeLessThan(
+      catalog.indexOf('## Scope notes'),
+    );
   });
 
   it('diagnoses malformed JSON with its source offset', () => {

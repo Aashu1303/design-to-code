@@ -54,16 +54,18 @@ compiler output always includes it, including an empty table. This additive chan
 
 Token files are JSON files under a `tokens/` directory supplied to `compile(files)`.
 Ordinary `*.json` files define the default light theme; `*.dark.json` files override canonical
-paths for dark. Every dark path must exist in light and retain its type. Unchanged tokens inherit
-light definitions. Aliases are resolved afresh against each theme, so light aliases automatically
+paths for dark. Every dark path must exist in light and retain its type. A dark override that omits
+its own token/group `$type` inherits the resolved light type. Unchanged tokens inherit light definitions. Aliases are resolved afresh against each theme, so light aliases automatically
 follow dark overrides. Duplicate paths within a theme, missing aliases, cycles, unsupported types,
 and malformed values report DAC051 at the token declaration (JSON syntax errors at the failure
 position when available). Files outside `tokens/` are ignored by the loader.
 
 Supported DTCG types are color, dimension, typography, number, fontFamily, and fontWeight.
 Type precedence follows DTCG: explicit token type, referenced token type for a whole-value alias,
-then nearest enclosing group type. Dimensions retain px/rem units. Groups only organize names;
-this compiler's explicit property mapping supplies design-language categories:
+then nearest enclosing group type. Dimensions retain px/rem units. The top-level group name is
+the design-language token category: `color.red` belongs to `color`, while `ds.color.red` belongs
+to `ds` and cannot supply a Color property. Nested groups organize names within that category.
+This compiler's explicit property mapping selects categories:
 
 | Property type         | Token category | DTCG type  | Other accepted names |
 | --------------------- | -------------- | ---------- | -------------------- |
@@ -72,6 +74,9 @@ this compiler's explicit property mapping supplies design-language categories:
 | Color / Colour        | color          | color      | —                    |
 | TextStyle             | type           | typography | —                    |
 | Radius                | radius         | dimension  | —                    |
+
+Token values use DTCG 2025.10 object forms; legacy dimension/color strings such as `"16px"`
+and `"#fff"` are rejected. A leading UTF-8 BOM is accepted without shifting source ranges.
 
 Number props accept raw numbers. Bool, Ratio, Text, assets, enums, and layout keywords are not
 indexed as token uses. Prop references in component templates take precedence over tokens.

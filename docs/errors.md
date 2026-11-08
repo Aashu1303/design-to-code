@@ -1234,6 +1234,37 @@ DAC050-lower.dac:3:12: error DAC050: Screen Home must target at least one profil
   Hint: Add one or more declared profiles to targets.
 ```
 
+### DAC051 — Invalid design token file
+
+Rule: a DTCG JSON file under `tokens/` must have valid JSON, supported token types and values,
+unique canonical paths, and resolvable aliases without cycles. Dark overrides must refer to light
+paths and preserve their types. Severity: `error`.
+
+Bad input (`fixtures/errors/DAC051-tokens.json`):
+
+```json
+{
+  "spacing": {
+    "$type": "dimension",
+    "a": { "$value": "{spacing.b}" },
+    "b": { "$value": "{spacing.a}" }
+  }
+}
+```
+
+Exact diagnostic (compiled as `tokens/DAC051-tokens.json`):
+
+```text
+tokens/DAC051-tokens.json:5:6: error DAC051: light: Alias cycle from spacing.b to spacing.a.
+  5 |     "b": { "$value": "{spacing.a}" }
+    |      ^
+  Hint: Repair the DTCG token definition or alias.
+```
+
+The range covers the offending JSON key; malformed JSON points at its syntax failure.
+Failed aliases suppress dependent errors. An unchanged dark definition does not repeat the same
+light failure; a dark-file definition or a different dark failure is reported.
+
 ## Scope notes for fixture authors
 
 - DAC001 also covers jumping more than one nesting level, an unmatched dedent, and a missing required indented body; describe the actual indentation and the required enclosing level in the one-sentence message rather than calling every case an odd space count.
@@ -1249,12 +1280,3 @@ DAC050-lower.dac:3:12: error DAC050: Screen Home must target at least one profil
 - DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
 - DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
 - DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
-
-### DAC051 — Invalid design token file
-
-A DTCG JSON file under `tokens/` is malformed, has a missing or unsupported type, an invalid
-value, a duplicate canonical path, or an unresolved/cyclic alias. Dark overrides must refer to
-light paths and preserve their types. This error points at the offending JSON key, or the JSON
-syntax failure position when provided by the runtime. Repair the definition or alias in that file.
-
-Failing fixture: `fixtures/errors/DAC051-tokens.json` (a two-token alias cycle).
