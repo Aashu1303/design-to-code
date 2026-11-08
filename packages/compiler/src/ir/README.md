@@ -1,4 +1,4 @@
-# IR (v0.2)
+# IR (v0.3)
 
 The JSON the compiler emits and every other tool reads (preview, diff, MCP, Figma export, language server). AGENTS.md rule 4: consumers read this, never `.dac` text.
 
@@ -49,8 +49,7 @@ Token references retain `{ kind: "token", category: "spacing", name: "md" }`.
 Their table key is `${category}.${name}`. Nested tokens use the remaining path as `name`
 (e.g. `category: "spacing", name: "scale.md"`). Bare `.dac` names select a unique leaf within
 the required category; ambiguous leaves produce DAC008. `ir.Project` validates table values,
-unique paths, and reference membership. The optional table preserves existing 0.2 inputs;
-compiler output always includes it, including an empty table. This additive change keeps version 0.2.
+unique paths, and reference membership. The token table was additive in IR 0.2; compiler output always includes it, including an empty table. IR 0.3 retains the optional token table while changing the version for parts.
 
 Token files are JSON files under a `tokens/` directory supplied to `compile(files)`.
 Ordinary `*.json` files define the default light theme; `*.dark.json` files override canonical
@@ -85,3 +84,5 @@ key; `.dac` uses cover only the bare leaf, so source text need not equal the can
 
 The preview still reads token files until its follow-up switches to this table. Figma variable import
 is DES-22; this ticket only regenerates the sample bundle with the resolved table.
+
+Version 0.3 adds interaction `part?: string` and component `parts?: string[]` (omitted means no parts, preserving existing component fixture shapes). Native extensions inherit parts. Interaction identity is `(element id, trigger, part)`, and bare/part actions cannot share a trigger. Version 0.2 inputs must migrate their version field; older readers reject 0.3 explicitly.

@@ -1348,3 +1348,22 @@ An Icon/Image value is absent from `ds/assets.json`. Choose a registered icon/im
 
 ### DAC056 — Malformed registry
 Registry JSON, names or lists are invalid, duplicate list entries exist, or multiple registries of one kind were supplied. Repair the registry; arrays contain unique names.
+
+
+### DAC057 — Undeclared part
+An action names a part absent from the native component's declaration. Use a declared part. Fixture: `fixtures/errors/DAC057-parts.json`.
+
+### DAC058 — Parts on an unsupported component
+A part action targets a primitive, composed component, or native component without parts; or a composed declaration attempts a parts block. Only native components with declared parts support part actions. Fixture: `fixtures/errors/DAC058-parts.json`.
+
+### DAC059 — Duplicate part declaration
+A parts block repeats a name. Declare each part once. Fixture: `fixtures/errors/DAC059-parts.json`.
+
+### DAC060 — Duplicate part action
+An element or override repeats `(trigger, part)`. Keep one action per pair. Duplicate bare triggers remain DAC048. Fixture: `fixtures/errors/DAC060-parts.json`.
+
+### DAC061 — Bare and part actions mixed
+An element combines a bare action and part actions for the same trigger, including after overrides. Choose one addressing style per trigger. Fixture: `fixtures/errors/DAC061-parts.json`.
+
+### DAC062 — Extension changes parts
+A component extension redeclares a parts block. It must inherit the base parts unchanged. Fixture: `fixtures/errors/DAC062-parts.json`.

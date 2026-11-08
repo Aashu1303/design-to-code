@@ -1,5 +1,10 @@
-import { cleanup, render, screen as dom } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen as dom,
+} from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
 
 import { Screen } from './Render.js';
 import { el, profile, screen } from './test-ir.js';
@@ -199,4 +204,97 @@ test('diff marks are attached to element ids and use the matching highlight', ()
     .querySelector<HTMLElement>(`[data-id="${card.id}"]`)!;
   expect(rendered.dataset.diff).toBe('changed');
   expect(rendered.style.outline).toContain('rgb(217, 119, 6)');
+});
+
+test('part buttons run only their own action and are keyboard accessible in prototype mode', () => {
+  const tabs = el('Tabs');
+  tabs.kind = 'native';
+  const first = {
+    trigger: 'tap' as const,
+    part: 'pantry',
+    action: { kind: 'back' as const },
+    span: tabs.span,
+  };
+  const second = {
+    ...first,
+    part: 'bills',
+    action: {
+      kind: 'go' as const,
+      screen: 'Bills',
+      presentation: 'push' as const,
+    },
+  };
+  tabs.interactions = [first, second];
+  const actions: unknown[] = [];
+  const { rerender } = render(
+    <Screen
+      screen={screen([tabs])}
+      profile={profile}
+      theme={theme}
+      proto
+      run={(i) => actions.push(i)}
+    />,
+  );
+  const pantry = dom.getByRole('button', { name: 'pantry' });
+  fireEvent.click(pantry);
+  fireEvent.keyDown(dom.getByRole('button', { name: 'bills' }), {
+    key: 'Enter',
+  });
+  expect(actions).toEqual([first, second]);
+  rerender(
+    <Screen
+      screen={screen([tabs])}
+      profile={profile}
+      theme={theme}
+      run={(i) => actions.push(i)}
+    />,
+  );
+  expect(
+    (dom.getByRole('button', { name: 'pantry' }) as HTMLButtonElement).disabled,
+  ).toBe(true);
+  fireEvent.click(dom.getByRole('button', { name: 'pantry' }));
+  expect(actions).toHaveLength(2);
+});
+
+test('one part button handles tap and longpress without double navigation', () => {
+  vi.useFakeTimers();
+  try {
+    const tabs = el('Tabs');
+    tabs.kind = 'native';
+    tabs.interactions = [
+      {
+        trigger: 'tap',
+        part: 'pantry',
+        action: { kind: 'back' },
+        span: tabs.span,
+      },
+      {
+        trigger: 'longpress',
+        part: 'pantry',
+        action: { kind: 'state', state: 'selected' },
+        span: tabs.span,
+      },
+    ];
+    const actions: string[] = [];
+    render(
+      <Screen
+        screen={screen([tabs])}
+        profile={profile}
+        theme={theme}
+        proto
+        run={(i) => actions.push(`${i.trigger}:${i.part}`)}
+      />,
+    );
+    const button = dom.getByRole('button', { name: 'pantry' });
+    expect(dom.getAllByRole('button')).toHaveLength(1);
+    fireEvent.pointerDown(button);
+    vi.advanceTimersByTime(500);
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    expect(actions).toEqual(['longpress:pantry']);
+    fireEvent.click(button);
+    expect(actions).toEqual(['longpress:pantry', 'tap:pantry']);
+  } finally {
+    vi.useRealTimers();
+  }
 });

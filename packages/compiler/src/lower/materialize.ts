@@ -36,7 +36,17 @@ export function makeRematerializer(
       return {
         ...original,
         props: { ...original.props, ...overrideProps },
-        interactions: [...original.interactions, ...overrideInteractions],
+        interactions: [
+          ...original.interactions.filter(
+            (current) =>
+              !overrideInteractions.some(
+                (next) =>
+                  next.trigger === current.trigger &&
+                  next.part === current.part,
+              ),
+          ),
+          ...overrideInteractions,
+        ],
       };
     const props = { ...source.props };
     for (const [key, property] of Object.entries(overrideProps))
@@ -48,7 +58,8 @@ export function makeRematerializer(
       ...source.interactions.filter(
         (current) =>
           !overrideInteractions.some(
-            (next) => next.trigger === current.trigger,
+            (next) =>
+              next.trigger === current.trigger && next.part === current.part,
           ),
       ),
       ...overrideInteractions,
@@ -140,6 +151,7 @@ export function resolveComponentInheritance(
     component.slot ??= base.slot;
     component.root = base.native ? null : (component.root ?? base.root);
     component.native = base.native;
+    if (base.parts) component.parts = [...base.parts];
   }
 }
 

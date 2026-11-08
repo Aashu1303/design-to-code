@@ -185,7 +185,7 @@ test('history middleware serves revisions, diffs, and safe git errors', () => {
   const history = request('/__dac/history?screen=ListingDetail');
   expect(history.available).toBe(true);
   expect((history.entries as unknown[]).length).toBe(1);
-  expect(request('/__dac/revision?rev=HEAD').version).toBe('0.2');
+  expect(request('/__dac/revision?rev=HEAD').version).toBe('0.3');
   const diff = request('/__dac/diff?before=HEAD&after=WORKTREE');
   expect((diff.changes as unknown[]).length).toBeGreaterThan(0);
   expect(request('/__dac/revision?rev=nope').statusCode).toBe(400);

@@ -1,6 +1,6 @@
-# Design-as-Code language spec v0.2
+# Design-as-Code language spec v0.3.0
 
-Status: **frozen v0.2** (DES-9, 2026-11-07), with v0.2.3 DS registries, v0.2.1 id fixes and v0.2.2 built-in profiles (section 13, items 20-21). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
+Status: **v0.3.0** (DES-52, 2026-11-09), adding native component parts (decision 0007) to frozen v0.2 (DES-9, 2026-11-07), with v0.2.3 DS registries, v0.2.1 id fixes and v0.2.2 built-in profiles (section 13, items 20-21). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, 0007, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
 
 Changes from v0.1: comma rule (RFC 0001); `variant`, `native` and `Slot` (decision 0005); screen variants may replace the tree; `state default` as a return action; type vocabulary; multi-file resolution; Q1-Q19 answered in section 13.
 
@@ -46,6 +46,7 @@ The compiler output is a JSON IR. Consumers read the IR, never the text.
 | `PROFILE_NAME` | `LOWER "/" LOWER`, no spaces | `ios/iphone-15`, `android/compact` |
 
 - `UPPER` is an element, component, screen or type name. `LOWER` is a property, prop, token, id, variant, state or icon name. `UPPER` never contains hyphens.
+- `parts` is contextual: a block keyword only directly inside a component.
 - Reserved words (cannot be `LOWER` anywhere): `use component screen profile extends props variant native children state on go as none true false`. Other keywords (`tap`, `longpress`, `sheet`, `modal`, `back`) are contextual: reserved only in their grammar position, so `leading: back` and `icon: icon` are fine.
 
 ### 2.5 Literals
@@ -134,9 +135,22 @@ component EmptyState
 
 #### 3.2.3 Native components
 
-`component Name native` declares props and variants only. The renderer, preview and Figma export supply the visual (a platform control or a registered Figma component). A consumer that does not know a native component must fail with a clear error, never drop it. `native` is a DS capability: files outside a design system cannot declare it *(validator)*.
+`component Name native` declares props, variants and optional parts only. The renderer, preview and Figma export supply the visual (a platform control or a registered Figma component). A consumer that does not know a native component must fail with a clear error, never drop it. `native` is a DS capability: files outside a design system cannot declare it *(validator)*.
 
-#### 3.2.4 Slots
+#### 3.2.4 Parts
+
+A native component may declare one `parts` block after its props and variants. Each line is a unique `LOWER` identifier naming an actionable region of the library component. Parts are static addresses, independent of prop values. Composed components and primitives cannot declare parts. Native extensions inherit the base parts unchanged and cannot redeclare the block (decision 0007).
+
+```dac
+component Tabs native
+  parts
+    pantry
+    bills
+```
+
+In `figma.json`, a component may map parts with `"parts": { "pantry": { "path": ["item/Pantry"] } }`. Paths are exact component-relative child-name segments, uniquely resolved at every segment after variant and prop overrides. Unknown part keys are DAC052. Missing mappings are valid until an action uses them; export reports an interaction gap for missing, ambiguous, hidden or unsupported targets. It never moves the action to the instance root or detaches the instance. Re-export removes obsolete DAC-owned reactions and preserves unowned reactions on untargeted layers.
+
+#### 3.2.5 Slots
 
 A component can accept children by declaring one slot prop named `children`:
 
@@ -265,14 +279,22 @@ DS components are not required to accept these properties; each declares its own
 
 ## 6. Interactions and actions
 
-An interaction is a property whose name is `on` + trigger:
+An interaction is a property whose name is `on` + trigger + optional part:
 
 ```
 on tap: go ContactSheet as sheet
 on longpress: state saved
 ```
 
-Triggers: `tap`, `longpress`. At most one of each per element.
+Triggers: `tap`, `longpress`. At most one action per `(trigger, part)` on an element; an omitted part addresses the whole element. A part must be declared by the native component. Bare and part actions cannot share a trigger on one element, including after state overrides. Unknown parts, partless targets, duplicate declarations/actions, mixed bare/part actions and extensions changing parts are errors (DAC057–DAC062).
+
+```dac
+Tabs
+  on tap pantry: go Pantry
+  on tap bills: go Bills
+```
+
+`go` always pushes, including from a tab part. Props such as `selected: bills` imply no action. The placeholder preview shows a keyboard-accessible labelled button for each part with an action.
 
 | Action | Meaning |
 | --- | --- |
@@ -294,6 +316,7 @@ Triggers: `tap`, `longpress`. At most one of each per element.
 - A screen's visible content = its written elements, with the override groups of the active state applied on top.
 - The screen starts in `default`.
 - `state name` sets the active state to `name`. `state default` returns to the screen as written. There is no toggle: a state that wants to be left sets `on tap: state default` on the element that returns, as an override like any other property.
+- Interaction overrides replace by `(trigger, part)`, preserving other parts and triggers. Validate the resulting action set.
 - States do not nest, combine or carry data. Exactly one state is active.
 - A state may reference only ids that exist on the screen; it may set any property the target element accepts, including `on tap`.
 
@@ -382,7 +405,8 @@ declaration  = component | screen | profile ;
 
 (* components *)
 component    = "component" , UPPER , [ "native" | "extends" , UPPER ] , NEWLINE ,
-               INDENT , [ props ] , { variant } , [ element ] , DEDENT ;
+               INDENT , [ props ] , { variant } , [ parts ] , [ element ] , DEDENT ;
+parts        = "parts" , NEWLINE , INDENT , LOWER , NEWLINE , { LOWER , NEWLINE } , DEDENT ;
 props        = "props" , NEWLINE , INDENT , propDecl , { propDecl } , DEDENT ;
 propDecl     = ( LOWER | "children" ) , ":" , type , [ "=" , value ] , NEWLINE ;
 type         = UPPER , [ "<" , UPPER , ">" | "[" , "]" ] ;
@@ -407,7 +431,7 @@ slotMark     = "children" , NEWLINE ;
 
 (* properties and actions *)
 property     = LOWER , ":" , value , NEWLINE
-             | "on" , trigger , ":" , action , NEWLINE ;
+             | "on" , trigger , [ LOWER ] , ":" , action , NEWLINE ;
 trigger      = "tap" | "longpress" ;
 action       = "go" , UPPER , [ "." , LOWER ] , [ "as" , ( "sheet" | "modal" ) ]
              | "back"
@@ -452,7 +476,7 @@ Every example in `docs/plan.md` section 6 parses under the grammar above.
 
 **Device profile (`ios/iphone-15`).** `platform: ios`, `viewport: 393x852` (`SIZE`), `density: 3`, and `safeArea` group with `top: 59`, `bottom: 34`.
 
-**New in v0.2.** The forms added by decision 0005 (`variant`, `native`, `Slot<...>`, `children`, replacement-tree screen variants) have no plan example; `fixtures/listing/` exercises `variant`, `native`, typed and untyped `Slot` declarations and replacement-tree screen variants. Composed slot projection (`children` marker) and component `extends` have no fixture yet; the section 3.2.4 `Card` example is the only parse record.
+**New in v0.2.** The forms added by decision 0005 (`variant`, `native`, `Slot<...>`, `children`, replacement-tree screen variants) have no plan example; `fixtures/listing/` exercises `variant`, `native`, typed and untyped `Slot` declarations and replacement-tree screen variants. Composed slot projection (`children` marker) and component `extends` have no fixture yet; the section 3.2.5 `Card` example is the only parse record.
 
 **Other snippets in the plan.** `screen ListingDetail.empty extends ListingDetail` (decision 0002) parses as the variant form (override groups or a replacement tree). `empty: EmptyState.noAttributes` parses as a property with an `elementRef` value. The history output in plan section 6 is diff output, not source.
 

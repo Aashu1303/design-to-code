@@ -55,6 +55,7 @@ export interface Property {
 export interface Interaction {
   kind: 'interaction';
   event?: Name;
+  part?: Name;
   action?: Action;
   range: SourceRange;
 }
@@ -76,7 +77,9 @@ export interface Block {
     | 'variant'
     | 'state'
     | 'group'
-    | 'props';
+    | 'props'
+    | 'parts'
+    | 'part';
   name?: Name | undefined;
   variant?: Name | undefined;
   base?: Reference;

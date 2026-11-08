@@ -15,5 +15,5 @@ test('committed schema/ir.schema.json is up to date (run `pnpm ir:schema`)', asy
 test('JSON Schema closes every object and pins the version', () => {
   const text = JSON.stringify(irJsonSchema());
   expect(text).not.toContain('"additionalProperties":true');
-  expect(text).toContain('"const":"0.2"');
+  expect(text).toContain('"const":"0.3"');
 });

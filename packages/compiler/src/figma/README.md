@@ -105,3 +105,7 @@ or ensure those fonts are present in the main tree before exporting.
 Value-map keys must match the declared prop type: Bool literals, known enum values,
 or icon/image names used in DS defaults or variants. Text props accept arbitrary keys.
 Invalid keys produce DAC052.
+
+## Native parts (IR 0.3)
+
+A component may include `"parts": { "confirm": { "path": ["actions", "Confirm button"] } }`. Keys must name declared native parts (DAC052); paths contain one or more exact child-name segments relative to the final instance. Every segment must resolve uniquely. Missing mappings are permitted when compiling; an authored part action without a resolvable target becomes an export interaction gap. Paths resolve after prop/variant overrides. Part mappings participate in frame content hashes.

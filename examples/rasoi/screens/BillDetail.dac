@@ -10,7 +10,7 @@ screen BillDetail
     AppTopBar
       title: "Zepto · 28 Oct"
       back: true
-      on tap: back
+      on tap back: back
 
     Stack
       gap: md

@@ -1,0 +1,6 @@
+[
+  {
+    "path": "ds/case.dac",
+    "source": "use ds@1.0\ncomponent Tabs native\n  parts\n    first\n    second\nscreen Home\n  targets: [android/compact]\n  Tabs\n    on tap: back\n    on tap first: back\n"
+  }
+]

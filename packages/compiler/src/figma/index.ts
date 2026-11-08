@@ -15,6 +15,9 @@ export const FigmaMapping = z.strictObject({
     z.strictObject({
       key: nonempty,
       slot: nonempty.optional(),
+      parts: z
+        .record(nonempty, z.strictObject({ path: z.array(nonempty).min(1) }))
+        .optional(),
       variants: z.record(
         nonempty,
         z.strictObject({ properties: z.record(nonempty, nonempty) }),
@@ -115,6 +118,23 @@ export function loadFigmaMapping(
           `Unknown mapped component ${name}.`,
         );
         continue;
+      }
+      for (const part of Object.keys(entry.parts ?? {})) {
+        if (!component.parts?.includes(part))
+          report(
+            file,
+            at(['components', name, 'parts', part]),
+            `Unknown mapped part ${name}.${part}.`,
+          );
+        else
+          symbols.push({
+            kind: 'part',
+            name: part,
+            owner: component.extends ?? name,
+            file: file.path,
+            range: at(['components', name, 'parts', part]),
+            declaration: false,
+          });
       }
       if (entry.slot && !component.slot)
         report(

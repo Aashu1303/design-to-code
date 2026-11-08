@@ -53,16 +53,17 @@ export function display(value: Json | undefined): string {
     .join(', ');
 }
 function actions(value: Json | undefined): string {
-  if (!Array.isArray(value)) return 'none';
+  if (value === undefined || value === null) return 'none';
+  const items = Array.isArray(value) ? value : [value];
   return (
-    value
+    items
       .map((item) => {
         if (!item || typeof item !== 'object' || Array.isArray(item))
           return display(item);
         const action = item.action;
         if (!action || typeof action !== 'object' || Array.isArray(action))
           return display(item);
-        return `${item.trigger}: ${action.kind}${action.screen ? ` ${action.screen} as ${action.presentation}` : action.state ? ` ${action.state}` : ''}`;
+        return `${item.trigger}${item.part ? ` ${item.part}` : ''}: ${action.kind}${action.screen ? ` ${action.screen} as ${action.presentation}` : action.state ? ` ${action.state}` : ''}`;
       })
       .join(', ') || 'none'
   );

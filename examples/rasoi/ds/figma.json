@@ -469,6 +469,13 @@
           "name": "Back",
           "kind": "variant"
         }
+      },
+      "parts": {
+        "back": {
+          "path": [
+            "back"
+          ]
+        }
       }
     },
     "AppBottomBar": {
@@ -484,6 +491,28 @@
             "bills": "Bills",
             "balances": "Balances"
           }
+        }
+      },
+      "parts": {
+        "kitchen": {
+          "path": [
+            "item/Kitchen"
+          ]
+        },
+        "pantry": {
+          "path": [
+            "item/Pantry"
+          ]
+        },
+        "bills": {
+          "path": [
+            "item/Bills"
+          ]
+        },
+        "balances": {
+          "path": [
+            "item/Balances"
+          ]
         }
       }
     },
@@ -512,6 +541,20 @@
           "name": "Label#10:0",
           "kind": "text",
           "path": "Cancel button"
+        }
+      },
+      "parts": {
+        "cancel": {
+          "path": [
+            "actions",
+            "Cancel button"
+          ]
+        },
+        "confirm": {
+          "path": [
+            "actions",
+            "Confirm button"
+          ]
         }
       }
     },

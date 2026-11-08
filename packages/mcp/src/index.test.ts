@@ -64,6 +64,7 @@ test('list_components', async () => {
   expect(list.find((c: { name: string }) => c.name === 'Button')).toEqual({
     name: 'Button',
     kind: 'native',
+    parts: [],
     variants: ['primary', 'secondary', 'ghost'],
     props: 'label: Text, tone: Tone = primary',
   });

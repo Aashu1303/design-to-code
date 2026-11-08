@@ -106,6 +106,7 @@ export function hover(
               ),
             )
         : 'No props.',
+      c.parts?.length ? `Parts: ${names(c.parts)}` : undefined,
       c.variants.length
         ? `Variants: ${names(c.variants.map((v) => v.name))}`
         : undefined,

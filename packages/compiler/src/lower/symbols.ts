@@ -7,7 +7,14 @@ import type {
   Value as AstValue,
 } from '../parser/ast.js';
 import type { CompileFile, SymbolEntry } from './types.js';
-import { kids, name, primitiveNames, props, valueNames } from './syntax.js';
+import {
+  blocks,
+  kids,
+  name,
+  primitiveNames,
+  props,
+  valueNames,
+} from './syntax.js';
 
 export function collectSymbols(
   parsed: { file: CompileFile; ast: File }[],
@@ -20,6 +27,32 @@ export function collectSymbols(
         .map((b) => name(b.name)),
     ),
   );
+  const declarations = parsed.flatMap(({ ast }) =>
+    ast.body.filter((n): n is Block => 'body' in n),
+  );
+  const partOwner = (owner: string) =>
+    declarations.find((b) => b.kind === 'component' && name(b.name) === owner)
+      ?.base?.name?.text ?? owner;
+  const groupOwner = (screen: Block, group: Block): string => {
+    const find = (root: Block): Block | undefined =>
+      blocks(root.body).find(
+        (b) =>
+          b.kind === 'element' &&
+          props(b).some(
+            (p) =>
+              p.name.text === 'id' &&
+              p.value?.kind === 'name' &&
+              p.value.value === name(group.name),
+          ),
+      );
+    const base = declarations.find(
+      (b) =>
+        b.kind === 'screen' &&
+        !b.variant &&
+        name(b.name) === screen.base?.name?.text,
+    );
+    return name((find(screen) ?? (base && find(base)))?.name);
+  };
   const builtInTypes = new Set([
     'Text',
     'Number',
@@ -51,8 +84,25 @@ export function collectSymbols(
       add('variant', v.variant, file, false);
     }
   };
-  const interaction = (node: Node, file: string) => {
+  const part = (
+    n: Name | undefined,
+    file: string,
+    owner: string,
+    declaration: boolean,
+  ) => {
+    if (n)
+      result.push({
+        kind: 'part',
+        name: n.text,
+        owner: declaration ? owner : partOwner(owner),
+        file,
+        range: n.range,
+        declaration,
+      });
+  };
+  const interaction = (node: Node, file: string, owner = '') => {
     if (node.kind !== 'interaction' || !node.action) return;
+    part(node.part, file, owner, false);
     if (
       node.action.kind === 'go' &&
       node.action.target &&
@@ -82,7 +132,7 @@ export function collectSymbols(
         );
       value(property.value, file, ownerProps);
     }
-    block.body.forEach((node) => interaction(node, file));
+    block.body.forEach((node) => interaction(node, file, name(block.name)));
     kids(block, 'element').forEach((child) => element(child, file, ownerProps));
   };
   for (const { file, ast } of parsed) {
@@ -97,6 +147,10 @@ export function collectSymbols(
         const propNodes = declarationNodes.filter(
           (n): n is PropDeclaration => n.kind === 'prop',
         );
+        for (const blockPart of kids(block, 'parts').flatMap((b) =>
+          kids(b, 'part'),
+        ))
+          part(blockPart.name, file.path, name(block.name), true);
         const ownerProps = new Set(propNodes.map((p) => name(p.name)));
         for (const prop of propNodes) {
           if (
@@ -138,14 +192,18 @@ export function collectSymbols(
             add('id', group.name, file.path, false);
             for (const property of props(group))
               value(property.value, file.path, new Set());
-            group.body.forEach((node) => interaction(node, file.path));
+            group.body.forEach((node) =>
+              interaction(node, file.path, groupOwner(block, group)),
+            );
           }
         }
         for (const group of kids(block, 'group')) {
           add('id', group.name, file.path, false);
           for (const property of props(group))
             value(property.value, file.path, new Set());
-          group.body.forEach((node) => interaction(node, file.path));
+          group.body.forEach((node) =>
+            interaction(node, file.path, groupOwner(block, group)),
+          );
         }
       }
     }

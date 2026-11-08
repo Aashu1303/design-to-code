@@ -7,8 +7,16 @@ export interface CompileFile {
 }
 export interface SymbolEntry {
   kind:
-    'component' | 'screen' | 'profile' | 'token' | 'variant' | 'state' | 'id';
+    | 'component'
+    | 'screen'
+    | 'profile'
+    | 'token'
+    | 'variant'
+    | 'state'
+    | 'id'
+    | 'part';
   name: string;
+  owner?: string;
   file: string;
   range: SourceRange;
   declaration: boolean;

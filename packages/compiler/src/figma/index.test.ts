@@ -303,3 +303,43 @@ test.each([
     valid ? [] : ['DAC052'],
   );
 });
+
+test('part mappings use exact nonempty paths and reject undeclared part keys', () => {
+  const native = {
+    ...component,
+    source: component.source + '  parts\n    confirm\n',
+  };
+  const value = {
+    version: '1',
+    components: {
+      Button: {
+        ...entry,
+        parts: { confirm: { path: ['actions', 'Confirm button'] } },
+      },
+    },
+  };
+  const result = compile([native, file(value)]);
+  expect(result.diagnostics).toEqual([]);
+  expect(result.figmaMapping?.components.Button?.parts?.confirm?.path).toEqual([
+    'actions',
+    'Confirm button',
+  ]);
+  expect(
+    compile([
+      native,
+      file({
+        ...value,
+        components: {
+          Button: { ...entry, parts: { typo: { path: ['Confirm button'] } } },
+        },
+      }),
+    ]).diagnostics.map((d) => d.code),
+  ).toContain('DAC052');
+  expect(
+    FigmaMapping.safeParse({
+      ...value,
+      components: { Button: { ...entry, parts: { confirm: { path: [] } } } },
+    }).success,
+  ).toBe(false);
+  expect(compile([native, file(mapping)]).diagnostics).toEqual([]);
+});

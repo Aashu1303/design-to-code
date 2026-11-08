@@ -5463,6 +5463,6 @@ exports[`compile > compiles the listing project 1`] = `
       },
     },
   ],
-  "version": "0.2",
+  "version": "0.3",
 }
 `;

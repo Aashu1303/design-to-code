@@ -298,15 +298,22 @@ export function parse(source: string, file = '<input>'): ParseResult {
           if (node.kind === 'state') phase = 2;
           if (parent.kind === 'component') {
             const rank =
-              node.kind === 'props' ? 0 : node.kind === 'variant' ? 1 : 2;
+              node.kind === 'props'
+                ? 0
+                : node.kind === 'variant'
+                  ? 1
+                  : node.kind === 'parts'
+                    ? 2
+                    : 3;
             if (
               rank < phase ||
               (node.kind === 'props' && seen.has('props')) ||
+              (node.kind === 'parts' && seen.has('parts')) ||
               (node.kind === 'element' && seen.has('element'))
             )
               error(
                 'DAC036',
-                'Component bodies require props, variants, then at most one root.',
+                'Component bodies require props, variants, parts, then at most one root.',
                 tokens[before],
               );
             phase = rank;
@@ -363,12 +370,14 @@ export function parse(source: string, file = '<input>'): ParseResult {
           { ...t, range: event.range },
           'Replace this event name with tap or longpress.',
         );
+      const part = at('LOWER') ? name('LOWER') : undefined;
       expect(':');
       const a = action();
       finish();
       return {
         kind: 'interaction',
         ...(event && { event }),
+        ...(part && { part }),
         ...(a && { action: a }),
         range: span(t),
       };
@@ -435,6 +444,8 @@ export function parse(source: string, file = '<input>'): ParseResult {
       ['component', 'screen', 'element'].includes(context ?? '')
     )
       kind = 'element';
+    else if (t.text === 'parts' && context === 'component') kind = 'parts';
+    else if (at('LOWER') && context === 'parts') kind = 'part';
     else if (at('props') && context === 'component') kind = 'props';
     else if (at('variant') && context === 'component') kind = 'variant';
     else if (at('state') && context === 'screen' && !parent?.variant)
@@ -457,7 +468,7 @@ export function parse(source: string, file = '<input>'): ParseResult {
       }
       return undefined;
     }
-    if (kind !== 'element' && kind !== 'group') take();
+    if (kind !== 'element' && kind !== 'group' && kind !== 'part') take();
     const block: Block = { kind, body: [], range: t.range };
     if (
       ['component', 'screen'].includes(kind) &&
@@ -472,10 +483,12 @@ export function parse(source: string, file = '<input>'): ParseResult {
     const blockName =
       kind === 'profile'
         ? profileName()
-        : kind === 'props'
+        : ['props', 'parts'].includes(kind)
           ? undefined
           : name(
-              ['variant', 'state', 'group'].includes(kind) ? 'LOWER' : 'UPPER',
+              ['variant', 'state', 'group', 'part'].includes(kind)
+                ? 'LOWER'
+                : 'UPPER',
             );
     if (blockName) block.name = blockName;
     if ((kind === 'element' || kind === 'screen') && at('.')) {
@@ -538,7 +551,11 @@ export function parse(source: string, file = '<input>'): ParseResult {
         expect('DEDENT');
       }
       depth--;
-    } else if (kind !== 'element' && !lexerLines.has(peek().range.start.line))
+    } else if (
+      kind !== 'element' &&
+      kind !== 'part' &&
+      !lexerLines.has(peek().range.start.line)
+    )
       error(
         'DAC001',
         'This declaration requires a nonempty body indented by 2 spaces.',

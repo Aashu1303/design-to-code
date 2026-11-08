@@ -256,7 +256,29 @@ export function diffElements(
         if (x.props[name]) change.beforeRange = x.props[name].span;
         if (y.props[name]) change.afterRange = y.props[name].span;
       }
-    if (!equal(x.interactions, y.interactions))
+    const interactionKey = (i: (typeof x.interactions)[number]) =>
+      `${i.trigger}:${i.part ?? ''}`;
+    const oldActions = new Map(
+      x.interactions.map((i) => [interactionKey(i), i]),
+    );
+    const newActions = new Map(
+      y.interactions.map((i) => [interactionKey(i), i]),
+    );
+    if ([...x.interactions, ...y.interactions].some((i) => i.part)) {
+      for (const key of new Set([...oldActions.keys(), ...newActions.keys()])) {
+        const old = oldActions.get(key),
+          next = newActions.get(key);
+        if (!equal(old, next))
+          emit(
+            'navigation-changed',
+            a,
+            b,
+            old,
+            next,
+            `.on ${key.replace(':', ' ').trim()}`,
+          );
+      }
+    } else if (!equal(x.interactions, y.interactions))
       emit('navigation-changed', a, b, x.interactions, y.interactions);
   }
   for (const b of right)

@@ -219,10 +219,24 @@ function build(def: Def, children: Record<string, FakeInstance>) {
         sample.name = 'Library sample';
         slot.appendChild(sample);
       }
+      const add = (parent: FakeNode, name: string, child = new FakeNode()) => {
+        child.name = name;
+        child.parent = parent;
+        parent.children.push(child);
+        return child;
+      };
+      if (def === defs.AppBottomBar)
+        for (const tab of ['Kitchen', 'Pantry', 'Bills', 'Balances'])
+          add(instance, `item/${tab}`);
+      if (def === defs.AppTopBar && variant.Back === 'true')
+        add(instance, 'back');
+      const actions =
+        def === defs.ConfirmDialog ? add(instance, 'actions') : undefined;
       for (const [name, part] of Object.entries(def.exposed ?? {})) {
         const nestedInstance = children[part]!.main.createInstance();
         nestedInstance.name = name;
         instance.exposedInstances.push(nestedInstance);
+        if (actions) add(actions, name, nestedInstance);
       }
       return instance;
     };
@@ -250,7 +264,7 @@ async function exportRasoi(exportBundle = bundle) {
     target.page as unknown as FlowPage,
     exportBundle,
   );
-  return { report, page: target.page };
+  return { report, page: target.page, api: target.api };
 }
 const frame = (
   page: Awaited<ReturnType<typeof exportRasoi>>['page'],
@@ -270,9 +284,9 @@ test('every Rasoi element becomes a library instance against the published Figma
   expect(report.fallbacks).toEqual([]);
   expect(report.placeholders).toBe(0);
   expect(report.instances).toBeGreaterThan(50);
-  expect(instances({ children: page.children } as never)).toHaveLength(
-    report.instances,
-  );
+  expect(
+    instances({ children: page.children } as never).filter((i) => i.data.dacId),
+  ).toHaveLength(report.instances);
 });
 
 test('BillDetail approved state selects State=Approved over the Pending variant default', async () => {
@@ -367,4 +381,176 @@ test('registered loading state and back icon import as library properties', asyn
   expect(prop(button, 'Icon#124:99')).toBe(
     'id:9ab6627ab880402f33a9906d784bcd98eb888320:{}',
   );
+});
+
+test('Rasoi tabs, dialog buttons and Back=true arrow own their descendant reactions', async () => {
+  const { page, report } = await exportRasoi();
+  expect(report.interactionGaps).toEqual([]);
+  for (const screen of ['Pantry', 'Bills', 'Balances']) {
+    const bar = instances(frame(page, screen)).find(
+      (i) => i.main.key === defs.AppBottomBar!.key,
+    )!;
+    expect(bar.reactions).toEqual([]);
+    for (const destination of ['Pantry', 'Bills', 'Balances']) {
+      const part = bar.children.find((n) => n.name === `item/${destination}`)!;
+      if (screen === destination) expect(part.reactions).toEqual([]);
+      else
+        expect(part.reactions).toMatchObject([
+          {
+            actions: [
+              {
+                type: 'NODE',
+                navigation: 'NAVIGATE',
+                destinationId: frame(page, destination).id,
+              },
+            ],
+          },
+        ]);
+    }
+  }
+  const dialog = instances(frame(page, 'DeleteBill')).find(
+    (i) => i.main.key === defs.ConfirmDialog!.key,
+  )!;
+  expect(dialog.reactions).toEqual([]);
+  expect(
+    dialog.findOne((n) => n.name === 'Cancel button')!.reactions,
+  ).toMatchObject([{ actions: [{ type: 'BACK' }] }]);
+  expect(
+    dialog.findOne((n) => n.name === 'Confirm button')!.reactions,
+  ).toMatchObject([
+    { actions: [{ type: 'NODE', destinationId: frame(page, 'Bills').id }] },
+  ]);
+  const top = instances(frame(page, 'BillDetail')).find(
+    (i) => i.main.key === defs.AppTopBar!.key,
+  )!;
+  expect(prop(top, 'Back')).toBe('true');
+  expect(top.reactions).toEqual([]);
+  expect(top.findOne((n) => n.name === 'back')!.reactions).toMatchObject([
+    { actions: [{ type: 'BACK' }] },
+  ]);
+});
+
+test('part cleanup runs on unchanged frames and does not clear unowned library reactions', async () => {
+  const { page, api } = await exportRasoi();
+  const bar = instances(frame(page, 'Pantry')).find(
+    (i) => i.main.key === defs.AppBottomBar!.key,
+  )!;
+  const bills = bar.children.find((n) => n.name === 'item/Bills')!;
+  const kitchen = bar.children.find((n) => n.name === 'item/Kitchen')!;
+  await kitchen.setReactionsAsync([
+    { trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] },
+  ]);
+  // Simulate a previously authored part link no longer present in the desired IR.
+  await bills.setReactionsAsync([]);
+  bills.setPluginData('dacReactions', '');
+  const obsolete = new FakeNode();
+  obsolete.name = 'old layer';
+  obsolete.parent = bar;
+  bar.children.push(obsolete);
+  await obsolete.setReactionsAsync([
+    { trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] },
+  ]);
+  obsolete.setPluginData('dacReactions', '1');
+  const report = await buildFlow(api, page as unknown as FlowPage, bundle);
+  expect(report.updated).toEqual([]);
+  expect(obsolete.reactions).toEqual([]);
+  expect(kitchen.reactions).toHaveLength(1);
+  expect(bills.reactions).toHaveLength(1);
+  const result = compile(
+    files.map((f) =>
+      f.path === 'screens/Pantry.dac'
+        ? {
+            ...f,
+            source: f.source.replace('      on tap bills: go Bills\n', ''),
+          }
+        : f,
+    ),
+  );
+  expect(result.diagnostics).toEqual([]);
+  await buildFlow(
+    api,
+    page as unknown as FlowPage,
+    buildBundle(result.project!, result.figmaMapping!),
+  );
+  const next = instances(frame(page, 'Pantry')).find(
+    (i) => i.main.key === defs.AppBottomBar!.key,
+  )!;
+  expect(next.children.find((n) => n.name === 'item/Bills')!.reactions).toEqual(
+    [],
+  );
+});
+
+test.each(['missing', 'ambiguous', 'hidden', 'unmapped'] as const)(
+  'part %s target reports an interaction gap without a root reaction',
+  async (mode) => {
+    const { page, api } = await exportRasoi();
+    const bar = instances(frame(page, 'Pantry')).find(
+      (i) => i.main.key === defs.AppBottomBar!.key,
+    )!;
+    const layer = bar.children.find((n) => n.name === 'item/Bills')!;
+    const modified = structuredClone(bundle);
+    if (mode === 'unmapped')
+      delete modified.figmaMapping!.components.AppBottomBar!.parts!.bills;
+    else if (mode === 'missing') layer.name = 'renamed';
+    else if (mode === 'hidden') Object.assign(layer, { visible: false });
+    else {
+      const extra = new FakeNode();
+      extra.name = layer.name;
+      extra.parent = bar;
+      bar.children.push(extra);
+    }
+    // A mapping-only change rebuilds the frame; missing/ambiguous/hidden cases exercise the unchanged path.
+    const report = await buildFlow(api, page as unknown as FlowPage, modified);
+    expect(report.interactionGaps).toContainEqual(
+      expect.objectContaining({ part: 'bills' }),
+    );
+    const current = instances(frame(page, 'Pantry')).find(
+      (i) => i.main.key === defs.AppBottomBar!.key,
+    )!;
+    expect(current.reactions).toEqual([]);
+    expect(report.warnings.join(' ')).toContain('interaction gap');
+  },
+);
+
+test('mapping-only edits rebuild the affected frame and retarget part reactions', async () => {
+  const { page, api } = await exportRasoi();
+  const modified = structuredClone(bundle);
+  modified.figmaMapping!.components.AppBottomBar!.parts!.bills!.path = [
+    'item/Kitchen',
+  ];
+  const report = await buildFlow(api, page as unknown as FlowPage, modified);
+  expect(report.updated.some((name) => name.includes('Pantry'))).toBe(true);
+  const bar = instances(frame(page, 'Pantry')).find(
+    (i) => i.main.key === defs.AppBottomBar!.key,
+  )!;
+  expect(bar.children.find((n) => n.name === 'item/Bills')!.reactions).toEqual(
+    [],
+  );
+  expect(
+    bar.children.find((n) => n.name === 'item/Kitchen')!.reactions,
+  ).toHaveLength(1);
+});
+
+test('multiple triggers on a part are grouped on the resolved descendant', async () => {
+  const result = compile(
+    files.map((file) =>
+      file.path === 'screens/Pantry.dac'
+        ? { ...file, source: file.source + '      on longpress bills: back\n' }
+        : file,
+    ),
+  );
+  expect(result.diagnostics).toEqual([]);
+  const { page, report } = await exportRasoi(
+    buildBundle(result.project!, result.figmaMapping!),
+  );
+  expect(report.interactionGaps).toEqual([]);
+  const bar = instances(frame(page, 'Pantry')).find(
+    (i) => i.main.key === defs.AppBottomBar!.key,
+  )!;
+  expect(
+    bar.children.find((n) => n.name === 'item/Bills')!.reactions,
+  ).toMatchObject([
+    { trigger: { type: 'ON_CLICK' } },
+    { trigger: { type: 'ON_PRESS' }, actions: [{ type: 'BACK' }] },
+  ]);
 });
