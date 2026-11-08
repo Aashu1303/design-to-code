@@ -98,3 +98,10 @@ test('reports malformed JSON, structural errors and IR reference errors readably
   expect(result.success).toBe(false);
   if (!result.success) expect(result.errors.join('\n')).toContain('ir.screens');
 });
+
+test('an imported partial mapping remains valid so missing native entries can fall back', () => {
+  const partial = structuredClone(bundle);
+  delete partial.figmaMapping!.components.Button;
+  delete partial.figmaKeys.Button;
+  expect(Bundle.safeParse(partial).success).toBe(true);
+});

@@ -798,3 +798,43 @@ test('instance swap resolves a published key to a node id, with component-ref va
     );
   }
 });
+
+test('non-auto-layout instances retain intrinsic sizing for hug and still support fill', async () => {
+  const source = single();
+  const target = library(source);
+  const set = target.entries.get(source.figmaKeys.Button!) as FakeSet;
+  set.children.forEach((c) => (c.autoLayout = false));
+  const report = await exportLibrary(target, source);
+  expect(report.instances).toBe(1);
+  expect(target.page.children[0]!.children[0]).toMatchObject({
+    horizontal: 'FILL',
+    vertical: 'FIXED',
+    layoutMode: 'NONE',
+  });
+});
+
+test('fake library validates suffixes, types, swap ids and variant values', () => {
+  const component = new FakeComponent(
+    'test',
+    { Tone: 'primary' },
+    {
+      'Label#1:1': { type: 'TEXT', value: '' },
+      'Visible#1:2': { type: 'BOOLEAN', value: false },
+      'Icon#1:3': { type: 'INSTANCE_SWAP', value: '' },
+    },
+  );
+  new FakeSet([component]);
+  const instance = component.createInstance();
+  expect(() => instance.setProperties({ Label: 'text' })).toThrow(
+    'Unknown property',
+  );
+  expect(() => instance.setProperties({ 'Visible#1:2': 'true' })).toThrow(
+    'Wrong property type',
+  );
+  expect(() => instance.setProperties({ 'Icon#1:3': 'published-key' })).toThrow(
+    'node id',
+  );
+  expect(() => instance.setProperties({ Tone: 'missing' })).toThrow(
+    'Invalid variant',
+  );
+});
