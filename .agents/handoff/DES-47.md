@@ -32,4 +32,29 @@ Machine default is Node 26.12.0; final checks used Node 26.13.0 downloaded via `
 
 ## Review
 
-Pending lead/Claude cross-review. No agents were started. Lead owns `docs/handoff.md`, Linear updates, and merge.
+Reviewer: Claude. Verdict: **changes requested** (one blocking item, a design call). Everything else is sound.
+
+Ran on this branch: `pnpm test` (all suites pass), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` all pass. Reviewed against the Figma Plugin API from knowledge of it; no real-Figma run.
+
+### Blocking
+
+1. **A missing or ambiguous exposed instance turns the whole element into a placeholder.** `packages/figma-plugin/src/library.ts:251-258` throws, `instance.remove()` runs, and the element becomes a placeholder. That contradicts decision 0006 item 4 (real instances) and DES-44 (never lose the instance when avoidable). It also contradicts the report text in `packages/figma-plugin/src/fidelity.ts:185` ("Property gaps retain library defaults and do not reduce instance share"): here a "property gap" does drop the share and the node is not an instance. A renamed layer in ConfirmDialog would lose the whole dialog instead of one label.
+   **Recommendation: skip, don't fail.** If the count is 0 or ≥2, skip every prop for that path, keep the instance, and record a gap. Skip on ≥2 as well, since writing to the wrong one is worse than leaving the default. Fix:
+   - In `apply`/the path loop, replace the throw with a collected `gaps: string[]`. Stamp it on the instance with `setPluginData('dacGap', …)`, set where the instance is built in `frames.ts`.
+   - In `actual-fidelity.ts:29-45`, for instance nodes read `dacGap` and push `property-gap` reasons. Drop the `startsWith('Exposed instance ')` string match at line 33; it is brittle coupling to an error message.
+   - Update the tests below: count 0 and 2 should give `report.instances === 1`, the main-instance properties still applied, and a property-gap entry with no placeholder.
+   - The brief asked for both "fails with clear reason" and "property gap, not blocking". Those conflict; this resolves it in favour of 0006. Lead should confirm.
+2. (Follows from 1) Same inconsistency for an unresolvable nested property: `library.ts:196` `Cannot resolve … property` on a nested instance still throws and gives a blocking placeholder. Apply the same skip-and-gap treatment to `path` props (a renamed property on a nested instance is the same class of drift as a renamed layer). Main-instance behaviour can stay as is.
+
+### Non-blocking
+
+1. **Ordering is correct but untested.** `library.ts:240-258`: main `setProperties` runs first, then `instance.exposedInstances` is re-read per path, so a main variant switch that recreates nested instances can't leave stale refs. Good. `figma-fake.ts:242` gives a static `exposedInstances` array, so no test would catch someone reading it before `apply(instance)`. Fix: add a test where the main `setProperties` (variant or swap) replaces `exposedInstances` entries and assert the new ones get the nested values.
+2. **Nested-variant font gap.** `library.ts:83-107` preloads fonts from the main component tree only. Switching a nested variant (e.g. AmountText `Tone`) can bring in a font style not in the main tree, so a later text write on it would throw. Fix: acceptable to defer; note it in README or load the swapped variant's fonts. Low risk on Rasoi.
+3. **Value-map keys are not validated against the DS.** `packages/compiler/src/figma/index.ts:26`. A typo such as `useSon` passes the schema, and an unmapped value passes through, so Figma rejects `useSoon` at export and the element becomes a placeholder. The mapping validation already cross-checks the DS (slot needs a slot prop), so add a DAC052 check that each `values` key is a valid enum value, asset name or bool for the prop's type. Add a failing fixture, per AGENTS.md.
+4. **`scalar` is looser than before.** `library.ts:16-21`: `asset` and `token` kinds are now accepted for `variant` props (previously `Invalid variant prop`), and `bool`/`token`/`enum` now preload as swap keys (`library.ts:84-88`), so `bool` on a swap prop gives an obscure "import by key `true`" failure. Fix: restrict `scalar` per prop kind, and keep a clear `Invalid instance swap prop` for non-string-like values.
+5. **Test quality.**
+   - `fidelity.test.ts` new test asserts `gaps.length > 0` without pinning the count, instance share or the specific reason. The fake never populates `exposedInstances` there, so it only proves the failure path. Tighten after blocker 1.
+   - The nested test covers found, 0 and 2 matches well, but only one nested path. Add a two-path case (Cancel + Confirm) to prove each path targets its own instance.
+   - No test for a variant `values` miss that passes through unchanged, or for `values` on the main instance's variant (only nested and boolean cases are covered).
+   - Validation test: `path: ' '` is covered; add `path: ''`.
+6. **Instance swap targeting a component set key.** `component(swapKey, {})` returns the default variant for sets, so `target.id` is a component id. OK. Worth one test so it doesn't regress.
