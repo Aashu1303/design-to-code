@@ -5,16 +5,38 @@ import { compile } from './index.js';
 
 describe('compile', () => {
   it.each([
-    ['duplicate prop', 'use ds@1.0\ncomponent Card\n  props\n    title: Text\n    title: Text\n  Stack\n', 'DAC038'],
-    ['duplicate trigger', 'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Stack\n    on tap: go Home\n    on tap: go Home\n', 'DAC048'],
-    ['missing profile fields', 'use ds@1.0\nprofile ios/missing\n  platform: ios\n', 'DAC049'],
-    ['empty targets', 'use ds@1.0\nscreen Home\n  targets: []\n  Stack\n', 'DAC050'],
-    ['component state action', 'use ds@1.0\ncomponent Card\n  Stack\n    on tap: state missing\n', 'DAC041'],
+    [
+      'duplicate prop',
+      'use ds@1.0\ncomponent Card\n  props\n    title: Text\n    title: Text\n  Stack\n',
+      'DAC038',
+    ],
+    [
+      'duplicate trigger',
+      'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Stack\n    on tap: go Home\n    on tap: go Home\n',
+      'DAC048',
+    ],
+    [
+      'missing profile fields',
+      'use ds@1.0\nprofile ios/missing\n  platform: ios\n',
+      'DAC049',
+    ],
+    [
+      'empty targets',
+      'use ds@1.0\nscreen Home\n  targets: []\n  Stack\n',
+      'DAC050',
+    ],
+    [
+      'component state action',
+      'use ds@1.0\ncomponent Card\n  Stack\n    on tap: state missing\n',
+      'DAC041',
+    ],
   ])('keeps %s out of the fallback diagnostic', (_label, source, code) => {
     const result = compile([{ path: 'case.dac', source }]);
     expect(result.diagnostics.map(({ code }) => code)).toContain(code);
     expect(result.diagnostics.map(({ code }) => code)).not.toContain('DAC047');
-    expect(result.diagnostics.every(({ range }) => range.start.line > 0)).toBe(true);
+    expect(result.diagnostics.every(({ range }) => range.start.line > 0)).toBe(
+      true,
+    );
   });
 
   it.each(

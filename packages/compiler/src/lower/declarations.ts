@@ -354,7 +354,9 @@ export function resolveDeclarations(
       if (
         viewport &&
         (viewport.value?.kind !== 'size' ||
-          viewport.value.value.split('x').some((dimension) => Number(dimension) <= 0))
+          viewport.value.value
+            .split('x')
+            .some((dimension) => Number(dimension) <= 0))
       )
         report(
           file,
@@ -398,7 +400,11 @@ export function resolveDeclarations(
               'Keep one declaration for this safe-area side.',
             );
           sides.add(property.name.text);
-          if (!['top', 'bottom', 'leading', 'trailing'].includes(property.name.text))
+          if (
+            !['top', 'bottom', 'leading', 'trailing'].includes(
+              property.name.text,
+            )
+          )
             report(
               file,
               property.name.range,
@@ -750,13 +756,23 @@ export function resolveDeclarations(
           }
     }
     for (const screen of ast.body.filter(
-      (node): node is Block => 'body' in node && node.kind === 'screen' && !node.variant,
+      (node): node is Block =>
+        'body' in node && node.kind === 'screen' && !node.variant,
     )) {
-      const targets = props(screen).find((property) => property.name.text === 'targets');
-      if (!targets || targets.value?.kind !== 'list' || targets.value.items.length === 0)
+      const targets = props(screen).find(
+        (property) => property.name.text === 'targets',
+      );
+      if (
+        !targets ||
+        targets.value?.kind !== 'list' ||
+        targets.value.items.length === 0
+      )
         report(
           file,
-          targets?.value?.range ?? targets?.name.range ?? screen.name?.range ?? screen.range,
+          targets?.value?.range ??
+            targets?.name.range ??
+            screen.name?.range ??
+            screen.range,
           'DAC050',
           `Screen ${name(screen.name)} must target at least one profile.`,
           'Add one or more declared profiles to targets.',
