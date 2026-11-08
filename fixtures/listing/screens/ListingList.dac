@@ -3,40 +3,42 @@ use acme-ds@3.2
 screen ListingList
   targets: [ios/iphone-15, android/compact, web/desktop]
 
-  NavBar
-    title: "Listings"
+  Stack
+    gap: md
+    padding: md
 
-  List
-    divider: true
-    overflow: scroll
-    empty: EmptyState.noListings
-    Stack
-      gap: xs
-      padding: md
-      on tap: go ListingDetail
-      Text.title
-        text: "₹28,000 / month"
-      Text.body
-        text: "2 BHK in Indiranagar"
-      Text.caption
-        text: "Posted 2 days ago"
-    Stack
-      gap: xs
-      padding: md
-      on tap: go ListingDetail
-      Text.title
-        text: "₹45,000 / month"
-      Text.body
-        text: "3 BHK in Koramangala"
-      Text.caption
-        text: "Posted 5 days ago"
-    Stack
-      gap: xs
-      padding: md
-      on tap: go ListingDetail.empty
-      Text.title
-        text: "₹12,500 / month"
-      Text.body
-        text: "Studio in HSR Layout"
-      Text.caption
-        text: "Posted today"
+    NavBar
+      title: "Listings"
+
+    List
+      gap: md
+      divider: true
+      overflow: scroll
+      empty: EmptyState.noListings
+      Stack
+        gap: xs
+        on tap: go ListingDetail
+        Text.title
+          text: "₹28,000 / month"
+        Text.body
+          text: "2 BHK in Indiranagar"
+        Text.caption
+          text: "Posted 2 days ago"
+      Stack
+        gap: xs
+        on tap: go ListingDetail
+        Text.title
+          text: "₹45,000 / month"
+        Text.body
+          text: "3 BHK in Koramangala"
+        Text.caption
+          text: "Posted 5 days ago"
+      Stack
+        gap: xs
+        on tap: go ListingDetail.empty
+        Text.title
+          text: "₹12,500 / month"
+        Text.body
+          text: "Studio in HSR Layout"
+        Text.caption
+          text: "Posted today"

@@ -138,7 +138,7 @@ test('listing demo: contact opens ContactSheet as a sheet; cancel closes it', ()
 test('listing demo: the third row opens ListingDetail.empty without attributes', () => {
   window.history.replaceState(null, '', '#screen=ListingList');
   render(<App live={live()} />);
-  fireEvent.click(q('ListingList:List[1]/Stack[3]'));
+  fireEvent.click(q('ListingList:Stack[1]/List[1]/Stack[3]'));
   expect(vp()[0]!.dataset.screen).toBe('ListingDetail.empty');
   expect(
     vp()[0]!.querySelector('[data-id^="ListingDetail:attributes/"]'),
@@ -271,7 +271,7 @@ test('navigation survives a reload with stack, overlay, state, profile and theme
 test('browser back pops the last prototype move', async () => {
   window.history.replaceState(null, '', '#screen=ListingList');
   render(<App live={live()} />);
-  fireEvent.click(q('ListingList:List[1]/Stack[1]'));
+  fireEvent.click(q('ListingList:Stack[1]/List[1]/Stack[1]'));
   expect(vp()[0]!.dataset.screen).toBe('ListingDetail');
   await act(async () => {
     window.history.back();

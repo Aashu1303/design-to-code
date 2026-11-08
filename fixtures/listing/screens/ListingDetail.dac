@@ -3,30 +3,30 @@ use acme-ds@3.2
 screen ListingDetail
   targets: [ios/iphone-15, android/compact, web/desktop]
 
-  NavBar
-    title: "Listing"
-    leading: back
-    IconButton
-      id: save
-      icon: heart
-      on tap: state saved
-
-  Space
-    size: md
-
-  ImagePager
-    images: [photo-1, photo-2, photo-3]
-    ratio: 16:9
-    scroll: horizontal
-    snap: true
-
   Stack
-    gap: sm
+    gap: md
     padding: md
+
+    NavBar
+      title: "Listing"
+      leading: back
+      IconButton
+        id: save
+        icon: heart
+        on tap: state saved
+
+    ImagePager
+      images: [photo-1, photo-2, photo-3]
+      ratio: 16:9
+      scroll: horizontal
+      snap: true
+
     Text.title
       text: "₹28,000 / month"
+
     List
       id: attributes
+      gap: md
       divider: true
       overflow: scroll
       empty: EmptyState.noAttributes
@@ -43,9 +43,11 @@ screen ListingDetail
         icon: calendar
         label: "Available from"
         value: "1 Dec"
+
     HostCard
       name: "Meera Rao"
       since: "Host since 2021"
+
     Button.primary
       label: "Contact owner"
       width: fill

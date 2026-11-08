@@ -80,9 +80,9 @@ const mutateComposed = (fn: (p: Project) => void) =>
 
 const detail = (p: Project) =>
   p.screens.find((screen) => screen.name === 'ListingDetail')!;
-const navBar = (p: Project) => detail(p).elements[0]!;
+const navBar = (p: Project) => detail(p).elements[0]!.children[0]!;
 const save = (p: Project) => navBar(p).children[0]!;
-const button = (p: Project) => detail(p).elements[3]!.children[3]!;
+const button = (p: Project) => detail(p).elements[0]!.children[5]!;
 const component = (p: Project, name: string) =>
   p.components.find((c) => c.name === name)!;
 
@@ -234,10 +234,10 @@ describe('fully resolved', () => {
     );
     rejects(
       mutate((p) => {
-        const space = detail(p).elements[1]!;
-        space.props.gap = space.props.size!;
+        const title = detail(p).elements[0]!.children[2]!;
+        title.props.gap = title.props.text!;
       }),
-      '"Space" has no prop "gap"',
+      '"Text" has no prop "gap"',
     );
   });
 
@@ -277,13 +277,14 @@ describe('fully resolved', () => {
   test('ids are unique per screen and share its prefix', () => {
     rejects(
       mutate((p) => {
-        detail(p).elements[1]!.id = 'ListingDetail:NavBar[1]';
+        detail(p).elements[0]!.children[1]!.id =
+          'ListingDetail:Stack[1]/NavBar[1]';
       }),
       'duplicate element id',
     );
     rejects(
       mutate((p) => {
-        detail(p).elements[1]!.id = 'ContactSheet:Space[1]';
+        detail(p).elements[0]!.children[1]!.id = 'ContactSheet:Space[1]';
       }),
       'must start with "ListingDetail:"',
     );
@@ -395,9 +396,9 @@ describe('states (review items 1-3)', () => {
   // Pins the HostCard as `host` and adds a state that renames it.
   const withHostState = (fn: (p: Project) => void = () => {}) =>
     mutateComposed((p) => {
-      const stack = detail(p).elements[3]!;
-      const host = rename(stack.children[2]!);
-      stack.children[2] = host;
+      const stack = detail(p).elements[0]!;
+      const host = rename(stack.children[4]!);
+      stack.children[4] = host;
       const span = detail(p).states[0]!.span;
       const changed = structuredClone(host);
       changed.props.name = ravi(span);
@@ -424,7 +425,7 @@ describe('states (review items 1-3)', () => {
     const p = withHostState();
     expect(messages(p)).toEqual([]);
     const tree = applyState(detail(p), 'hosted');
-    const title = tree[3]!.children[2]!.children[0]!.children[0]!.children[0]!;
+    const title = tree[0]!.children[4]!.children[0]!.children[0]!.children[0]!;
     expect(title.id).toBe('ListingDetail:host/Row[1]/Stack[1]/Text[1]');
     expect(title.props.text!.value).toEqual({
       kind: 'string',
@@ -437,7 +438,7 @@ describe('states (review items 1-3)', () => {
     rejects(
       withHostState((p) => {
         detail(p).states[1]!.effects[0]!.element.props.name =
-          detail(p).elements[3]!.children[2]!.props.name!;
+          detail(p).elements[0]!.children[4]!.props.name!;
       }),
       'effect does not apply override "name"',
     );
@@ -461,15 +462,15 @@ describe('states (review items 1-3)', () => {
     rejects(
       withHostState((p) => {
         const el = detail(p).states[1]!.effects[0]!.element;
-        el.children[0]!.id = 'ListingDetail:NavBar[1]';
+        el.children[0]!.id = 'ListingDetail:Stack[1]/NavBar[1]';
       }),
-      'duplicate element id "ListingDetail:NavBar[1]"',
+      'duplicate element id "ListingDetail:Stack[1]/NavBar[1]"',
     );
   });
 
   test('source targets are screen pins only (spec 3.3, 8)', () => {
     for (const target of [
-      'ListingDetail:NavBar[1]',
+      'ListingDetail:Stack[1]/NavBar[1]',
       'ListingDetail:attributes/AttributeRow[1]/Row[1]/Label[1]',
     ])
       rejects(
@@ -482,7 +483,7 @@ describe('states (review items 1-3)', () => {
   test('component references inside overrides are validated', () => {
     rejects(
       mutate((p) => {
-        const list = detail(p).elements[3]!.children[1]!;
+        const list = detail(p).elements[0]!.children[3]!;
         const empty = structuredClone(list.props.empty!);
         if (empty.value.kind === 'component') {
           empty.value.component = 'Missing';
@@ -537,7 +538,7 @@ describe('review items 5, 6, Q1', () => {
   test('component reference ids are <owner>#<prop>[<index>]', () => {
     rejects(
       mutate((p) => {
-        const empty = detail(p).elements[3]!.children[1]!.props.empty!;
+        const empty = detail(p).elements[0]!.children[3]!.props.empty!;
         if (empty.value.kind === 'component')
           empty.value.element.id = 'ListingDetail:attributes#other';
       }),
@@ -545,7 +546,7 @@ describe('review items 5, 6, Q1', () => {
     );
     rejects(
       mutate((p) => {
-        const list = detail(p).elements[3]!.children[1]!;
+        const list = detail(p).elements[0]!.children[3]!;
         list.props.empty = {
           ...list.props.empty!,
           value: { kind: 'list', items: [list.props.empty!.value] },

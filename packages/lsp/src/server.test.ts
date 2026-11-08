@@ -136,7 +136,7 @@ describe('definition', () => {
       'ds/profiles/ios-iphone-15.dac',
       'profile ios/iphone-15',
     ],
-    ['token', 'gap: sm', 0, 6, 'ds/tokens/spacing.json', '"sm"'],
+    ['token', 'gap: md', 0, 6, 'ds/tokens/spacing.json', '"md"'],
   ])('%s', async (_name, needle, nth, shift, target, line) => {
     const text = read('screens/ListingDetail.dac');
     await c.open(detail, text);
@@ -211,7 +211,7 @@ describe('references and rename', () => {
     const lines = edits.map(
       (e: TextEdit) => text.split('\n')[e.range.start.line],
     );
-    expect(lines).toContain('      id: save');
+    expect(lines).toContain('        id: save');
     expect(lines).toContain('    save');
     expect(edits.every((e) => e.newText === 'bookmark')).toBe(true);
   });
@@ -645,13 +645,13 @@ describe('review fixes', () => {
       'textDocument/prepareRename',
       {
         textDocument: { uri: detail },
-        position: at(text, 'gap: sm', 0, 6),
+        position: at(text, 'gap: md', 0, 6),
       },
     );
-    expect(r.placeholder).toBe('sm');
+    expect(r.placeholder).toBe('md');
     const edit = await c.request<WorkspaceEdit>('textDocument/rename', {
       textDocument: { uri: detail },
-      position: at(text, 'gap: sm', 0, 6),
+      position: at(text, 'gap: md', 0, 6),
       newName: 'small',
     });
     expect(Object.keys(edit.changes!)).toContain(
@@ -672,7 +672,7 @@ describe('review fixes', () => {
       (
         await c.request<Location[]>('textDocument/definition', {
           textDocument: { uri: detail },
-          position: at(text, 'gap: sm', 0, 6),
+          position: at(text, 'gap: md', 0, 6),
         })
       ).find((l) => l.uri === tokens)!.range.start.line;
     const before = await where();
