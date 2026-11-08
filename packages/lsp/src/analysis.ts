@@ -7,6 +7,9 @@ import type {
   ast,
 } from '@dac/compiler';
 
+import { catalogOf } from './catalog.js';
+import type { Catalog } from './catalog.js';
+
 export interface SourceFile {
   /** Project-relative, forward slashes: the path the compiler sees. */
   path: string;
@@ -29,6 +32,7 @@ export interface Analysis {
   root: string;
   files: Map<string, ParsedFile>;
   diagnostics: Diagnostic[];
+  catalog: Catalog | undefined;
   entries: Entry[];
   byFile: Map<string, Entry[]>;
   byKey: Map<string, Entry[]>;
@@ -53,14 +57,14 @@ export function analyze(
   root: string,
   sources: SourceFile[],
   cache: SourceFileCache,
+  previous?: Catalog,
 ): Analysis {
   const files = new Map(
     sources.map((s) => [s.path, parsedFile(s, cache)] as const),
   );
   for (const path of cache.keys()) if (!files.has(path)) cache.delete(path);
-  const result: CompileResult = compile(
-    sources.map(({ path, text }) => ({ path, source: text })),
-  );
+  const compiled = sources.map(({ path, text }) => ({ path, source: text }));
+  const result: CompileResult = compile(compiled);
   const entries = identify(result.symbols, files);
   const byFile = new Map<string, Entry[]>();
   const byKey = new Map<string, Entry[]>();
@@ -72,6 +76,7 @@ export function analyze(
     root,
     files,
     diagnostics: result.diagnostics,
+    catalog: catalogOf(compiled, result, previous),
     entries,
     byFile,
     byKey,

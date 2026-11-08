@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
 import { analyze } from './analysis.js';
+import type { Catalog } from './catalog.js';
 import type { Analysis, SourceFile, SourceFileCache } from './analysis.js';
 
 const skip = new Set(['node_modules', '.git']);
@@ -41,6 +42,7 @@ export class Project {
   private open = new Map<string, string>();
   private cache: Analysis | undefined;
   private parsed: SourceFileCache = new Map();
+  private catalog: Catalog | undefined;
 
   constructor(readonly root: string) {
     this.reload();
@@ -92,7 +94,13 @@ export class Project {
   }
 
   get analysis(): Analysis {
-    this.cache ??= analyze(this.root, this.sources(), this.parsed);
+    this.cache ??= analyze(
+      this.root,
+      this.sources(),
+      this.parsed,
+      this.catalog,
+    );
+    this.catalog = this.cache.catalog;
     return this.cache;
   }
 

@@ -6,46 +6,19 @@ import type {
   Value as AstValue,
 } from '../parser/ast.js';
 import type { Interaction } from '../ir/index.js';
+import { primitiveNames, primitiveProps } from '../metadata/index.js';
 
 export const primitivePropTypes: Record<
   string,
   Record<string, string | undefined>
-> = {
-  Stack: {
-    gap: 'Spacing',
-    padding: 'Spacing',
-    align: 'Align',
-    justify: 'Justify',
-    width: 'Sizing',
-    height: 'Sizing',
-    scroll: 'Scroll',
-    snap: 'Bool',
-  },
-  Row: {
-    gap: 'Spacing',
-    padding: 'Spacing',
-    align: 'Align',
-    justify: 'Justify',
-    width: 'Sizing',
-    height: 'Sizing',
-    scroll: 'Scroll',
-    snap: 'Bool',
-  },
-  List: {
-    divider: 'Bool',
-    overflow: 'Overflow',
-    empty: undefined,
-    gap: 'Spacing',
-    padding: 'Spacing',
-    width: 'Sizing',
-    height: 'Sizing',
-    scroll: 'Scroll',
-    snap: 'Bool',
-  },
-  Space: { size: 'Spacing' },
-};
+> = Object.fromEntries(
+  Object.entries(primitiveProps).map(([n, props]) => [
+    n,
+    Object.fromEntries(Object.entries(props).map(([k, v]) => [k, v.type])),
+  ]),
+);
 
-export const primitiveNames = new Set(['Stack', 'Row', 'List', 'Space']);
+export { primitiveNames };
 
 export const name = (n?: Name) => n?.text ?? '';
 export const kids = (b: Block, kind?: string) =>

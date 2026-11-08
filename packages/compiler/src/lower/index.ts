@@ -13,6 +13,7 @@ import {
   resolveComponentInheritance,
 } from './materialize.js';
 import { lowerOverrides } from './states.js';
+import { universalProps } from '../metadata/index.js';
 import { blocks, kids, name, primitivePropTypes, props } from './syntax.js';
 import type { CompileFile, CompileResult } from './types.js';
 export type { CompileFile, CompileResult, SymbolEntry } from './types.js';
@@ -155,7 +156,8 @@ function lower(files: CompileFile[]): CompileResult {
     const componentType = propTypeCache.get(componentName)?.get(propertyName);
     if (componentType)
       return `${componentType.name.text}${componentType.list ? '[]' : ''}`;
-    if (propertyName === 'width' || propertyName === 'height') return 'Sizing';
+    if (Object.hasOwn(universalProps, propertyName))
+      return universalProps[propertyName]!.type;
     return primitivePropTypes[componentName]?.[propertyName];
   };
   for (const { file, block } of decls) {

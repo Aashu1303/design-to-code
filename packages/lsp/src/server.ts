@@ -4,6 +4,7 @@ import { format } from '@dac/compiler';
 import type { Diagnostic as DacDiagnostic } from '@dac/compiler';
 import {
   CodeActionKind,
+  CompletionItemKind,
   DiagnosticSeverity,
   DidChangeWatchedFilesNotification,
   LSPErrorCodes,
@@ -23,6 +24,9 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { entryAt } from './analysis.js';
 import type { Entry } from './analysis.js';
 import { quickFixes } from './actions.js';
+import { colorsIn, presentations } from './color.js';
+import { complete } from './complete.js';
+import { hover } from './hover.js';
 import { toPath, toRange, toUri } from './convert.js';
 import {
   checkNewName,
@@ -41,6 +45,41 @@ export interface ServerOptions {
   /** Quiet period after the last edit before diagnostics are recomputed. */
   debounceMs?: number;
 }
+
+/** Kinds every client must support (Text..Reference); anything newer needs a fallback. */
+const baseKinds: ReadonlySet<number> = new Set(
+  Array.from({ length: 18 }, (_, i) => i + 1),
+);
+const kindFallbacks: Partial<Record<number, CompletionItemKind[]>> = {
+  [CompletionItemKind.EnumMember]: [
+    CompletionItemKind.Value,
+    CompletionItemKind.Constant,
+    CompletionItemKind.Text,
+  ],
+  [CompletionItemKind.Struct]: [
+    CompletionItemKind.Class,
+    CompletionItemKind.Reference,
+    CompletionItemKind.Text,
+  ],
+  [CompletionItemKind.Event]: [
+    CompletionItemKind.Property,
+    CompletionItemKind.Keyword,
+    CompletionItemKind.Text,
+  ],
+};
+
+/** The item's kind if the client has it, else the first fallback it has; none if nothing fits. */
+function pickKind(
+  kind: CompletionItemKind,
+  supported: ReadonlySet<number>,
+): CompletionItemKind | undefined {
+  return [kind, ...(kindFallbacks[kind] ?? [CompletionItemKind.Text])].find(
+    (k) => supported.has(k),
+  );
+}
+
+/** The hover text without markdown markers, for clients that only render plain text. */
+const plain = (md: string) => md.replace(/\*\*/g, '').replace(/`/g, '');
 
 const isDac = (path: string) => path.endsWith('.dac');
 const supported = (path: string) => /\.(dac|json)$/.test(path);
@@ -73,6 +112,8 @@ export function startServer(
   const timers = new Map<Project, ReturnType<typeof setTimeout>>();
   let debounceMs = options.debounceMs ?? 75;
   let watchesFiles = false;
+  let markdown = false;
+  let itemKinds: ReadonlySet<number> = baseKinds;
 
   function projectFor(path: string): Project | undefined {
     for (const p of projects.values()) if (p.owns(path)) return p;
@@ -152,6 +193,11 @@ export function startServer(
   connection.onInitialize((params: InitializeParams) => {
     const opts = params.initializationOptions as ServerOptions | undefined;
     if (typeof opts?.debounceMs === 'number') debounceMs = opts.debounceMs;
+    const text = params.capabilities.textDocument;
+    markdown = !!text?.hover?.contentFormat?.includes('markdown');
+    itemKinds = new Set(
+      text?.completion?.completionItemKind?.valueSet ?? [...baseKinds],
+    );
     watchesFiles =
       !!params.capabilities.workspace?.didChangeWatchedFiles
         ?.dynamicRegistration;
@@ -165,6 +211,9 @@ export function startServer(
     return {
       capabilities: {
         textDocumentSync: TextDocumentSyncKind.Incremental,
+        hoverProvider: true,
+        completionProvider: { triggerCharacters: ['.', ' ', ':', '[', ','] },
+        colorProvider: true,
         definitionProvider: true,
         referencesProvider: true,
         renameProvider: { prepareProvider: true },
@@ -224,6 +273,46 @@ export function startServer(
     }
     project.closeDocument(path);
     schedule(project);
+  });
+
+  connection.onHover(({ textDocument, position }) => {
+    const at = locate(textDocument.uri);
+    const h = at && hover(at.analysis, at.file, position);
+    if (!h) return null;
+    const value = (h.contents as { value: string }).value;
+    return markdown
+      ? h
+      : { ...h, contents: { kind: 'plaintext', value: plain(value) } };
+  });
+
+  connection.onCompletion(({ textDocument, position }) => {
+    const at = locate(textDocument.uri);
+    const doc = documents.get(textDocument.uri);
+    if (!at || !doc) return [];
+    return complete(at.analysis, at.file, doc.getText(), position).map(
+      ({ kind, ...item }) => {
+        const picked = kind && pickKind(kind, itemKinds);
+        return picked ? { ...item, kind: picked } : item;
+      },
+    );
+  });
+
+  connection.onDocumentColor(({ textDocument }) => {
+    const at = locate(textDocument.uri);
+    return at ? colorsIn(at.analysis, at.file) : [];
+  });
+
+  connection.onColorPresentation(({ textDocument, color, range }) => {
+    const doc = documents.get(textDocument.uri);
+    const at = locate(textDocument.uri);
+    if (!at) return [];
+    // The picker works on the text under the range: a token name, or a JSON key.
+    const current = doc?.getText(range) ?? '';
+    if (!isDac(at.file)) return [{ label: current }];
+    return presentations(at.analysis, current, color).map((label) => ({
+      label,
+      textEdit: TextEdit.replace(range, label),
+    }));
   });
 
   connection.onDefinition(({ textDocument, position }) => {

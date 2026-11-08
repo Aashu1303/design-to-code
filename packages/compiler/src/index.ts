@@ -17,3 +17,17 @@ export {
   elementLabel,
 } from './diff/index.js';
 export type { Change, ChangeKind, DiffOutput } from './diff/index.js';
+export {
+  builtinEnums,
+  componentRefAccepts,
+  enumValues,
+  primitiveAcceptsChildren,
+  primitiveAcceptsInteractions,
+  primitiveNames,
+  primitiveProps,
+  slotAccepts,
+  tokenCategories,
+  tokenIndex,
+  universalProps,
+} from './metadata/index.js';
+export type { PrimitiveProp, TokenIndex } from './metadata/index.js';

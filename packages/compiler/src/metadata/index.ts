@@ -1,0 +1,124 @@
+import { PRIMITIVES, UNIVERSAL_PROPS } from '../ir/schema.js';
+import type { Component, LiteralValue } from '../ir/schema.js';
+import { tokenCategories } from '../tokens/index.js';
+import type { ResolvedToken } from '../tokens/values.js';
+
+export { tokenCategories };
+
+/** Public design-system metadata: what the compiler itself checks against (spec sections 4-5). */
+
+export interface PrimitiveProp {
+  /** DS type name; undefined for a component reference (`List.empty`). */
+  type: string | undefined;
+  default?: string;
+}
+
+const box: Record<string, PrimitiveProp> = {
+  gap: { type: 'Spacing' },
+  padding: { type: 'Spacing' },
+  align: { type: 'Align' },
+  justify: { type: 'Justify' },
+  width: { type: 'Sizing', default: 'hug' },
+  height: { type: 'Sizing', default: 'hug' },
+  scroll: { type: 'Scroll', default: 'none' },
+  snap: { type: 'Bool', default: 'false' },
+};
+
+export const primitiveProps: Readonly<
+  Record<string, Readonly<Record<string, PrimitiveProp>>>
+> = {
+  Stack: box,
+  Row: box,
+  List: {
+    divider: { type: 'Bool' },
+    overflow: { type: 'Overflow' },
+    empty: { type: undefined },
+    gap: box.gap!,
+    padding: box.padding!,
+    width: box.width!,
+    height: box.height!,
+    scroll: box.scroll!,
+    snap: box.snap!,
+  },
+  Space: { size: { type: 'Spacing' } },
+};
+
+/** The IR schema owns the name lists; `primitiveProps` must cover exactly these (tested). */
+export const primitiveNames: ReadonlySet<string> = new Set(PRIMITIVES);
+
+/** `width` and `height` are accepted on every element except `Space`. */
+export const universalProps: Readonly<Record<string, PrimitiveProp>> =
+  Object.fromEntries(UNIVERSAL_PROPS.map((n) => [n, box[n]!]));
+
+/** Primitives that take children (`Space` does not); components need a slot. */
+export const primitiveAcceptsChildren = (name: string) => name !== 'Space';
+/** `List` and `Space` take no `on tap` / `on longpress`. */
+export const primitiveAcceptsInteractions = (name: string) =>
+  name !== 'List' && name !== 'Space';
+
+/** Enum types the language itself defines. DS enums are not declared anywhere yet. */
+export const builtinEnums: Readonly<Record<string, readonly string[]>> = {
+  Align: ['start', 'center', 'end', 'stretch'],
+  Justify: ['start', 'center', 'end', 'between'],
+  Scroll: ['none', 'horizontal', 'vertical'],
+  Overflow: ['scroll', 'clip'],
+};
+
+/** Built-in values plus the ones the design system's defaults and variants use. */
+export function enumValues(type: string, components: Component[]): string[] {
+  const out = new Set(builtinEnums[type] ?? []);
+  const take = (v: LiteralValue | null | undefined) => {
+    if (v?.kind === 'enum' && v.type === type) out.add(v.value);
+    if (v?.kind === 'list') v.items.forEach(take);
+  };
+  for (const c of components) {
+    for (const p of c.props) take(p.default);
+    for (const v of c.variants)
+      for (const { value } of Object.values(v.values)) take(value);
+  }
+  return [...out];
+}
+
+/** A component-reference value must name exactly the declared component (variants are free). */
+export const componentRefAccepts = (expected: string, actual: string) =>
+  expected === actual;
+
+/** A typed slot (`Slot<IconButton>`) takes that component and its variants; an untyped one takes anything. */
+export const slotAccepts = (
+  accepts: string | null | undefined,
+  child: string,
+) => !accepts || child === accepts;
+
+export interface TokenIndex {
+  /** Tokens a bare name resolves to for a DS type; exactly one means it compiles. */
+  matches(typeName: string, leaf: string): ResolvedToken[];
+  /** Names that resolve to exactly one token of the type, as written in a `.dac` file. */
+  leaves(typeName: string): string[];
+}
+
+/** The compiler's resolution rule: category, DTCG type and leaf name; ambiguous leaves are errors. */
+export function tokenIndex(tokens: readonly ResolvedToken[]): TokenIndex {
+  const byLeaf = new Map<string, ResolvedToken[]>();
+  for (const token of tokens) {
+    const key = `${token.path.split('.')[0]}:${token.type}:${token.path.split('.').at(-1)}`;
+    byLeaf.set(key, [...(byLeaf.get(key) ?? []), token]);
+  }
+  return {
+    matches(typeName, leaf) {
+      const spec = tokenSpec(typeName);
+      return spec
+        ? (byLeaf.get(`${spec.category}:${spec.type}:${leaf}`) ?? [])
+        : [];
+    },
+    leaves(typeName) {
+      const spec = tokenSpec(typeName);
+      if (!spec) return [];
+      const prefix = `${spec.category}:${spec.type}:`;
+      return [...byLeaf]
+        .filter(([key, list]) => key.startsWith(prefix) && list.length === 1)
+        .map(([key]) => key.slice(prefix.length));
+    },
+  };
+}
+
+const tokenSpec = (typeName: string) => tokenCategories[typeName];

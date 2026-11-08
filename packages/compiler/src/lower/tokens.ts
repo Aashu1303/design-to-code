@@ -2,6 +2,7 @@ import type { Value } from '../parser/ast.js';
 import type { Diagnostic } from '../diagnostics.js';
 import type { TemplateValue } from '../ir/index.js';
 import { tokenCategories, type loadTokens } from '../tokens/index.js';
+import { componentRefAccepts, tokenIndex } from '../metadata/index.js';
 import { astValue } from './templates.js';
 import { diagnostic } from './diagnostics.js';
 import type { CompileFile, SymbolEntry } from './types.js';
@@ -14,15 +15,7 @@ export function tokenResolver(
   componentNames = new Set<string>(),
 ) {
   const seen = new Set<string>();
-  const byLeaf = new Map<string, typeof loaded.tokens>();
-  for (const token of loaded.tokens) {
-    const category = token.path.split('.')[0];
-    const leaf = token.path.split('.').at(-1);
-    const key = `${category}:${token.type}:${leaf}`;
-    const matches = byLeaf.get(key) ?? [];
-    matches.push(token);
-    byLeaf.set(key, matches);
-  }
+  const index = tokenIndex(loaded.tokens);
   return function resolve(value?: Value, expectedType?: string): TemplateValue {
     const typeError = () => {
       if (!value) return;
@@ -69,7 +62,8 @@ export function tokenResolver(
         componentNames.has(expectedType) && !kinds[expectedType];
       if (
         component
-          ? value.kind !== 'reference' || value.name?.text !== expectedType
+          ? value.kind !== 'reference' ||
+            !componentRefAccepts(expectedType, value.name?.text ?? '')
           : value.kind !== (kinds[expectedType] ?? 'name')
       )
         typeError();
@@ -106,8 +100,7 @@ export function tokenResolver(
       );
       return astValue(value, expectedType);
     }
-    const matches =
-      byLeaf.get(`${spec.category}:${spec.type}:${value.value}`) ?? [];
+    const matches = index.matches(expectedType!, value.value);
     if (matches.length !== 1) {
       report(
         'DAC008',
