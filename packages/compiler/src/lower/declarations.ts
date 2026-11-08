@@ -178,6 +178,35 @@ export function resolveDeclarations(
     return names;
   };
   for (const component of componentSource.keys()) getComponentProps(component);
+  for (const [component, block] of componentSource) {
+    if (!block.base?.name) continue;
+    for (const variant of kids(
+      componentSource.get(block.base.name.text) ?? block,
+      'variant',
+    ))
+      if (variant.name)
+        componentVariants.set(
+          `${component}.${variant.name.text}`,
+          variant.name,
+        );
+  }
+  const selection = parsed.flatMap(({ ast }) =>
+    ast.body.filter((n) => n.kind === 'use'),
+  )[0];
+  for (const { file, ast } of parsed)
+    for (const use of ast.body.filter((n) => n.kind === 'use').slice(0, 1))
+      if (
+        selection &&
+        (use.name?.text !== selection.name?.text ||
+          use.version?.text !== selection.version?.text)
+      )
+        report(
+          file,
+          use.range,
+          'DAC039',
+          'All files must pin the same design-system name and version.',
+          'Use the same design-system selection throughout this compilation.',
+        );
   for (const { file, block } of allBlocks) {
     if (block.kind === 'component') {
       const propNodes = (kids(block, 'props')[0]?.body ?? []).filter(
@@ -214,7 +243,7 @@ export function resolveDeclarations(
           'Rename this prop to children.',
         );
       const variants = kids(block, 'variant');
-      const propNames = new Set(propNodes.map((p) => name(p.name)));
+      const propNames = getComponentProps(name(block.name));
       for (const variant of variants) {
         if (variant.name && propNames.has(variant.name.text))
           report(

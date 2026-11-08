@@ -28,6 +28,45 @@ export function tokenResolver(
         kind: 'list',
         items: value.items.map((item) => resolve(item, expectedType)),
       };
+    const kinds: Record<string, string> = {
+      Text: 'string',
+      Number: 'number',
+      Bool: 'boolean',
+      Ratio: 'ratio',
+      Icon: 'name',
+      Image: 'name',
+    };
+    if (
+      value &&
+      value.kind !== 'none' &&
+      expectedType &&
+      !tokenCategories[expectedType]
+    ) {
+      const expectedKind = kinds[expectedType] ?? 'name';
+      if (value.kind !== expectedKind && value.kind !== 'reference') {
+        const file = files.find((f) => f.path === value.range.file)!;
+        diagnostics.push(
+          diagnostic(
+            file,
+            value.range,
+            'DAC006',
+            `This property needs ${expectedType}.`,
+            `Use a value of type ${expectedType}.`,
+          ),
+        );
+      } else if (kinds[expectedType] && value.kind === 'reference') {
+        const file = files.find((f) => f.path === value.range.file)!;
+        diagnostics.push(
+          diagnostic(
+            file,
+            value.range,
+            'DAC006',
+            `This property needs ${expectedType}.`,
+            `Use a value of type ${expectedType}.`,
+          ),
+        );
+      }
+    }
     const spec = tokenCategories[expectedType ?? ''];
     if (
       !value ||

@@ -1,5 +1,6 @@
+import { builtinProfiles } from '../builtins/profiles.js';
 import { loadFigmaMapping } from '../figma/index.js';
-import { loadTokens } from '../tokens/index.js';
+import { loadTokens, tokenCategories } from '../tokens/index.js';
 import { tokenResolver } from './tokens.js';
 import { collectSymbols } from './symbols.js';
 import { diagnostic } from './diagnostics.js';
@@ -70,6 +71,40 @@ function lower(files: CompileFile[]): CompileResult {
           range: pin.range,
         });
     }
+  const requestedProfiles = new Set(
+    parsed.flatMap(({ ast }) =>
+      blocks(ast.body)
+        .filter((block) => block.kind === 'screen')
+        .flatMap((block) =>
+          props(block)
+            .filter((p) => p.name.text === 'targets')
+            .flatMap((p) =>
+              p.value?.kind === 'list'
+                ? p.value.items.flatMap((v) =>
+                    v.kind === 'profileName' ? [v.value] : [],
+                  )
+                : [],
+            ),
+        ),
+    ),
+  );
+  const declaredProfiles = new Set(
+    topLevelBlocks(parsed)
+      .filter(({ block }) => block.kind === 'profile')
+      .map(({ block }) => name(block.name)),
+  );
+  for (const builtin of builtinProfiles) {
+    if (
+      !requestedProfiles.has(builtin.name) ||
+      declaredProfiles.has(builtin.name)
+    )
+      continue;
+    const file = {
+      path: `dac:profiles/${builtin.name}.dac`,
+      source: builtin.source,
+    };
+    parsed.push({ file, ast: parse(file.source, file.path).ast });
+  }
   const decls = topLevelBlocks(parsed);
   const declarationData = diagnostics.some((d) => d.severity === 'error')
     ? undefined
@@ -118,6 +153,49 @@ function lower(files: CompileFile[]): CompileResult {
     if (propertyName === 'width' || propertyName === 'height') return 'Sizing';
     return primitivePropTypes[componentName]?.[propertyName];
   };
+  for (const { file, block } of decls) {
+    if (block.kind !== 'component' || block.native) continue;
+    const declaredProps = declarationData!.propCache.get(name(block.name))!;
+    const warned = new Set<string>();
+    for (const element of blocks(block.body).filter(
+      (b) => b.kind === 'element',
+    ))
+      for (const property of props(element)) {
+        const value = property.value;
+        const spec =
+          tokenCategories[
+            expectedTypeFor(name(element.name), property.name.text) ?? ''
+          ];
+        if (
+          !spec ||
+          value?.kind !== 'name' ||
+          !declaredProps.has(value.value) ||
+          warned.has(value.value)
+        )
+          continue;
+        const token = loadedTokens.tokens.find(
+          (t) =>
+            t.path.startsWith(`${spec.category}.`) &&
+            t.type === spec.type &&
+            t.path.split('.').at(-1) === value.value,
+        );
+        if (!token) continue;
+        const declaration = blocks(block.body)
+          .flatMap((b) => b.body)
+          .find((n) => n.kind === 'prop' && n.name.text === value.value);
+        diagnostics.push({
+          ...diagnostic(
+            file,
+            declaration?.kind === 'prop' ? declaration.name.range : value.range,
+            'DAC100',
+            `Prop ${value.value} has the same name as the ${spec.category} token ${value.value}, so ${value.value} inside ${name(block.name)} means the prop; rename the prop if you meant the token.`,
+            `Rename the prop to ${spec.category} and change ${property.name.text}: ${value.value} to ${property.name.text}: ${spec.category}.`,
+          ),
+          severity: 'warning',
+        });
+        warned.add(value.value);
+      }
+  }
   const propType = (type?: TypeNode): IRPropType => {
     if (!type) return { kind: 'ds', name: 'Text' };
     let item: IRPropType;
