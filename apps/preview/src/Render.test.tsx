@@ -6,7 +6,8 @@ import {
 } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { Screen } from './Render.js';
+import type { ir } from '@dac/compiler';
+import { Node, Screen } from './Render.js';
 import { el, profile, screen } from './test-ir.js';
 import { listingProject } from './test-project.js';
 import { themeFromTokens } from './tokens.js';
@@ -323,4 +324,22 @@ test('a part with only longpress does not let a click reach the bare tap', () =>
   );
   fireEvent.click(dom.getByRole('button', { name: 'pantry' }));
   expect(actions).toEqual([]);
+});
+
+test('placeholders take colours from surface tokens and break the label at dots', () => {
+  const el = {
+    id: 'x',
+    kind: 'component',
+    type: 'AmountText',
+    variant: 'owedToYou',
+    props: { text: { value: { kind: 'string', value: 'RS' } } },
+    children: [],
+    interactions: [],
+  } as unknown as ir.Element;
+  const { container } = render(<Node el={el} parent="column" />);
+  const box = container.querySelector<HTMLElement>('[data-component]')!;
+  expect(box.style.color).toContain('--dac-color-onSurface');
+  expect(box.style.border).toContain('--dac-color-outline');
+  expect(box.querySelector('wbr')).not.toBeNull();
+  expect(box.textContent).toBe('AmountText.owedToYou "RS"');
 });

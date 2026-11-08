@@ -1,4 +1,4 @@
-import type { Change, ir } from '@dac/compiler';
+import { formatDiffText, type Change, type ir } from '@dac/compiler';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ErrorOverlay } from './ErrorOverlay.js';
@@ -87,6 +87,7 @@ export function App({ live }: { live: LiveState | undefined }) {
       (candidate.variantOf?.base ?? candidate.name) === baseScreenName,
   );
   const hasScreenChoices = (screenChoices?.length ?? 0) > 1;
+  const variantChoices = screenChoices?.filter((c) => c.variantOf) ?? [];
   const viewValue =
     state ?? (screen?.variantOf ? `screen:${screen.name}` : 'default');
 
@@ -101,7 +102,11 @@ export function App({ live }: { live: LiveState | undefined }) {
       .catch(() => setHistory([]));
   }, [screen?.name]);
 
+  // Comparison only runs when asked for (a `before`/`after` in the URL), so
+  // uncommitted or untracked changes never replace the live preview.
+  const compareMode = !!(sel.before || sel.after);
   useEffect(() => {
+    if (!compareMode) return setComparison(undefined);
     const query = new URLSearchParams({
       before: sel.before ?? 'HEAD',
       after: sel.after ?? 'WORKTREE',
@@ -110,17 +115,13 @@ export function App({ live }: { live: LiveState | undefined }) {
       .then((r) => (r.ok ? r.json() : undefined))
       .then((data: Comparison | undefined) => setComparison(data))
       .catch(() => setComparison(undefined));
-  }, [sel.before, sel.after]);
+  }, [compareMode, sel.before, sel.after]);
 
   const changes =
     comparison?.changes.filter((change) => change.screen === screen?.name) ??
     [];
   const afterMarks = marksFor(changes, false);
   const beforeMarks = marksFor(changes, true);
-  const compareMode =
-    !!comparison &&
-    (!!(sel.before || sel.after) ||
-      comparison.changes.some((change) => change.screen === screen?.name));
 
   const run = (x: ir.Interaction, inOverlay: boolean) => {
     if (!screen) return;
@@ -230,6 +231,8 @@ export function App({ live }: { live: LiveState | undefined }) {
                         state: undefined,
                         stack: [],
                         overlay: undefined,
+                        before: undefined,
+                        after: undefined,
                       })
                     }
                     style={{ fontWeight: s === screen ? 700 : 400 }}
@@ -248,7 +251,14 @@ export function App({ live }: { live: LiveState | undefined }) {
               value={viewValue}
               onChange={(e) => {
                 const value = e.target.value;
-                if (value.startsWith('screen:')) {
+                if (value === 'default' && screen.variantOf) {
+                  update({
+                    screen: screen.variantOf.base,
+                    state: undefined,
+                    stack: [],
+                    overlay: undefined,
+                  });
+                } else if (value.startsWith('screen:')) {
                   update({
                     screen: value.slice('screen:'.length),
                     state: undefined,
@@ -267,7 +277,7 @@ export function App({ live }: { live: LiveState | undefined }) {
                   {st.name}
                 </option>
               ))}
-              {screenChoices?.map((candidate) => (
+              {variantChoices.map((candidate) => (
                 <option key={candidate.name} value={`screen:${candidate.name}`}>
                   {candidate.name}
                 </option>
@@ -275,7 +285,7 @@ export function App({ live }: { live: LiveState | undefined }) {
             </select>
           </label>
         )}
-        {screen && gitAvailable !== false && (
+        {screen && (
           <label>
             Profile
             <select
@@ -292,7 +302,7 @@ export function App({ live }: { live: LiveState | undefined }) {
             </select>
           </label>
         )}
-        {screen && (
+        {screen && gitAvailable !== false && (
           <section aria-label="History">
             <strong>History</strong>
             {!comparison && history.length === 0 && (
@@ -540,14 +550,13 @@ function ComparisonView({
   changes: Change[];
   onClose: () => void;
 }) {
-  const beforeScreen =
-    before.screens.find((candidate) => candidate.name === screenName) ??
-    before.screens[0];
-  const afterScreen =
-    after.screens.find((candidate) => candidate.name === screenName) ??
-    after.screens[0];
-  if (!beforeScreen || !afterScreen)
-    return <p>No comparable revision for this screen.</p>;
+  const beforeScreen = before.screens.find((c) => c.name === screenName);
+  const afterScreen = after.screens.find((c) => c.name === screenName);
+  const missing = (side: string) => (
+    <p data-testid="missing-frame" style={{ margin: 0 }}>
+      {screenName} did not exist in the {side} revision.
+    </p>
+  );
   return (
     <div>
       <button type="button" onClick={onClose}>
@@ -559,22 +568,35 @@ function ComparisonView({
         <span style={{ color: diffColor.changed }}>changed</span> ·{' '}
         <span style={{ color: diffColor.moved }}>moved</span>
       </p>
+      {changes.length === 0 && <p>No changes</p>}
       <div style={{ display: 'flex', gap: 24 }}>
-        <DeviceFrame
-          screen={beforeScreen}
-          profile={profile}
-          theme={theme}
-          state={state}
-          diff={beforeMarks}
-        />
+        <div>
+          <strong>Before</strong>
+          {beforeScreen ? (
+            <DeviceFrame
+              screen={beforeScreen}
+              profile={profile}
+              theme={theme}
+              state={state}
+              diff={beforeMarks}
+            />
+          ) : (
+            missing('before')
+          )}
+        </div>
         <div data-testid="after-frame">
-          <DeviceFrame
-            screen={afterScreen}
-            profile={profile}
-            theme={theme}
-            state={state}
-            diff={afterMarks}
-          />
+          <strong>After</strong>
+          {afterScreen ? (
+            <DeviceFrame
+              screen={afterScreen}
+              profile={profile}
+              theme={theme}
+              state={state}
+              diff={afterMarks}
+            />
+          ) : (
+            missing('after')
+          )}
         </div>
       </div>
       <div style={{ maxHeight: 180, overflow: 'auto' }}>
@@ -594,8 +616,7 @@ function ComparisonView({
               }
               style={{ display: 'block' }}
             >
-              {change.path}: {JSON.stringify(change.before)} →{' '}
-              {JSON.stringify(change.after)}
+              {formatDiffText([change])}
             </button>
           ))}
       </div>

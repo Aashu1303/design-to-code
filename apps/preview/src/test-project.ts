@@ -14,3 +14,10 @@ export function listing(): LiveState {
 }
 
 export const listingProject: ir.Project = listing().project!;
+
+const rasoiRoot = resolve(import.meta.dirname, '../../../examples/rasoi');
+
+export function rasoi(): LiveState {
+  const { project, diagnostics } = compile(readProject(rasoiRoot));
+  return { project, diagnostics, stale: false, compiledAt: 0 };
+}
