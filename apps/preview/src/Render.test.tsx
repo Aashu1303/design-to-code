@@ -183,3 +183,20 @@ test('List dividers span the cross axis with a fixed thickness', () => {
   expect(sep.style.flex).toBe('0 0 auto');
   expect(sep.style.borderTop).toMatch(/^1px solid /);
 });
+
+test('diff marks are attached to element ids and use the matching highlight', () => {
+  const card = el('Card');
+  render(
+    <Screen
+      screen={screen([card])}
+      profile={profile}
+      theme={theme}
+      diff={new Map([[card.id, 'changed']])}
+    />,
+  );
+  const rendered = dom
+    .getByTestId('viewport')
+    .querySelector<HTMLElement>(`[data-id="${card.id}"]`)!;
+  expect(rendered.dataset.diff).toBe('changed');
+  expect(rendered.style.outline).toContain('rgb(217, 119, 6)');
+});

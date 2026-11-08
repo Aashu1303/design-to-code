@@ -17,6 +17,8 @@ export interface Selection {
   mode: Mode;
   /** Prototype interactions on; off means inspect without navigating. */
   proto: boolean;
+  before?: string | undefined;
+  after?: string | undefined;
 }
 
 // A stack entry is `Screen`, `Screen.variant` or `Screen.variant@state`.
@@ -57,6 +59,8 @@ export function readSelection(hash: string): Selection {
     zoom: parseZoom(p.get('zoom')),
     mode: p.get('mode') === 'dark' ? 'dark' : 'light',
     proto: p.get('proto') !== '0',
+    before: p.get('before') ?? undefined,
+    after: p.get('after') ?? undefined,
   };
 }
 
@@ -100,5 +104,7 @@ export function writeSelection(s: Selection): string {
   if (s.zoom !== 1) put('zoom', String(validZoom(s.zoom)));
   put('mode', s.mode);
   if (!s.proto) put('proto', '0');
+  put('before', s.before);
+  put('after', s.after);
   return `#${parts.join('&')}`;
 }

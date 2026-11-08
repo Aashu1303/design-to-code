@@ -21,6 +21,7 @@ import {
 import type { Theme } from './tokens.js';
 
 type Run = (x: ir.Interaction) => void;
+export type DiffMark = 'added' | 'removed' | 'changed' | 'moved';
 
 interface NodeProps {
   el: ir.Element;
@@ -28,6 +29,7 @@ interface NodeProps {
   snapChild?: boolean | undefined;
   proto?: boolean | undefined;
   run?: Run | undefined;
+  diff?: ReadonlyMap<string, DiffMark> | undefined;
 }
 
 const divider: CSSProperties = {
@@ -36,19 +38,39 @@ const divider: CSSProperties = {
   borderTop: '1px solid var(--dac-color-border, rgba(0, 0, 0, 0.12))',
 };
 
-function Children({ el, proto, run }: Omit<NodeProps, 'parent' | 'snapChild'>) {
+function Children({
+  el,
+  proto,
+  run,
+  diff,
+}: Omit<NodeProps, 'parent' | 'snapChild'>) {
   const axis = axisOf(el.type);
   const snap = snaps(el);
   const list = el.type === 'List';
   const empty = el.props.empty?.value;
   if (list && el.children.length === 0 && empty?.kind === 'component')
-    return <Node el={empty.element} parent={axis} proto={proto} run={run} />;
+    return (
+      <Node
+        el={empty.element}
+        parent={axis}
+        proto={proto}
+        run={run}
+        diff={diff}
+      />
+    );
   const d = el.props.divider?.value;
   const lines = list && d?.kind === 'bool' && d.value;
   return el.children.map((c, i) => (
     <Fragment key={c.id}>
       {lines && i > 0 && <div role="separator" style={divider} />}
-      <Node el={c} parent={axis} snapChild={snap} proto={proto} run={run} />
+      <Node
+        el={c}
+        parent={axis}
+        snapChild={snap}
+        proto={proto}
+        run={run}
+        diff={diff}
+      />
     </Fragment>
   ));
 }
@@ -127,7 +149,7 @@ function useInteractions(
   };
 }
 
-function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
+function Placeholder({ el, parent, snapChild, proto, run, diff }: NodeProps) {
   const text = hint(el);
   const handlers = useInteractions(el, proto, run);
   const snap = snaps(el);
@@ -135,6 +157,7 @@ function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
     <div
       data-id={el.id}
       data-component={label(el)}
+      data-diff={diff?.get(el.id)}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -148,6 +171,10 @@ function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
         ...(snapChild && { scrollSnapAlign: 'start' }),
         ...componentSizing(el, parent),
         ...scrollStyle(el),
+        ...(diff?.has(el.id) && {
+          outline: `3px solid ${diff.get(el.id) === 'added' ? '#16a34a' : diff.get(el.id) === 'removed' ? '#dc2626' : diff.get(el.id) === 'moved' ? '#2563eb' : '#d97706'}`,
+          outlineOffset: -3,
+        }),
       }}
       {...handlers}
     >
@@ -163,6 +190,7 @@ function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
           snapChild={snap}
           proto={proto}
           run={run}
+          diff={diff}
         />
       ))}
     </div>
@@ -170,14 +198,28 @@ function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
 }
 
 export function Node(props: NodeProps) {
-  const { el, parent, snapChild, proto, run } = props;
+  const { el, parent, snapChild, proto, run, diff } = props;
   const handlers = useInteractions(el, proto, run);
   if (el.kind !== 'primitive') return <Placeholder {...props} />;
   const style = primitiveStyle(el, parent);
   if (snapChild) style.scrollSnapAlign = 'start';
   return (
-    <div data-id={el.id} data-primitive={el.type} style={style} {...handlers}>
-      {el.type !== 'Space' && <Children el={el} proto={proto} run={run} />}
+    <div
+      data-id={el.id}
+      data-primitive={el.type}
+      data-diff={diff?.get(el.id)}
+      style={{
+        ...style,
+        ...(diff?.has(el.id) && {
+          outline: `3px solid ${diff.get(el.id) === 'added' ? '#16a34a' : diff.get(el.id) === 'removed' ? '#dc2626' : diff.get(el.id) === 'moved' ? '#2563eb' : '#d97706'}`,
+          outlineOffset: -3,
+        }),
+      }}
+      {...handlers}
+    >
+      {el.type !== 'Space' && (
+        <Children el={el} proto={proto} run={run} diff={diff} />
+      )}
     </div>
   );
 }
@@ -191,6 +233,7 @@ interface ScreenProps {
   run?: Run | undefined;
   /** Drawn as the flow presents it: a bottom sheet or a centred modal, sized to its content. */
   presented?: Presentation | undefined;
+  diff?: ReadonlyMap<string, DiffMark> | undefined;
 }
 
 /** A dimmed device-sized backdrop with `content` anchored like a sheet or modal. */
@@ -237,6 +280,7 @@ export function DeviceFrame({
   inert = false,
   overlay,
   presented,
+  diff,
 }: ScreenProps & {
   zoom?: number;
   inert?: boolean;
@@ -314,6 +358,7 @@ export function DeviceFrame({
                   state={state}
                   proto={proto}
                   run={run}
+                  diff={diff}
                   presented={presented}
                 />
               </Presenter>
@@ -325,6 +370,7 @@ export function DeviceFrame({
                 state={state}
                 proto={proto}
                 run={run}
+                diff={diff}
               />
             )}
           </div>
@@ -372,6 +418,7 @@ export function Screen({
   proto,
   run,
   presented,
+  diff,
 }: ScreenProps) {
   const { viewport, safeArea } = profile;
   const box: CSSProperties = presented
@@ -414,7 +461,14 @@ export function Screen({
       }}
     >
       {(state ? ir.applyState(screen, state) : screen.elements).map((el) => (
-        <Node key={el.id} el={el} parent="column" proto={proto} run={run} />
+        <Node
+          key={el.id}
+          el={el}
+          parent="column"
+          proto={proto}
+          run={run}
+          diff={diff}
+        />
       ))}
     </div>
   );

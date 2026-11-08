@@ -3,6 +3,7 @@ import { join, resolve, sep } from 'node:path';
 
 import { compile } from '@dac/compiler';
 import type { CompileFile, CompileResult, Diagnostic, ir } from '@dac/compiler';
+import { compare, GitError, Repo, screenHistory } from '@dac/history';
 import type { Plugin } from 'vite';
 
 import { readProject } from './files.js';
@@ -16,6 +17,26 @@ export interface LiveState {
   diagnostics: Diagnostic[];
   stale: boolean;
   compiledAt: number;
+}
+
+function json(
+  res: {
+    statusCode?: number;
+    setHeader: (name: string, value: string) => void;
+    end: (body: string) => void;
+  },
+  value: unknown,
+  status = 200,
+) {
+  res.statusCode = status;
+  res.setHeader('content-type', 'application/json');
+  res.end(JSON.stringify(value));
+}
+
+function side(repo: Repo, revision: string | undefined) {
+  return revision === 'WORKTREE'
+    ? repo.workingTree()
+    : repo.at(revision ? repo.resolve(revision) : undefined);
 }
 
 export function createSession(
@@ -62,6 +83,61 @@ export function dacLive(root: string, debounce = 15): Plugin {
       for (const event of ['add', 'change', 'unlink'])
         server.watcher.on(event, onFile);
       server.ws.on(READY, (_data, client) => client.send(EVENT, state));
+      server.middlewares?.use((req, res, next) => {
+        if (!req.url?.startsWith('/__dac/')) return next();
+        let repo: Repo;
+        try {
+          repo = new Repo(dir);
+        } catch (error) {
+          if (error instanceof GitError)
+            return json(res, { available: false, message: error.message }, 404);
+          throw error;
+        }
+        try {
+          const url = new URL(req.url, 'http://localhost');
+          if (url.pathname === '/__dac/history') {
+            const screen = url.searchParams.get('screen');
+            if (!screen) return json(res, { available: true, entries: [] });
+            const parents = new Map(
+              repo.commits().map((commit) => [commit.hash, commit.parent]),
+            );
+            return json(res, {
+              available: true,
+              entries: screenHistory(repo, screen, 50).map((entry) => ({
+                ...entry,
+                parent: parents.get(entry.hash),
+              })),
+            });
+          }
+          if (url.pathname === '/__dac/revision') {
+            const revision = url.searchParams.get('rev') ?? 'HEAD';
+            const result = side(repo, revision);
+            return json(res, result.ok ? result.project : result);
+          }
+          if (url.pathname === '/__dac/diff') {
+            const before = side(repo, url.searchParams.get('before') ?? 'HEAD');
+            const after = side(
+              repo,
+              url.searchParams.get('after') ?? 'WORKTREE',
+            );
+            if (!before.ok || !after.ok)
+              return json(res, { before, after, changes: [], text: '' });
+            const result = compare(before.project, after.project);
+            return json(res, {
+              before: before.project,
+              after: after.project,
+              ...result,
+            });
+          }
+          return next();
+        } catch (error) {
+          return json(
+            res,
+            { error: error instanceof Error ? error.message : String(error) },
+            400,
+          );
+        }
+      });
       server.httpServer?.on('close', () => clearTimeout(timer));
     },
   };
