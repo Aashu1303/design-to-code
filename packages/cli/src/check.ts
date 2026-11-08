@@ -1,28 +1,11 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
 import { compile } from '@dac/compiler';
 import type { CompileFile, Diagnostic } from '@dac/compiler';
 
+import { readProject } from './files.js';
 import type { Io } from './index.js';
-
-const skip = new Set(['node_modules', '.git']);
-
-function walk(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) return skip.has(entry.name) ? [] : walk(path);
-    return /\.(dac|json)$/.test(entry.name) ? [path] : [];
-  });
-}
-
-function collect(root: string): string[] {
-  const roots = ['ds', 'screens']
-    .map((name) => join(root, name))
-    .filter((path) => existsSync(path) && statSync(path).isDirectory());
-  return (roots.length > 0 ? roots.flatMap(walk) : walk(root)).sort();
-}
 
 function render(d: Diagnostic): string {
   const { file, line, column, severity, code, message, frame, hint } = d;
@@ -50,11 +33,7 @@ export function check(
     io.err(`dac check: ${root} is not a directory.`);
     return 2;
   }
-  const cwd = process.cwd();
-  const files = collect(root).map((path) => ({
-    path: relative(cwd, path).split('\\').join('/'),
-    source: readFileSync(path, 'utf8'),
-  }));
+  const files = readProject(root);
   const { diagnostics } = compileFiles(files);
   const errors = diagnostics.filter((d) => d.severity === 'error').length;
   const warnings = diagnostics.length - errors;

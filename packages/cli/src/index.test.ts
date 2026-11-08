@@ -59,6 +59,9 @@ test('usage errors', () => {
   expect(run(['fmt'], io)).toBe(2);
   expect(run(['fmt', join(dir, 'none*.dac')], io)).toBe(2);
   expect(run(['nope'], io)).toBe(2);
+  expect(run(['preview', 'a', 'b'], io)).toBe(2);
+  expect(run(['preview', join(dir, 'missing')], io)).toBe(2);
+  expect(run(['preview', '--port', 'x', dir], io)).toBe(2);
 });
 
 test('dac bin runs through the declared dependencies', () => {

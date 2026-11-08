@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { format } from '@dac/compiler';
 
 import { check } from './check.js';
+import { preview } from './preview.js';
 
 export interface Io {
   out: (line: string) => void;
@@ -15,6 +16,7 @@ const usage = `Usage: dac <command> [options]
 
 Commands:
   check [--json] [path]            Compile a project and report diagnostics (exit 1 on errors)
+  preview [--port n] [path]        Live preview with hot reload (watches ds/ and screens/)
   fmt [--check] <paths|globs>...   Format .dac files (--check lists unformatted files and exits 1)
 `;
 
@@ -71,6 +73,7 @@ function fmt(args: string[], io: Io): number {
 const commands: Record<string, (args: string[], io: Io) => number> = {
   check,
   fmt,
+  preview,
 };
 
 export function run(argv: string[], io: Io): number {

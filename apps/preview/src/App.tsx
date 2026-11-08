@@ -1,53 +1,37 @@
 import type { ir } from '@dac/compiler';
-import { useMemo, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-import { loadProject, profilesFor } from './project.js';
+import { ErrorOverlay } from './ErrorOverlay.js';
+import type { LiveState } from './live.js';
+import { profilesFor } from './project.js';
 import { Screen } from './Render.js';
-import type { Source } from './sources.js';
+import { readSelection, writeSelection, type Selection } from './selection.js';
 import { themeFromTokens } from './tokens.js';
 
-const readJson = async (files: FileList | null) =>
-  Promise.all(
-    [...(files ?? [])].map(async (f) => JSON.parse(await f.text()) as unknown),
+export function App({ live }: { live: LiveState | undefined }) {
+  const [sel, setSel] = useState<Selection>(() =>
+    readSelection(window.location.hash),
   );
+  const update = (patch: Partial<Selection>) => setSel({ ...sel, ...patch });
 
-export function App({ sources }: { sources: Source[] }) {
-  const [source, setSource] = useState<Source | undefined>(sources[0]);
-  const [screenName, setScreenName] = useState<string>();
-  const [profileName, setProfileName] = useState<string>();
-  const [readError, setReadError] = useState<string>();
-
-  const loaded = useMemo(() => source && loadProject(source.ir), [source]);
-  const theme = useMemo(() => themeFromTokens(source?.tokens ?? []), [source]);
-  const project = loaded?.ok ? loaded.project : undefined;
+  const project = live?.project;
+  const theme = useMemo(
+    () => themeFromTokens(project?.tokens, sel.mode),
+    [project, sel.mode],
+  );
   const screen: ir.Screen | undefined =
-    project?.screens.find((s) => s.name === screenName) ?? project?.screens[0];
+    project?.screens.find((s) => s.name === sel.screen) ?? project?.screens[0];
   const profiles = project && screen ? profilesFor(project, screen) : [];
-  const profile = profiles.find((p) => p.name === profileName) ?? profiles[0];
+  const profile = profiles.find((p) => p.name === sel.profile) ?? profiles[0];
+  const state = screen?.states.some((s) => s.name === sel.state)
+    ? sel.state
+    : undefined;
 
-  const pick = (s: Source | undefined) => {
-    setSource(s);
-    setScreenName(undefined);
-    setReadError(undefined);
-  };
-  const onIr = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const [json] = await readJson(e.target.files);
-      pick({ name: file.name, ir: json, tokens: source?.tokens ?? [] });
-    } catch (err) {
-      setReadError(`${file.name}: ${String(err)}`);
-    }
-  };
-  const onTokens = async (e: ChangeEvent<HTMLInputElement>) => {
-    try {
-      const tokens = await readJson(e.target.files);
-      if (source) setSource({ ...source, tokens });
-    } catch (err) {
-      setReadError(`tokens: ${String(err)}`);
-    }
-  };
+  useEffect(() => {
+    const hash = writeSelection(sel);
+    if (hash !== window.location.hash)
+      window.history.replaceState(null, '', hash);
+  }, [sel]);
 
   return (
     <div style={{ display: 'flex', height: '100vh', font: '14px system-ui' }}>
@@ -62,43 +46,20 @@ export function App({ sources }: { sources: Source[] }) {
           overflow: 'auto',
         }}
       >
+        {!live && <p>Waiting for the compiler…</p>}
         <label>
-          Project
+          Theme
           <select
-            value={source?.name ?? ''}
+            value={sel.mode}
             onChange={(e) =>
-              pick(sources.find((s) => s.name === e.target.value))
+              update({ mode: e.target.value as Selection['mode'] })
             }
             style={{ width: '100%' }}
           >
-            {source && !sources.includes(source) && (
-              <option value={source.name}>{source.name}</option>
-            )}
-            {sources.map((s) => (
-              <option key={s.name} value={s.name}>
-                {s.name}
-              </option>
-            ))}
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
           </select>
         </label>
-        <label>
-          Open IR file <input type="file" accept=".json" onChange={onIr} />
-        </label>
-        <label>
-          Token files{' '}
-          <input type="file" accept=".json" multiple onChange={onTokens} />
-        </label>
-        {readError && <p role="alert">{readError}</p>}
-        {loaded && !loaded.ok && (
-          <div role="alert">
-            <strong>Invalid IR</strong>
-            <ul>
-              {loaded.errors.map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          </div>
-        )}
         {project && (
           <nav aria-label="Screens">
             <strong>Screens</strong>
@@ -108,7 +69,7 @@ export function App({ sources }: { sources: Source[] }) {
                   <button
                     type="button"
                     aria-current={s === screen}
-                    onClick={() => setScreenName(s.name)}
+                    onClick={() => update({ screen: s.name, state: undefined })}
                     style={{ fontWeight: s === screen ? 700 : 400 }}
                   >
                     {s.name}
@@ -118,12 +79,34 @@ export function App({ sources }: { sources: Source[] }) {
             </ul>
           </nav>
         )}
+        {screen && screen.states.length > 0 && (
+          <label>
+            State
+            <select
+              value={state ?? 'default'}
+              onChange={(e) =>
+                update({
+                  state:
+                    e.target.value === 'default' ? undefined : e.target.value,
+                })
+              }
+              style={{ width: '100%' }}
+            >
+              <option value="default">default</option>
+              {screen.states.map((st) => (
+                <option key={st.name} value={st.name}>
+                  {st.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {profiles.length > 0 && (
           <label>
             Profile
             <select
               value={profile?.name}
-              onChange={(e) => setProfileName(e.target.value)}
+              onChange={(e) => update({ profile: e.target.value })}
               style={{ width: '100%' }}
             >
               {profiles.map((p) => (
@@ -144,9 +127,15 @@ export function App({ sources }: { sources: Source[] }) {
         }}
       >
         {screen && profile && (
-          <Screen screen={screen} profile={profile} theme={theme} />
+          <Screen
+            screen={screen}
+            profile={profile}
+            theme={theme}
+            state={state}
+          />
         )}
       </main>
+      {live && <ErrorOverlay diagnostics={live.diagnostics} />}
     </div>
   );
 }

@@ -2,10 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App.js';
-import { bundled } from './sources.js';
+import { useLive } from './live.js';
+
+function Live() {
+  return <App live={useLive()} />;
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App sources={bundled} />
+    <Live />
   </StrictMode>,
 );

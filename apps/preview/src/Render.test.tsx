@@ -2,14 +2,13 @@ import { cleanup, render, screen as dom } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 
 import { Screen } from './Render.js';
-import { bundled } from './sources.js';
 import { el, profile, screen } from './test-ir.js';
+import { listingProject } from './test-project.js';
 import { themeFromTokens } from './tokens.js';
 
 afterEach(cleanup);
 
-const listing = bundled.find((s) => s.name.includes('fixtures/listing/'))!;
-const theme = themeFromTokens(listing.tokens);
+const theme = themeFromTokens(listingProject.tokens);
 const byId = (c: HTMLElement, type: string) =>
   c.querySelector<HTMLElement>(`[data-primitive="${type}"]`)!;
 
@@ -67,15 +66,13 @@ test('the viewport takes the profile size and safe areas, with theme vars', () =
 
 test('a token change re-themes the rendered screen', () => {
   const edited = themeFromTokens(
-    listing.tokens.map((f) =>
-      f && typeof f === 'object' && 'spacing' in f
+    listingProject.tokens!.map((t) =>
+      t.path === 'spacing.md'
         ? {
-            spacing: {
-              $type: 'dimension',
-              md: { $value: { value: 20, unit: 'px' } },
-            },
+            ...t,
+            values: { ...t.values, light: { value: 20, unit: 'px' as const } },
           }
-        : f,
+        : t,
     ),
   );
   render(<Screen screen={screen([])} profile={profile} theme={edited} />);

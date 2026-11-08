@@ -1,14 +1,44 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, test } from 'vitest';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 
 import { App } from './App.js';
-import { bundled } from './sources.js';
+import type { LiveState } from './live.js';
+import { listing } from './test-project.js';
 
+beforeEach(() => window.history.replaceState(null, '', '#'));
 afterEach(cleanup);
 
-test('loads the listing IR, lists its screens and renders the picked one', () => {
-  const listing = bundled.find((s) => s.name.includes('fixtures/listing/'))!;
-  render(<App sources={[listing]} />);
+const error = (file = 'screens/ListingDetail.dac'): LiveState => ({
+  ...listing(),
+  project: listing().project,
+  stale: true,
+  diagnostics: [
+    {
+      file,
+      line: 7,
+      column: 3,
+      code: 'DAC002',
+      severity: 'error',
+      message: 'Unknown component "Bogus".',
+      hint: 'Check the spelling.',
+      frame: '',
+      range: {
+        file,
+        start: { line: 7, column: 3, offset: 0 },
+        end: { line: 7, column: 8, offset: 5 },
+      },
+    },
+  ],
+});
+
+test('renders the compiled listing, lists its screens and renders the picked one', () => {
+  render(<App live={listing()} />);
   expect(screen.queryByRole('alert')).toBeNull();
   const nav = screen.getByRole('navigation', { name: 'Screens' });
   expect(nav.textContent).toContain('ListingDetail');
@@ -35,21 +65,72 @@ test('loads the listing IR, lists its screens and renders the picked one', () =>
   expect(screen.getByTestId('viewport').style.width).toBe('360px');
 });
 
-test('invalid IR is reported, not rendered', () => {
-  render(<App sources={[{ name: 'bad', ir: { version: '9' }, tokens: [] }]} />);
-  expect(screen.getByRole('alert').textContent).toContain('Invalid IR');
+test('waits for the first compile', () => {
+  render(<App live={undefined} />);
+  expect(screen.getByText(/Waiting for the compiler/)).not.toBeNull();
   expect(screen.queryByTestId('viewport')).toBeNull();
 });
 
-test('structurally valid IR with a bad reference is reported, not rendered', () => {
-  const listing = bundled.find((s) => s.name.includes('fixtures/listing/'))!;
-  const ir = structuredClone(listing.ir) as {
-    screens: { targets: string[] }[];
-  };
-  ir.screens[0]!.targets = ['ios/nope'];
-  render(<App sources={[{ ...listing, ir }]} />);
-  expect(screen.getByRole('alert').textContent).toContain(
-    'unknown profile "ios/nope"',
-  );
-  expect(screen.queryByTestId('viewport')).toBeNull();
+test('the theme switch swaps token values on the frame', () => {
+  render(<App live={listing()} />);
+  const bg = () =>
+    screen
+      .getByTestId('viewport')
+      .style.getPropertyValue('--dac-color-background');
+  const light = bg();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+    target: { value: 'dark' },
+  });
+  expect(bg()).not.toBe(light);
+  expect(window.location.hash).toContain('mode=dark');
+});
+
+test('compile errors overlay with location, code, message and hint; the last good render stays', () => {
+  const { rerender } = render(<App live={listing()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ContactSheet' }));
+  rerender(<App live={error()} />);
+  const alert = screen.getByRole('alert');
+  expect(alert.textContent).toContain('screens/ListingDetail.dac:7:3');
+  expect(alert.textContent).toContain('DAC002');
+  expect(alert.textContent).toContain('Unknown component "Bogus".');
+  expect(alert.textContent).toContain('Hint: Check the spelling.');
+  expect(
+    screen.getByTestId('viewport').querySelector('[data-id^="ContactSheet:"]'),
+  ).not.toBeNull();
+
+  rerender(<App live={listing()} />);
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('screen, profile, state and theme survive a recompile and a reload', () => {
+  const { rerender, unmount } = render(<App live={listing()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ContactSheet' }));
+  fireEvent.change(screen.getByRole('combobox', { name: /Profile/ }), {
+    target: { value: 'android/compact' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+    target: { value: 'dark' },
+  });
+  const states = screen.queryByRole('combobox', { name: 'State' });
+  if (states) {
+    const name = [...states.querySelectorAll('option')].find(
+      (o) => o.value !== 'default',
+    )!.value;
+    fireEvent.change(states, { target: { value: name } });
+  }
+  const hash = window.location.hash;
+  expect(hash).toContain('screen=ContactSheet');
+
+  act(() => rerender(<App live={{ ...listing(), compiledAt: 1 }} />));
+  expect(window.location.hash).toBe(hash);
+  expect(screen.getByTestId('viewport').style.width).toBe('360px');
+
+  unmount();
+  render(<App live={listing()} />);
+  expect(window.location.hash).toBe(hash);
+  expect(screen.getByTestId('viewport').style.width).toBe('360px');
+  expect(
+    (screen.getByRole('combobox', { name: 'Theme' }) as HTMLSelectElement)
+      .value,
+  ).toBe('dark');
 });
