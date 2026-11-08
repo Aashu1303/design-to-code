@@ -48,9 +48,9 @@ describe('compile', () => {
         declaration,
       ]),
     ).toEqual([
-      ['profile', 'ios/phone', true],
       ['screen', 'Home', true],
       ['profile', 'ios/phone', false],
+      ['profile', 'ios/phone', true],
     ]);
   });
 
@@ -424,24 +424,16 @@ describe('compile', () => {
           !path.endsWith('ListingDetail.empty.dac') &&
           !path.endsWith('ListingList.dac'),
       )
-      .sort((a, b) => {
-        const rank = (path: string) => {
-          if (path.includes('/ds/components/')) return 0;
-          if (path.endsWith('/ios-iphone-15.dac')) return 1;
-          if (path.endsWith('/android-compact.dac')) return 2;
-          if (path.endsWith('/web-desktop.dac')) return 3;
-          if (path.endsWith('/ListingDetail.dac')) return 4;
-          if (path.endsWith('/ContactSheet.dac')) return 5;
-          return 6;
-        };
-        return rank(a) - rank(b) || a.localeCompare(b);
-      });
+      .sort();
     const handProject = compile(input(handPaths));
     expect(handProject.diagnostics).toEqual([]);
     const expected = JSON.parse(
       readFileSync(resolve(root, 'ir/ListingDetail.ir.json'), 'utf8'),
     ) as unknown;
     expect(handProject.project).toEqual(expected);
+    expect(compile(input([...handPaths].reverse())).project).toEqual(
+      handProject.project,
+    );
   });
 
   it('lowers a large generated screen without quadratic sibling counting', () => {

@@ -906,7 +906,7 @@ const astValue = (v?: AstValue, expectedType?: string): TemplateValue => {
 function lower(files: CompileFile[]): CompileResult {
   const diagnostics: Diagnostic[] = [];
   const parsed: { file: CompileFile; ast: File }[] = [];
-  for (const file of files) {
+  for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
     if (file.path.endsWith('.json')) continue;
     const p = parse(file.source, file.path);
     diagnostics.push(...p.diagnostics);
@@ -1117,7 +1117,9 @@ function lower(files: CompileFile[]): CompileResult {
     const order = { profile: 0, component: 1, screen: 2 };
     return (
       (order[a.block.kind as keyof typeof order] ?? 3) -
-      (order[b.block.kind as keyof typeof order] ?? 3)
+        (order[b.block.kind as keyof typeof order] ?? 3) ||
+      a.file.path.localeCompare(b.file.path) ||
+      a.block.range.start.offset - b.block.range.start.offset
     );
   });
   let inheritanceResolved = false;

@@ -14,6 +14,10 @@ test('loads the listing IR, lists its screens and renders the picked one', () =>
   expect(nav.textContent).toContain('ListingDetail');
   expect(nav.textContent).toContain('ContactSheet');
 
+  fireEvent.click(screen.getByRole('button', { name: 'ListingDetail' }));
+  fireEvent.change(screen.getByRole('combobox', { name: /Profile/ }), {
+    target: { value: 'ios/iphone-15' },
+  });
   const vp = screen.getByTestId('viewport');
   expect(
     vp.querySelector('[data-id="ListingDetail:attributes"]'),

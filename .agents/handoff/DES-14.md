@@ -104,3 +104,9 @@ Reviewer: Claude (worker), 2026-11-08. Branch `codex/DES-14` @ fd0d17f vs `main`
 ### Suggested order of fixes
 
 B1 and B2 (decide codes with the lead), B3, B4, B5, B6, then B7 fixtures/tests for each, then B9. Re-request review after.
+
+## Fixes (Claude review)
+
+- **B9:** `compile` now sorts source files by path and declarations within each output kind by path then source offset, so output and symbols do not depend on input file order. Removed the ListingDetail test's manual rank ordering and asserted reversed inputs produce identical IR. Reordered the hand IR by regenerating it using naturally sorted paths. Updated IR/preview tests to select ListingDetail and iOS explicitly instead of relying on default array order.
+
+Verification for B9: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
