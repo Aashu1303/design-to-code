@@ -77,6 +77,42 @@ test('ListingDetail creates a stable auto layout tree on all three profiles', ()
   ).toBe(true);
   expect(page.children.map(snapshot)).toMatchSnapshot();
 });
+test.each(['sheet', 'modal'] as const)(
+  'single-screen %s export uses overlay sizing',
+  (presentation) => {
+    const source = structuredClone(bundle);
+    const destination = source.ir.screens.find(
+      (screen) => screen.name === 'ContactSheet',
+    )!;
+    const visit = (elements: import('@dac/compiler').ir.Element[]) => {
+      for (const element of elements) {
+        for (const interaction of element.interactions)
+          if (
+            interaction.action.kind === 'go' &&
+            interaction.action.screen === destination.name
+          )
+            interaction.action.presentation = presentation;
+        visit(element.children);
+      }
+    };
+    for (const screen of source.ir.screens) {
+      visit(screen.elements);
+      for (const state of screen.states)
+        visit(state.effects.map((effect) => effect.element));
+    }
+    const { page, api } = fake();
+    buildFrames(api, page as unknown as PageNode, source, [destination.name]);
+    expect(page.children[0]).toMatchObject({
+      fills: [],
+      paddingTop: 0,
+      paddingRight: 0,
+      paddingBottom: 0,
+      paddingLeft: 0,
+      layoutSizingVertical: 'HUG',
+      layoutSizingHorizontal: presentation === 'modal' ? 'HUG' : 'FIXED',
+    });
+  },
+);
 test('numeric tokens fall back to light IR values and compatible local variables bind', () => {
   const source = structuredClone(bundle);
   source.ir.tokens = [

@@ -1,6 +1,6 @@
 import { actualFidelity } from './actual-fidelity.js';
 import type { FidelityReport } from './fidelity.js';
-import type { ir } from '@dac/compiler';
+import { ir } from '@dac/compiler';
 import type { Bundle } from './index.js';
 import {
   prepareLibrary,
@@ -25,6 +25,7 @@ const keyword = (v: ir.Value | undefined) =>
   v?.kind === 'enum' ? v.value : undefined;
 const font: FontName = { family: 'Inter', style: 'Regular' };
 export const placeholderFont = font;
+const FRAME_GAP = 80;
 
 // All document mutations go through the supplied API; no global Figma state.
 export interface FrameJob {
@@ -40,33 +41,11 @@ export interface FrameJob {
 
 export const pageRight = (page: Pick<PageNode, 'children'>) =>
   page.children.reduce(
-    (right, node) => Math.max(right, (node.x ?? 0) + node.width + 80),
+    (right, node) => Math.max(right, (node.x ?? 0) + node.width + FRAME_GAP),
     0,
   );
 
-export function presentationOf(
-  project: ir.Project,
-  name: string,
-): 'sheet' | 'modal' | undefined {
-  const found = new Set<string>();
-  const walk = (elements: ir.Element[]) => {
-    for (const el of elements) {
-      for (const { action } of el.interactions)
-        if (action.kind === 'go' && action.screen === name)
-          found.add(action.presentation);
-      walk(el.children);
-    }
-  };
-  for (const screen of project.screens) {
-    walk(screen.elements);
-    for (const state of screen.states)
-      walk(state.effects.map((effect) => effect.element));
-  }
-  const only = [...found][0];
-  return found.size === 1 && (only === 'sheet' || only === 'modal')
-    ? only
-    : undefined;
-}
+export const presentationOf = ir.presentationOf;
 
 export function buildFrameJobs(
   api: FrameApi,
@@ -522,10 +501,10 @@ export function buildFrames(
         name: `${screen.name} · ${profile.name}`,
         profile,
         elements: screen.elements,
-        presentation: presentationOf(bundle.ir, screen.name),
+        presentation: ir.presentationOf(bundle.ir, screen.name),
         x,
       });
-      x += profile.viewport.width + 80;
+      x += profile.viewport.width + FRAME_GAP;
     }
   return buildFrameJobs(api, page, bundle, jobs, variables, instanceFor);
 }
