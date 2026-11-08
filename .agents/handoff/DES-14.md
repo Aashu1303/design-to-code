@@ -131,3 +131,9 @@ Verification for B4: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm form
 - **N1/N2/N3/N4:** Documented the current token-use and leaf-name limitations, component-template pin ownership gap, and retained `children` slot prop in `packages/compiler/src/lower/README.md` and the IR README. The IR README explains why `check.ts` allows declared `children` props and that projected elements live separately in `children`.
 
 Verification for B7 and documentation: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+
+- **Module split and cleanup:** Split lowerer code into `symbols.ts`, `declarations.ts`, `templates.ts`, `materialize.ts`, `states.ts`, `diagnostics.ts`, plus shared `syntax.ts` and `types.ts`. `index.ts` now orchestrates the phases. Consolidated component prop names/types/slots into one metadata traversal, shared primitive property metadata, reused the top-level declaration list, removed inline AST type imports and the `toValue` wrapper, and replaced `nameFromElement`'s regex/prefix heuristic with explicit parent-local ids and sibling ordinals.
+- **N5:** Resolved by the template-local id change above.
+- **N4 / `check.ts`:** The `children` property allowance is intentional because component instances include every declared prop. Slot content remains represented in `Element.children`; the IR README now explains the distinction.
+
+Verification after the module split: full `pnpm test` (including preview), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
