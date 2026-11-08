@@ -20,6 +20,7 @@ Bring the listing sample in line with decision 0006: components that would live 
 - packages/compiler/src/figma/** (new: mapping file schema, loader, diagnostics) and the minimal wiring in packages/compiler/src/lower/** and src/index.ts to load it with the project and expose it (e.g. on `CompileResult`)
 - packages/figma-plugin/** (bundle reads keys from the mapping; regenerate the sample bundle)
 - fixtures/errors/** and docs/errors.md (new code(s) for mapping errors, full catalog format)
+- packages/compiler/src/ir/schema.test.ts (only to replace sample composed components with local fixtures; lead-authorized)
 - .agents/handoff/DES-43.md
 
 Do not edit apps/preview/** or packages/cli/** (DES-28 runs in parallel).
