@@ -184,7 +184,7 @@ function Placeholder({ el, parent, snapChild, proto, run, diff }: NodeProps) {
       }}
       {...handlers}
     >
-      <span>
+      <span style={{ overflowWrap: 'anywhere' }}>
         {label(el)}
         {text !== undefined && ` "${text}"`}
       </span>

@@ -52,9 +52,11 @@ function size(
 // span a column parent like most library components; in a Row they hug.
 export function componentSizing(el: ir.Element, parent: Axis): CSSProperties {
   const base = sizing(el, parent);
-  return el.props.width === undefined && parent === 'column'
+  if (el.props.width !== undefined) return base;
+  // In a Row the placeholder may shrink so a row never overflows the screen.
+  return parent === 'column'
     ? { ...base, width: undefined, alignSelf: 'stretch' }
-    : base;
+    : { ...base, minWidth: 0, flexShrink: 1 };
 }
 
 export function sizing(el: ir.Element, parent: Axis): CSSProperties {
@@ -91,7 +93,10 @@ export function primitiveStyle(el: ir.Element, parent: Axis): CSSProperties {
     if (snaps(el)) style.scrollSnapType = `${x ? 'x' : 'y'} mandatory`;
   }
   const overflow = keyword(p('overflow'));
-  if (overflow === 'scroll' && !style.overflowY) style.overflowY = 'auto';
+  if (overflow === 'scroll' && !style.overflowY) {
+    style.overflowY = 'auto';
+    style.overflowX = 'hidden';
+  }
   if (overflow === 'scroll' && !style.scrollSnapType && snaps(el))
     style.scrollSnapType = 'y mandatory';
   if (overflow === 'clip') style.overflow = 'hidden';
