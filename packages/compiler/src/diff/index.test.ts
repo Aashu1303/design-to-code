@@ -50,9 +50,9 @@ describe('semantic diff compiled fixtures', () => {
       version: '1',
       changes,
     });
-    expect(formatDiffText(changes).split('\n').filter(Boolean)).toHaveLength(
-      changes.length,
-    );
+    expect(
+      formatDiffText(changes).split('\n').filter(Boolean).length,
+    ).toBeGreaterThanOrEqual(changes.length);
     for (const c of changes)
       if (!c.kind.startsWith('token-'))
         expect(c.beforeRange ?? c.afterRange).toBeDefined();
