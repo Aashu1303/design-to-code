@@ -70,4 +70,28 @@ Branch: `codex/DES-43` · Worker: Codex · Date: 2026-11-08
 
 ## Review
 
-Pending Claude cross-review.
+Reviewer: Claude (Sonnet 5.5) · 2026-11-08
+
+Checks run: `pnpm --no-bail -r test` (compiler 281, figma-plugin 5, lsp 43, preview 20, mcp 1, vscode 1 pass; cli 1 fail = the known check.test.ts "22 files" vs 23), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` clean; figma-plugin build clean, no tree changes; `pnpm exec dac check fixtures/listing` = 0 errors, 0 warnings in 23 files.
+
+### Blocking
+
+None.
+
+### Non-blocking
+
+- `docs/errors.md:26` intro still says "All DAC001–DAC051 diagnostics ... have severity `error`". Bump to DAC052. DAC052 entry itself has the full catalog format (rule, severity, bad input, exact diagnostic, range notes), and fixture `DAC052-figma.json` is covered by a test.
+- A composed component mapped in `figma.json` (probe: `Card` composed, mapped) is accepted silently. Consider a DAC052 "mapped component is not native" or document that it is allowed.
+- Any file named `figma.json` at any path is treated as the project mapping (`/(^|\/)figma\.json$/`). Fine for now; scope to the DS dir if unrelated JSON appears.
+- Schema errors say e.g. `Invalid Figma mapping: Invalid option: expected one of "text"|...` with no field path; the range points at the key, so OK, but naming the path (`Button.props.label.kind`) would help.
+- `ir/schema.test.ts`: composed fixture is built at module top level with a bare `expect(...)` outside a `test`, and by `source.replace(' native','')` plus appended bodies. Works and keeps all composed coverage (tree, slot marker, prop refs, state effects, descendant ids), but is brittle; a small helper or checked-in composed fixture would be sturdier.
+- Variant/prop rename in `figma.json` is not indexed (handoff notes it). Not verified end to end in LSP; component rename is covered because the reference range is exactly the key text, and LSP loads `.json` sources.
+
+### Verified
+
+- All ten components are `native` with name/props/variants identical to main (IR compared per component; the three converted lost only their bodies). Screens source unchanged; IR screen diffs are only `composed`→`native`, dropped expansion children and shifted prop spans (+7 chars from ` native`). No composed component kept; justified in handoff.
+- Mapping schema (Zod, strict): component key, `variants.<v>.properties` (Figma variant property values), `props.<p>.{name,kind}` with kinds text/boolean/instance swap/variant; README present.
+- Scratch probe (deleted, tree clean) of 12 inputs: empty, `null`, `[]`, truncated, 100k-deep `[`, `__proto__`/`constructor`/`toString` keys, blank key, bad kind, unknown component/variant/prop, native missing, empty components. All gave ranged DAC052 diagnostics, none threw.
+- Bundle `figmaKeys` derive from the mapping (`buildBundle` parses it with `FigmaMapping`, rejects mismatches); sample bundle regenerated with placeholder keys.
+- Symbol index: mapping component keys are non-declaration `component` references with exact key range, file-order independent.
+
