@@ -18,7 +18,8 @@
   "dependencies": {
     "@dac/compiler": "workspace:*",
     "tsx": "^4.23.15",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "@dac/figma-plugin": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.6"
