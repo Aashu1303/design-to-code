@@ -21,3 +21,4 @@ Import the bundle with the Figma plugin in a file that has the Rasoi library ena
 
 - **Bottom bar navigation.** `AppBottomBar` is a native component: its items have no per-item actions, so Pantry, Bills and Balances are separate preview entry points with no authored route between them. The bar only selects which item looks active. Fixing this needs nested control actions in the language, which is a decision-level change (an RFC), not a Rasoi workaround.
 - **Fill height.** Screen roots and scrolling lists use `height: fill` so bottom bars sit at the viewport bottom and long lists scroll in a bounded region.
+- **Option and icon values.** The DS format has no enum or icon registry yet, so a Figma value map can only list values the DS itself uses. AppButton exports `Enabled` and the `Icon/Add` swap only; `disabled`, `loading` and the other 11 icons need that registry before they export correctly.
