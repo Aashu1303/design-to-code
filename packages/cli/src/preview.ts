@@ -2,14 +2,14 @@ import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { createServer } from 'vite';
-
 import type { Io } from './index.js';
 import { dacLive } from './live.js';
 
 const appRoot = resolve(import.meta.dirname, '../../../apps/preview');
 
 export async function startPreview(root: string, port?: number) {
+  // Loaded on demand so check and fmt don't pay for Vite.
+  const { createServer } = await import('vite');
   const server = await createServer({
     root: appRoot,
     plugins: [dacLive(resolve(root))],

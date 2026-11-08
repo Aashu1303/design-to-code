@@ -1,8 +1,14 @@
 import { EventEmitter } from 'node:events';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { expect, test, vi } from 'vitest';
+import { afterAll, expect, test, vi } from 'vitest';
 
 import {
   EVENT,
@@ -15,9 +21,15 @@ import {
 const listing = resolve(import.meta.dirname, '../../../fixtures/listing');
 const screenFile = 'screens/ListingDetail.dac';
 
+const copies: string[] = [];
+afterAll(() => {
+  for (const dir of copies) rmSync(dir, { recursive: true, force: true });
+});
+
 function copy(): string {
   const dir = mkdtempSync(join(tmpdir(), 'dac-live-'));
   cpSync(listing, dir, { recursive: true });
+  copies.push(dir);
   return dir;
 }
 
