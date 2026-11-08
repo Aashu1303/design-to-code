@@ -113,7 +113,7 @@ export function tokenResolver(
             code === 'DAC008' &&
               value.kind === 'name' &&
               !index.matches(expectedType!, value.value).length
-              ? index.leaves(expectedType!)
+              ? [...index.leaves(expectedType!), ...(spec.keywords ?? [])]
               : [],
           ),
         );

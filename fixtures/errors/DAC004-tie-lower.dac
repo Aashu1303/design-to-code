@@ -1,0 +1,10 @@
+use ds@1.0
+component AppButton native
+  props
+    label: Text
+component AppButons native
+  props
+    label: Text
+screen Home
+  targets: [ios/p]
+  AppButon

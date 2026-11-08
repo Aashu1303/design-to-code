@@ -49,6 +49,8 @@ test.each([
   ['label: "OK"', 'icon: ad', 'DAC055', 'add'],
   ['label: "OK"', 'on tap confrim: back', 'DAC057', 'confirm'],
   ['label: "OK"', 'padding: meduim', 'DAC008', 'medium'],
+  ['label: "OK"', 'width: fil', 'DAC008', 'fill'],
+  ['label: "OK"', 'height: hu', 'DAC008', 'hug'],
 ])('%s → %s suggests %s', (from, to, code, replacement) => {
   const source = screen.replace(from, to);
   const result = compile([...files, { path: 'screens/Home.dac', source }]);
@@ -140,4 +142,49 @@ test('part spelling range distinguishes event and part with the same spelling', 
   ]).diagnostics[0]!;
   expect(d.suggestion?.replacement).toBe('taps');
   expect(d.suggestion?.range.start.offset).toBe(source.indexOf('tap:'));
+});
+
+test.each([
+  ['leading: Foo', 'DAC004'],
+  ['leading: AppButton.primray', 'DAC009'],
+  ['leading: [Foo, AppButton.primray]', 'DAC004', 'DAC009'],
+])('unknown elements still check references in %s', (property, ...codes) => {
+  const source = screen
+    .replace('AppButton.primary', 'Missing')
+    .replace('label: "OK"', property);
+  const result = compile([...files, { path: 'screens/Home.dac', source }]);
+  expect(result.diagnostics.map((d) => d.code)).toEqual(['DAC004', ...codes]);
+});
+
+test.each([
+  ['near', 'AppButton'],
+  ['tie', undefined],
+])('DAC004 %s fixture preserves suggestion data', (kind, replacement) => {
+  const source = readFileSync(
+    new URL(
+      `../../../../fixtures/errors/DAC004-${kind}-lower.dac`,
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const result = compile([
+    { path: 'fixture.dac', source },
+    {
+      path: 'profile.dac',
+      source: 'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+    },
+  ]);
+  expect(result.diagnostics).toHaveLength(1);
+  const d = result.diagnostics[0]!;
+  expect(d.code).toBe('DAC004');
+  if (replacement) {
+    expect(d.hint).toBe('Did you mean `AppButton`?');
+    expect(d.suggestion).toEqual({ replacement, range: d.range });
+    expect(source.slice(d.range.start.offset, d.range.end.offset)).toBe(
+      'AppButon',
+    );
+  } else {
+    expect(d.hint).toBe('Use a declared component or declare this component.');
+    expect(d.suggestion).toBeUndefined();
+  }
 });
