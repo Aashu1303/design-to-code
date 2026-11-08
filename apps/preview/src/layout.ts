@@ -52,6 +52,10 @@ function size(
 // span a column parent like most library components; in a Row they hug.
 export function componentSizing(el: ir.Element, parent: Axis): CSSProperties {
   const base = sizing(el, parent);
+  // A filling placeholder grows from its own label width, so siblings sized by
+  // their (wide) placeholder labels cannot squeeze it to nothing.
+  if (keyword(el.props.width?.value) === 'fill' && parent === 'row')
+    return { ...base, flexBasis: 'auto' };
   if (el.props.width !== undefined) return base;
   // In a Row the placeholder may shrink so a row never overflows the screen.
   return parent === 'column'

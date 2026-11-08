@@ -29,6 +29,7 @@ screen Balances
           MemberAvatar
             initials: "RS"
           AppText.body
+            width: fill
             text: "Rohan Sharma"
           AmountText.owedToYou
             amount: "₹642.00"
@@ -39,6 +40,7 @@ screen Balances
           MemberAvatar
             initials: "MR"
           AppText.body
+            width: fill
             text: "Meera Rao"
           AmountText.owedToYou
             amount: "₹305.75"
@@ -49,6 +51,7 @@ screen Balances
           MemberAvatar
             initials: "AS"
           AppText.body
+            width: fill
             text: "Asha Singh"
           AmountText.youOwe
             amount: "₹1,284.50"
