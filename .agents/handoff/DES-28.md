@@ -33,3 +33,23 @@ pnpm install
 pnpm exec dac preview fixtures/listing     # edit fixtures/listing/screens/*.dac and save
 pnpm test && pnpm lint && pnpm typecheck && pnpm format:check
 ```
+
+## Review
+
+Codex, 2026-11-08: reviewed `git diff main...HEAD` against the brief and AGENTS.md. **No blocking findings.**
+
+### Non-blocking
+
+- **N1 — Dependency architecture:** `packages/cli/src/index.ts:8` eagerly imports preview and consequently Vite, even for check/fmt. Vite and its bundler/native dependencies become mandatory CLI install weight. No declared package or TS-reference cycle exists (`preview -> cli -> compiler`), but `packages/cli/src/preview.ts:10` reaches back into the app by repository-relative path, coupling CLI execution to this checkout. Acceptable for the current private workspace; before distribution, lazy-load preview and bundle its assets or extract a preview-server package with a small shared protocol module. The app's CLI dependency is for protocol types/tests and could disappear with that extraction. Vite reasonably reuses the existing app server; a bespoke websocket/static server reduces weight but adds maintenance. The config-loader limitation does not require this ownership structure permanently.
+- **N2 — Inherited color conversion gap:** `apps/preview/src/tokens.ts:51` emits `color(lab ...)`, `color(oklch ...)`, and `color(hsl ...)` for valid IR colors lacking an opaque hex fallback. Those spaces require dedicated CSS functions and appropriate channel units. Confirmed all three generated backgrounds are rejected by jsdom CSS parsing. Compiler schemas accept these spaces. This existed in the old DTCG adapter, so defer rather than block DES-28; cover conversion and alpha colors in follow-up tests.
+- **N3 — Test hygiene/coverage:** `packages/cli/src/live.test.ts:19` creates fixture copies without removing them; add teardown. The selection test in `apps/preview/src/App.test.tsx` chooses ContactSheet (no states) and conditionally skips state verification. Explicitly choose ListingDetail/saved. Mocked watcher tests should be complemented by a real websocket integration check for releases.
+
+### Verification
+
+- `pnpm test` passed (402 tests, including 63 CLI and 23 preview); lint, typecheck and format:check all passed. Environment limitation: installed Node 26.12.0 differs from `.nvmrc` 26.13.0; that version was not available in the nvm location. pnpm is pinned 12.16.1.
+- Started `pnpm exec dac preview --port 5198 <temporary listing copy>` and connected a real Vite HMR websocket using its token and `dac:ready`. Four screens arrived initially. Actual writes reached `dac:update` in **47–144 ms**: broken DAC 137 ms, repaired/edited DAC 106 ms, malformed token JSON 144 ms, repaired/edited dark JSON 112 ms, restorations 94/47 ms. This proves save-to-websocket latency, not browser paint latency.
+- Broken DAC and JSON saves set stale, retained deeply equal last-good IR, and reported file:line:column/code/message/hint. Examples: DAC004 at 6:3 and DAC051 at 1:2. Repairs cleared diagnostics.
+- Rendered websocket-delivered IR through App in jsdom with ListingDetail/saved/android-compact/dark selected. Screen, actual saved state, device and theme survived rerender and remount; viewport stayed 360px. The edited dark IR token `#123456` became the viewport's `--dac-color-background`. Existing overlay tests passed. Scripted DOM verification, not a browser screenshot/paint measurement.
+- Rule 4 satisfied: browser reads pushed IR and uses the IR state helper; raw project/DTCG reads remain server-side. Browser DTCG parsing was removed.
+- `pnpm --filter @dac/preview dev` invokes the same command with the listing default. Its sandboxed bind was denied; the authorized preview command above successfully exercised the server implementation.
+- SIGTERM to the exact preview listener PID produced exit 0; lsof confirmed port 5198 closed. Reviewer scripts, temporary fixture copy and check logs deleted. No source/fixture edits or other agents.
