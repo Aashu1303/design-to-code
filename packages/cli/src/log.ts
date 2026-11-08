@@ -1,7 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
-import { Repo, formatHistory, screenHistory } from './history.js';
+import { Repo, formatHistory, screenHistory } from '@dac/history';
 import type { Io } from './index.js';
 
 export function log(args: string[], io: Io): number {

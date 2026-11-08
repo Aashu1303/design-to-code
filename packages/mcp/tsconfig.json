@@ -11,7 +11,7 @@
       "path": "../compiler"
     },
     {
-      "path": "../cli"
+      "path": "../history"
     }
   ]
 }

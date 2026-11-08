@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { formatDiffJson } from '@dac/compiler';
 import type { Diagnostic } from '@dac/compiler';
 
-import { Repo, compare } from './history.js';
+import { Repo, compare } from '@dac/history';
 import type { Io } from './index.js';
 
 const isDir = (p: string) => existsSync(p) && statSync(p).isDirectory();

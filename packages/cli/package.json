@@ -6,8 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./live": "./src/live.ts",
-    "./files": "./src/files.ts",
-    "./history": "./src/history.ts"
+    "./files": "./src/files.ts"
   },
   "scripts": {
     "test": "vitest run src",
@@ -20,7 +19,8 @@
     "@dac/compiler": "workspace:*",
     "tsx": "^4.23.15",
     "vite": "^8.3.6",
-    "@dac/figma-plugin": "workspace:*"
+    "@dac/figma-plugin": "workspace:*",
+    "@dac/history": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.6"

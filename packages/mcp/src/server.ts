@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
-import { GitError, Repo, screenHistory } from '@dac/cli/history';
+import { GitError, Repo, screenHistory } from '@dac/history';
 
 import {
   diagnosticsJson,
