@@ -44,4 +44,26 @@ Full gate ran in hc terminal `des38-checks` / `t2k`, exit 0. Commits required sa
 
 ## Review
 
-Pending lead-assigned Claude cross-review. Worker stopped after handoff/report as instructed.
+Reviewer: claude. Ran `pnpm test` (all pass, plugin 35), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, plugin build: all green. Read `library.ts`, the `frames.ts`/`main.ts`/`index.ts` diff and the fake API in `frames.test.ts`.
+
+### Blocking
+
+- **TEXT `setProperties` needs loaded fonts.** In real Figma, setting a TEXT component property on an instance writes the nested text layer's characters and throws on unloaded fonts. Only `placeholderFont` is loaded (`main.ts:42`), so every mapped text prop on a real library instance would fall back to a placeholder. The fake does not model this, so tests pass. Fix: before `setProperties` (in `prepareLibrary` after import), collect `findAllWithCriteria({types:['TEXT']})` fonts on each imported main component (skip `figma.mixed`, load each `fontName`) via `figma.loadFontAsync`, then build. Add a fake font-loaded check so the failure is reproducible. Given no real-library smoke test has run, do one manual run before calling DES-38 done.
+
+### Non-blocking
+
+- **Partial variant selection ignores the default.** `component()` returns the first candidate matching the mapped values. When the mapping specifies only some variant properties, unspecified ones should come from `defaultVariant`, not set order. Prefer `defaultVariant` if it matches, else first match (`library.ts` `component`).
+- **Sibling variant lookup relies on `node.parent`.** For a key imported via `importComponentByKeyAsync` the parent being the set is plausible but unverified for remote nodes. Redundant with the `setProperties` variant call, which is the reliable path. Consider selecting the base via the set and letting `setProperties` switch variants, and treat a missing parent as "use setProperties".
+- **Forced HUG overrides library sizing.** `frames.ts` sets HUG/FIXED on every instance, discarding the library component's own sizing (fixed-width cards, fill buttons). Better: leave the instance's inherited sizing unless the IR says `fill` or a fixed token. Hug is only right when the IR explicitly asks for it, and the IR has no explicit hug.
+- **Slot parents fall back: acceptable for now, matches decision 0006 intent.** Placing children inside a library instance needs mapping metadata (slot name or INSTANCE_SWAP target) that does not exist; guessing would break fidelity. Cost: Sheet and NavBar (the commonest native-with-children) are never real instances, so the "real components" goal is partly unmet for chrome. Follow-up ticket: mapping `slot` entry (frame/swap name), with instances' children placed there, or a documented sibling-layer strategy. Keep the explicit report line (present).
+- **Fake API gaps.** Does not model: unloaded fonts (above), hidden/exposed nested props, `parent` null on remote variants, `INSTANCE_SWAP` preferred-values, set vs component key mismatch is modeled (good). Instance swap check is only an `id:` prefix. Suffix `#live:123` is a constant, so suffix-drift is only covered by the stale-suffix test.
+- **Wasted imports.** `prepareLibrary` imports keys for slot-parent elements that always fall back. Harmless, but cheap to skip.
+- **Failed import probes twice.** Component then set import on every miss; fine, cached per key.
+
+### Checked and OK
+
+- Component vs set import: component first, set fallback; caching per key per run including failures.
+- Property resolution: exact name, else unique base-name+type match; ambiguity fails safely; VARIANT names plain; TEXT/BOOLEAN/INSTANCE_SWAP suffixed; swap value is the node id, never the key.
+- Failures never abort: instance removed, labelled `dacStatus=unmapped` placeholder, report lists id, file:line, reason, counts split instances/placeholders. Removed-node guard in rollback present.
+- Async work happens before sync layout, inside the existing busy/`setCurrentPageAsync` flow.
+- Bundle validation relaxed for missing native mappings (fallback) while `buildBundle` still requires them.
