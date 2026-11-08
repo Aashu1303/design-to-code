@@ -80,3 +80,36 @@ Rebased on main (DES-47 merged). Blocking 1-3 fixed in `examples/rasoi/ds/figma.
 - **Regression:** `packages/figma-plugin/src/rasoi.test.ts`. Compiles `examples/rasoi`, builds a mock library from hard-coded Figma property names and options (not from `figma.json`), runs `buildFlow`. Asserts 0 fallbacks/placeholders, instance count matches, BillDetail approved → `State=Approved` and "3 of 3 approved", `Back=true`, `Selected=Equal/Pantry/Bills/Balances`, `State=Enabled`, Icon/Add swap, nested chip/amount/dialog labels set with no `dacGap`.
 
 Not done: browser render check (no browser here). Verified: `pnpm test`, `lint`, `typecheck`, `format:check` pass.
+
+## Re-review
+
+Codex, 2026-11-09. **Verdict: approved with non-blocking follow-ups.** Reviewed `git diff main...HEAD`, the brief, supplied Figma JSON and both fix rounds. No code modified.
+
+### Earlier findings
+
+- **Blocking 1 resolved for the authored project:** value maps cover the enum values used by these screens; DES-47 converts Bool axes to the exact Figma strings `true`/`false`. MemberAvatar, SplitSelector and AppBottomBar declarations carry their mapped values. AppButton's additional state options remain the documented limitation below.
+- **Blocking 2 resolved:** AppButton's default `add` asset maps to the exact published Icon/Add key; importer regression verifies the resulting node-id swap, including buttons with the icon hidden.
+- **Blocking 3 resolved:** ApprovalBanner.status maps all three exact State values. The importer regression verifies Pending in the base BillDetail and Approved plus “3 of 3 approved” in its approved state.
+- **Blocking 4 resolved:** `examples/rasoi/screens/BillDetail.dac:15` authors `on tap: back`; Bills still authors `go BillDetail`. This establishes the authored return route (no live interaction check claimed).
+- **Non-blocking 1 resolved:** CLI test compares all 22 keys with independent literal keys. The importer regression is independent of `figma.json` for its acceptance oracle: although it compiles the mapping as input and calls `library(bundle)`, it immediately clears that helper's generated entries and replaces them with literal published keys, property names/types, variant options and exposed-layer definitions. Import callbacks use that same cleared/repopulated map. FakeSet validates combinations against those independent options. All literals agree with the supplied Figma JSON. This exercises the screen-used subset with synthetic fonts/layout/defaults, rather than proving live Figma behavior.
+- **Non-blocking 2 addressed by the explicitly offered documentation alternative:** `examples/rasoi/README.md:22` explains separate top-level picker entry points and lack of nested destination actions.
+- **Non-blocking 3 partially resolved:** Pantry, Bills, BillDetail and Balances have fill-height roots and bounded fill lists. Pantry.empty has only the root fix; see below. Visual placement remains unverified.
+- **Non-blocking 4 remains open:** neither fix round adds browser rendering evidence; see below.
+
+### Mapping verification
+
+Independently checked all 22 component keys and slots, every static variant option, and all 51 prop mappings against `.agents/tasks/DES-48-figma.json`. All value-map outputs are exact supplied variant options or published icon keys. All five nested mappings agree with exposed-layer names and property names/types: ExpiryChip label, AmountText amount/tone, Confirm button label and Cancel button label. AmountText tone options agree with that component's supplied Tone axis. Bool axes correctly need no explicit value maps after DES-47. No mapping discrepancy found.
+
+### Blocking
+
+None for the current authored screens.
+
+### Non-blocking
+
+- `examples/rasoi/screens/Pantry.empty.dac:13` — The replacement tree gives its root `height: fill`, but StateViews and the bottom bar remain content-sized siblings without an expanding content region. The bar therefore still follows empty-state content instead of being pushed to the bottom. **Fix:** add a fill-height content region or supported expanding spacer before the bar, then verify at 360×800. This is the remaining part of earlier Non-blocking 3.
+- `.agents/handoff/DES-48.md:82` — Browser verification remains unperformed. Importer tests and HTTP 200 do not meet the brief's visual-rendering criterion. **Fix:** inspect all seven screen entries, approved state, sheet and modal; record concrete results, including bounded scrolling and bottom-bar placement. Keep that acceptance criterion open until then.
+- `examples/rasoi/ds/components/AppButton.dac:7` — Published Disabled/Loading states and icons other than Add remain unsupported by this example's maps, as disclosed in round 2. Current screens use only Enabled/Add, so their imports succeed. **Fix:** document the restriction in the example README; a later DS/compiler integration can make additional values expressible and add independent importer cases. Do not claim complete support for every published option.
+
+### Verification
+
+Passed `pnpm exec dac check examples/rasoi` (0 errors, 0 warnings, 36 files), `pnpm exec dac fmt --check examples/rasoi`, full `pnpm test` (921 tests, including all four new importer cases), `pnpm lint`, `pnpm typecheck`, and `pnpm format:check`. Environment caveat: pnpm is the pinned 12.16.1, but the only installed Homebrew Node is 26.12.0; `.nvmrc` requests 26.13.0. These results do not claim validation on the pinned Node version. No live Figma or browser visual verification performed.
