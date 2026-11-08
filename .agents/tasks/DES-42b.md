@@ -15,6 +15,7 @@ Finish the editor experience now that design-system rules are complete (DES-17/1
 
 ## Allowed files
 - packages/lsp/**
+- packages/compiler/src/** (lead-authorized after review B1): only to export a public, documented metadata/validation API the server needs (primitive names, props, types, defaults; token candidates for a prop with category + type compatibility; component-reference compatibility; enum values; slot accepted types), implemented once in the compiler and used by the compiler itself; no behaviour change
 - .agents/handoff/DES-42b.md
 
 Do not edit packages/compiler/** (if the compiler lacks something, work around it in the server and list it), packages/figma-plugin/** or packages/cli/**.
