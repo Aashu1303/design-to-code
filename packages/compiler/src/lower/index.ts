@@ -4,6 +4,7 @@ import { resolveDeclarations, topLevelBlocks } from './declarations.js';
 import { astValue, createTemplateBuilder } from './templates.js';
 import {
   expand,
+  makeRematerializer,
   materialize,
   resolveComponentInheritance,
 } from './materialize.js';
@@ -25,8 +26,6 @@ import {
   Project,
   type Component,
   type Element,
-  type Interaction,
-  type Property as IRProperty,
   type VariantDecl,
   type LiteralValue,
   type State as IRState,
@@ -41,7 +40,8 @@ import {
 function lower(files: CompileFile[]): CompileResult {
   const diagnostics: Diagnostic[] = [];
   const parsed: { file: CompileFile; ast: File }[] = [];
-  for (const file of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
+  const sortedFiles = [...files].sort((a, b) => a.path.localeCompare(b.path));
+  for (const file of sortedFiles) {
     if (file.path.endsWith('.json')) continue;
     const p = parse(file.source, file.path);
     diagnostics.push(...p.diagnostics);
@@ -49,9 +49,7 @@ function lower(files: CompileFile[]): CompileResult {
   }
   const symbols = [
     ...collectSymbols(parsed),
-    ...collectTokenSymbols(
-      [...files].sort((a, b) => a.path.localeCompare(b.path)),
-    ),
+    ...collectTokenSymbols(sortedFiles),
   ];
   const explicitPinRanges = new Map<string, Name>();
   for (const { file, ast } of parsed)
@@ -205,10 +203,7 @@ function lower(files: CompileFile[]): CompileResult {
           name: name(p.name),
           type: propType(p.type),
           default: p.default
-            ? (astValue(
-                p.default,
-                p.type?.name.text,
-              ) as LiteralValue)
+            ? (astValue(p.default, p.type?.name.text) as LiteralValue)
             : null,
           inheritedFrom: null,
           span: p.range,
@@ -259,42 +254,12 @@ function lower(files: CompileFile[]): CompileResult {
         ? `${name(b.name)}.${b.variant.text}`
         : name(b.name);
       screenTemplates.set(screenIrName, templatesByPin);
-      const rematerialize = (
-        original: Element,
-        overrideProps: Record<string, IRProperty>,
-        overrideInteractions: Interaction[],
-      ): Element => {
-        const sourceTemplate = templatesByPin.get(original.id);
-        if (!sourceTemplate)
-          return {
-            ...original,
-            props: { ...original.props, ...overrideProps },
-            interactions: [...original.interactions, ...overrideInteractions],
-          };
-        const props = { ...sourceTemplate.props };
-        for (const [key, property] of Object.entries(overrideProps))
-          props[key] = {
-            value: property.value as TemplateValue,
-            span: property.span,
-          };
-        const interactions = [
-          ...sourceTemplate.interactions.filter(
-            (current) =>
-              !overrideInteractions.some(
-                (next) => next.trigger === current.trigger,
-              ),
-          ),
-          ...overrideInteractions,
-        ];
-        const rebuilt = expand(
-          { ...sourceTemplate, props, interactions },
-          components,
-          componentRoots,
-          original.id,
-          screenBase,
-        );
-        return { ...rebuilt, props: { ...rebuilt.props, ...overrideProps } };
-      };
+      const rematerialize = makeRematerializer(
+        templatesByPin,
+        screenBase,
+        components,
+        componentRoots,
+      );
       const states: IRState[] = kids(b, 'state').map((st) => {
         const lowered = lowerOverrides(
           kids(st, 'group'),
@@ -316,7 +281,7 @@ function lower(files: CompileFile[]): CompileResult {
         };
       });
       screens.push({
-        name: b.variant ? `${name(b.name)}.${b.variant.text}` : name(b.name),
+        name: screenIrName,
         variantOf: b.variant
           ? {
               base: name(b.name),
@@ -353,43 +318,12 @@ function lower(files: CompileFile[]): CompileResult {
         'DAC011',
         undefined,
         expectedTypeFor,
-        (original, overrideProps, overrideInteractions) => {
-          const sourceTemplate = screenTemplates
-            .get(base.name)
-            ?.get(original.id);
-          if (!sourceTemplate)
-            return {
-              ...original,
-              props: { ...original.props, ...overrideProps },
-              interactions: [...original.interactions, ...overrideInteractions],
-            };
-          const templateProps = { ...sourceTemplate.props };
-          for (const [key, property] of Object.entries(overrideProps))
-            templateProps[key] = {
-              value: property.value as TemplateValue,
-              span: property.span,
-            };
-          const interactions = [
-            ...sourceTemplate.interactions.filter(
-              (current) =>
-                !overrideInteractions.some(
-                  (next) => next.trigger === current.trigger,
-                ),
-            ),
-            ...overrideInteractions,
-          ];
-          const rebuilt = expand(
-            { ...sourceTemplate, props: templateProps, interactions },
-            components,
-            componentRoots,
-            original.id,
-            base.name,
-          );
-          return {
-            ...rebuilt,
-            props: { ...rebuilt.props, ...overrideProps },
-          };
-        },
+        makeRematerializer(
+          screenTemplates.get(base.name) ?? new Map(),
+          base.name,
+          components,
+          componentRoots,
+        ),
       );
       variant.elements = lowered.elements;
     }
@@ -405,47 +339,16 @@ function lower(files: CompileFile[]): CompileResult {
         'DAC031',
         variant.name,
         expectedTypeFor,
-        (original, overrideProps, overrideInteractions) => {
-          const sourceTemplate = screenTemplates
-            .get(
-              variant.variantOf!.form === 'replacement'
-                ? variant.name
-                : base.name,
-            )
-            ?.get(original.id);
-          if (!sourceTemplate)
-            return {
-              ...original,
-              props: { ...original.props, ...overrideProps },
-              interactions: [...original.interactions, ...overrideInteractions],
-            };
-          const templateProps = { ...sourceTemplate.props };
-          for (const [key, property] of Object.entries(overrideProps))
-            templateProps[key] = {
-              value: property.value as TemplateValue,
-              span: property.span,
-            };
-          const interactions = [
-            ...sourceTemplate.interactions.filter(
-              (current) =>
-                !overrideInteractions.some(
-                  (next) => next.trigger === current.trigger,
-                ),
-            ),
-            ...overrideInteractions,
-          ];
-          const rebuilt = expand(
-            { ...sourceTemplate, props: templateProps, interactions },
-            components,
-            componentRoots,
-            original.id,
-            base.name,
-          );
-          return {
-            ...rebuilt,
-            props: { ...rebuilt.props, ...overrideProps },
-          };
-        },
+        makeRematerializer(
+          screenTemplates.get(
+            variant.variantOf!.form === 'replacement'
+              ? variant.name
+              : base.name,
+          ) ?? new Map(),
+          base.name,
+          components,
+          componentRoots,
+        ),
       );
       return {
         name: state.name,
@@ -645,7 +548,7 @@ function lower(files: CompileFile[]): CompileResult {
   };
   try {
     return { project: Project.parse(project), diagnostics, symbols };
-  } catch (e) {
+  } catch {
     const location =
       decls.find(({ block }) => block.kind === 'element')?.block ??
       decls.find(({ block }) => block.kind === 'component')?.block ??
@@ -673,7 +576,7 @@ function lower(files: CompileFile[]): CompileResult {
 export function compile(files: CompileFile[]): CompileResult {
   try {
     return lower(files);
-  } catch (error) {
+  } catch {
     const file = [...files].sort((a, b) => a.path.localeCompare(b.path))[0];
     if (!file) return { diagnostics: [], symbols: [] };
     const range: SourceRange = {

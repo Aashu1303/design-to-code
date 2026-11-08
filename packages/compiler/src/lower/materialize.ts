@@ -2,8 +2,10 @@ import type { Diagnostic, SourceRange } from '../diagnostics.js';
 import type {
   Component,
   Element,
+  Interaction,
   Property as IRProperty,
   TemplateElement,
+  TemplateValue,
 } from '../ir/index.js';
 import type { CompileFile } from './types.js';
 import { diagnostic } from './diagnostics.js';
@@ -16,6 +18,50 @@ export function expand(
   screenBase: string,
 ): Element {
   return materialize(t, id, components, roots, undefined, {}, screenBase, true);
+}
+
+export function makeRematerializer(
+  templates: Map<string, TemplateElement>,
+  screenBase: string,
+  components: Component[],
+  roots: Map<string, TemplateElement>,
+) {
+  return (
+    original: Element,
+    overrideProps: Record<string, IRProperty>,
+    overrideInteractions: Interaction[],
+  ): Element => {
+    const source = templates.get(original.id);
+    if (!source)
+      return {
+        ...original,
+        props: { ...original.props, ...overrideProps },
+        interactions: [...original.interactions, ...overrideInteractions],
+      };
+    const props = { ...source.props };
+    for (const [key, property] of Object.entries(overrideProps))
+      props[key] = {
+        value: property.value as TemplateValue,
+        span: property.span,
+      };
+    const interactions = [
+      ...source.interactions.filter(
+        (current) =>
+          !overrideInteractions.some(
+            (next) => next.trigger === current.trigger,
+          ),
+      ),
+      ...overrideInteractions,
+    ];
+    const rebuilt = expand(
+      { ...source, props, interactions },
+      components,
+      roots,
+      original.id,
+      screenBase,
+    );
+    return { ...rebuilt, props: { ...rebuilt.props, ...overrideProps } };
+  };
 }
 
 export function resolveComponentInheritance(
