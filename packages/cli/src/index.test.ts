@@ -66,7 +66,7 @@ test('dac bin runs through the declared dependencies', () => {
   const listing = new URL('../../../fixtures/listing', import.meta.url)
     .pathname;
   const output = execFileSync(
-    join(cli, 'node_modules/.bin/dac'),
+    join(cli, 'bin/dac.mjs'),
     ['fmt', '--check', listing],
     {
       encoding: 'utf8',
