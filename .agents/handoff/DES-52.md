@@ -41,4 +41,20 @@ The lead owns cross-review, `docs/handoff.md`, Linear updates and merge; none we
 
 ## Review
 
-Pending Claude cross-review by the lead.
+Reviewer: Claude (cross-review, 2026-11-09). Verdict: **approve with non-blocking follow-ups**. Nothing blocks merge.
+
+Verified: `pnpm test` (875 pass), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` all green; `dac check examples/rasoi` 0 errors / 0 warnings in 38 files. Files outside the allowed list are exactly the three approved version-only migrations (`fixtures/listing/ir/ListingDetail.ir.json`, `packages/figma-plugin/fixtures/listing.bundle.json`, `packages/cli/src/live.test.ts`). Checked against 0007: spec/EBNF, parser + formatter round trip, DAC057-062 (each has a failing fixture, a test and an errors.md entry), IR 0.3 + JSON schema, `(element, trigger, part)` diff identity, state overrides by `(trigger, part)`, LSP completion/hover, MCP parts, mapping DAC052, plugin exact-path resolution after variant switch, cleanup of removed reactions (also on unchanged frames), gaps reported and never moved to root, mapping in frame hash, Rasoi wiring (tabs, `back`, dialog buttons, layer paths as briefed).
+
+### Blocking
+
+None.
+
+### Non-blocking
+
+1. `docs/spec.md:140` renumbered Slots 3.2.4 -> 3.2.5 but left stale refs: `docs/spec.md:238` ("section 3.2.4") and eight `Rule: spec §3.2.4` lines in `docs/errors.md` (DAC022-DAC029 range, lines ~555-713) now point at Parts. Fix: change those to §3.2.5 (or insert Parts as 3.2.5 and keep Slots 3.2.4 to avoid churn).
+2. `docs/errors.md:1351-1369`: new DAC057-062 entries drop the `Rule: spec §... Severity:` line the older entries use, and there are two blank lines before DAC057. Fix: add `Rule: spec §3.2.4 / §6. Severity: error.` to each and remove the extra blank line.
+3. `apps/preview/src/Render.tsx` (`PartButton`, ~L170-196; `useInteractions` ~L104): a part with only `longpress` gets no `onClick`, so a click on its button bubbles to the parent's bare `tap` and navigates; likewise a part `tap` pointerdown bubbles to a bare `longpress` timer on the parent. Bare `tap` and part `longpress` are legal together (DAC061 is per trigger). Fix: `stopPropagation` on click/pointerdown in `PartButton` always, and add a test (bare tap + part longpress). Also the placeholder is `role="button"` with nested `<button>`s (nested-interactive a11y); consider dropping role/tabIndex from the placeholder when it has part buttons.
+4. `packages/compiler/src/lower/parts.ts:505-511` and `packages/compiler/src/lower/index.ts:~713`: `validateParts` only runs when no earlier errors exist, so part errors appear only after other errors are fixed. Acceptable, but note it in `docs/errors.md`, or run it unconditionally on partial output.
+5. DAC058 "composed declaration attempts a parts block" (`declarations.ts:~318`) has no dedicated fixture; the DAC058 fixture covers only the partless-native action case. Fix: add a second case (or `DAC058-composed.json`) and a test.
+6. `packages/figma-plugin/src/flow.ts:~337` treats a `visible === false` target as a gap ("hidden target"). This follows the spec text but is not in decision 0007 item 5 (missing/ambiguous only). Keep, but mention in 0007 or the plugin README so designers know why a hidden layer gives a gap.
+7. Real Figma still unverified (as the worker noted): `setReactionsAsync` and `setPluginData('dacReactions')` on nested instance sublayers. If Figma rejects either, the write error path reports a gap rather than silently succeeding, which is the right failure mode. The lead should run the desktop smoke test before relying on it.
