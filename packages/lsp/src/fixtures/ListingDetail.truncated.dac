@@ -1,0 +1,19 @@
+use acme-ds@3.2
+
+screen ListingDetail
+  targets: [ios/iphone-15, android/compact, web/desktop]
+
+  NavBar
+    title: "Listing"
+    leading: back
+    IconButton
+      id: save
+      icon: heart
+      on tap: state saved
+
+  Stack
+    gap: sm
+    Button.primary
+      label: "Contact owner"
+      on tap: go ContactSheet as sheet
+    Text.tit
