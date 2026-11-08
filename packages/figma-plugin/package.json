@@ -8,7 +8,8 @@
     "test": "vitest run src",
     "typecheck": "tsc -b",
     "build": "node build.mjs",
-    "sample": "node build.mjs --sample && prettier --write fixtures/listing.bundle.json"
+    "sample": "node build.mjs --sample && prettier --write fixtures/listing.bundle.json",
+    "package": "node scripts/package.mjs"
   },
   "dependencies": {
     "@dac/compiler": "workspace:*",

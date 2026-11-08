@@ -1,0 +1,94 @@
+name: Component release
+
+on:
+  push:
+    tags: ['*-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing component tag to release
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  pick-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      runner: ${{ steps.pick.outputs.runner }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+        run: |
+          runner='"ubuntu-latest"'
+          if [ -n "$GH_TOKEN" ]; then
+            online=$(gh api "repos/${{ github.repository }}/actions/runners" \
+              --jq '[.runners[] | select(.status == "online" and ([.labels[].name] | index("self-hosted")))] | length' \
+              || echo 0)
+            if [ "${online:-0}" -gt 0 ]; then
+              runner='["self-hosted"]'
+            fi
+          fi
+          echo "Using runner: $runner"
+          echo "runner=$runner" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: pick-runner
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - id: info
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
+          node scripts/release-info.mjs "$TAG"
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - env:
+          COMPONENT: ${{ steps.info.outputs.component }}
+        run: node scripts/build-release.mjs "$COMPONENT"
+      - env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: node scripts/smoke-release.mjs "$TAG"
+      - name: Publish component release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          DESTINATION_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
+          SOURCE_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          ASSET: ${{ steps.info.outputs.asset }}
+          TITLE: ${{ steps.info.outputs.title }}
+          COMPONENT: ${{ steps.info.outputs.component }}
+        run: |
+          if [[ "$RELEASE_REPO" != "$SOURCE_REPO" && -z "$DESTINATION_TOKEN" ]]; then
+            echo "RELEASE_TOKEN is required for an external RELEASE_REPO" >&2
+            exit 1
+          fi
+          flags=(--latest=false)
+          if [[ "$COMPONENT" == cli && "$TAG" != *-v*-* ]]; then flags=(--latest); fi
+          if [[ "$TAG" == *-v*-* ]]; then flags+=(--prerelease); fi
+          if [[ "$RELEASE_REPO" == "$SOURCE_REPO" ]]; then flags+=(--verify-tag); fi
+          gh release create "$TAG" "$ASSET" --repo "$RELEASE_REPO" --title "$TITLE" --notes-file dist-release-notes.md "${flags[@]}"

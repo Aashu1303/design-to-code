@@ -121,3 +121,14 @@ pnpm lint
 pnpm typecheck
 pnpm format:check
 ```
+
+## Install
+
+Download the component you need from its release stream:
+
+- [VS Code / Cursor extension](https://github.com/Aashu1303/design-to-code/releases?q=vscode-v): install the VSIX.
+- [Figma plugin](https://github.com/Aashu1303/design-to-code/releases?q=figma-plugin-v): unzip and import the manifest in Figma desktop.
+- [Zed extension](https://github.com/Aashu1303/design-to-code/releases?q=zed-v): extract and Install Dev Extension.
+- [CLI, language server and MCP server](https://github.com/Aashu1303/design-to-code/releases?q=cli-v): `npm i -g ./dac-cli-<version>.tgz` (Node 26.13.x).
+
+See [releasing](docs/releasing.md) for builds and an optional public release repository.
