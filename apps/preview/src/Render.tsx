@@ -293,7 +293,7 @@ export function DeviceFrame({
               aria-hidden="true"
               style={{
                 position: 'absolute',
-                inset: `auto 0 ${profile.safeArea.bottom}px`,
+                inset: 'auto 0 0',
                 height: profile.safeArea.bottom,
                 width: profile.viewport.width,
                 background: 'rgba(0, 0, 0, 0.06)',

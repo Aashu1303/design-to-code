@@ -204,7 +204,9 @@ test('frames draw platform chrome, preserve state/theme across all devices, and 
       ),
   ).toBe(true);
   expect(screen.getAllByTestId('status-bar')).toHaveLength(2);
-  expect(screen.getAllByTestId('home-indicator')).toHaveLength(1);
+  const indicator = screen.getAllByTestId('home-indicator');
+  expect(indicator).toHaveLength(1);
+  expect(indicator[0]!.style.bottom).toBe('0px');
   expect(screen.getAllByTestId('browser-chrome')).toHaveLength(1);
   fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), {
     target: { value: '0.5' },
