@@ -114,3 +114,10 @@ Verification for B9: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:ch
 - **B1:** Added a component dependency-cycle check before expansion, covering direct, mutual, unused-component and component-reference recursion with DAC045. Added a top-level `compile` catch that returns DAC047 at a concrete source range instead of allowing exceptions to escape. Added self/mutual cycle tests.
 
 Verification for B1: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+
+- **B2:** Removed all lowerer uses of DAC036. Added catalog codes DAC038–DAC047 and mapped duplicate declarations, use selection, invalid interaction placement, state action targets, Space children, repeated override targets, ids inside overrides, recursive expansion, unknown screen bases, and unexpected lowerer failures. Unknown base components use DAC004. The defensive Zod fallback now points to a source element/declaration range; ordinary missing roots and invalid child structure are checked before it.
+- **B5:** Moved child/slot and Space validation to the recursive block walk, so nested elements are checked. Added DAC021 for missing composed roots. Tests cover DAC021, DAC022, DAC023 and DAC042.
+- **B6:** `state default` is accepted. State action targets now resolve against only the containing screen and its base, instead of any project state.
+- **B3:** Pinned children projected through composed slots now restart the screen id path as pinned children already did for native slots. Added a test covering both, including a state targeting the composed slot pin.
+
+Verification for B2/B3/B5/B6: full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.

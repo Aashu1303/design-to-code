@@ -548,6 +548,14 @@ function resolveDeclarations(
           `${name(block.name)} is native and cannot have a root element.`,
           'Remove the root element.',
         );
+      if (!native && !root && !block.base)
+        report(
+          file,
+          block.name?.range ?? block.range,
+          'DAC021',
+          `${name(block.name)} needs a root element.`,
+          'Add one design-system component or layout primitive as its root.',
+        );
       if (slotNodes.length <= 1 && (root || !block.base)) {
         const hasSlot =
           slotNodes.length === 1 ||
@@ -592,40 +600,6 @@ function resolveDeclarations(
           'Remove the marker and write elements directly.',
         );
     }
-    if (block.kind === 'element') {
-      const childElements = kids(block, 'element');
-      const slot = componentSlot(name(block.name));
-      if (
-        childElements.length &&
-        !slot &&
-        !['Stack', 'Row', 'List', 'Space'].includes(name(block.name))
-      )
-        report(
-          file,
-          childElements[0]!.name?.range ?? childElements[0]!.range,
-          'DAC022',
-          `${name(block.name)} has no children slot.`,
-          'Move the child outside this instance or declare a slot.',
-        );
-      if (slot?.accepts)
-        for (const child of childElements)
-          if (name(child.name) !== slot.accepts)
-            report(
-              file,
-              child.name?.range ?? child.range,
-              'DAC023',
-              `${name(block.name)}.children accepts only ${slot.accepts} and its variants.`,
-              `Replace this child with ${slot.accepts}.`,
-            );
-      if (name(block.name) === 'Space' && childElements.length)
-        report(
-          file,
-          childElements[0]!.name?.range ?? childElements[0]!.range,
-          'DAC042',
-          'Space cannot contain child elements.',
-          'Remove its children.',
-        );
-    }
   }
   for (const { file, ast } of parsed) {
     const uses = ast.body.filter((n) => n.kind === 'use');
@@ -658,12 +632,46 @@ function resolveDeclarations(
         if (b.body.some((n) => n.kind === 'interaction'))
           report(
             file,
-            b.range,
+            b.body.find((n) => n.kind === 'interaction')!.range,
             'DAC040',
             'Profiles cannot have interactions.',
             'Remove the interaction from this profile.',
           );
         continue;
+      }
+      if (b.kind === 'element') {
+        const childElements = kids(b, 'element');
+        const slot = componentSlot(name(b.name));
+        if (
+          childElements.length &&
+          !slot &&
+          !['Stack', 'Row', 'List', 'Space'].includes(name(b.name))
+        )
+          report(
+            file,
+            childElements[0]!.name?.range ?? childElements[0]!.range,
+            'DAC022',
+            `${name(b.name)} has no children slot.`,
+            'Move the child outside this instance or declare a slot.',
+          );
+        if (slot?.accepts)
+          for (const child of childElements)
+            if (name(child.name) !== slot.accepts)
+              report(
+                file,
+                child.name?.range ?? child.range,
+                'DAC023',
+                `${name(b.name)}.children accepts only ${slot.accepts} and its variants.`,
+                `Replace this child with ${slot.accepts}.`,
+              );
+        if (name(b.name) === 'Space' && childElements.length)
+          report(
+            file,
+            childElements[0]!.name?.range ?? childElements[0]!.range,
+            'DAC042',
+            'Space cannot contain child elements.',
+            'Remove its children.',
+          );
       }
       if (
         b.kind === 'component' &&
@@ -707,7 +715,7 @@ function resolveDeclarations(
         if (b.body.some((n) => n.kind === 'interaction'))
           report(
             file,
-            b.range,
+            b.body.find((n) => n.kind === 'interaction')!.range,
             'DAC040',
             'Screen properties cannot have interactions.',
             'Put interactions on an element.',
@@ -864,25 +872,46 @@ function resolveDeclarations(
                 'Declare the screen or choose an existing screen.',
               );
           }
+        }
+      }
+    }
+    for (const screen of ast.body.filter(
+      (node): node is Block => 'body' in node && node.kind === 'screen',
+    )) {
+      const screenName = screen.variant
+        ? `${name(screen.name)}.${screen.variant.text}`
+        : name(screen.name);
+      const allowedStates = new Set(
+        [screenName, screen.base?.name?.text]
+          .filter(Boolean)
+          .flatMap((owner) =>
+            [...states.keys()]
+              .filter((key) => key.startsWith(`${owner}.`))
+              .map((key) => key.slice(owner!.length + 1)),
+          ),
+      );
+      const elements = kids(screen, 'element').flatMap((element) => [
+        element,
+        ...blocks(element.body),
+      ]);
+      for (const element of elements)
+        for (const node of element.body)
           if (node.kind === 'interaction' && node.action?.kind === 'state') {
             const state =
               node.action.target && 'text' in node.action.target
                 ? node.action.target.text
                 : '';
-            if (
-              state &&
-              ![...states.keys()].some((s) => s.endsWith(`.${state}`))
-            )
+            if (state && state !== 'default' && !allowedStates.has(state))
               report(
                 file,
-                node.action.range,
+                node.action.target && 'range' in node.action.target
+                  ? node.action.target.range
+                  : node.action.range,
                 'DAC041',
-                `Unknown state "${state}".`,
-                'Use a state declared on the current screen.',
+                `Unknown state "${state}" on screen ${screenName}.`,
+                'Use a state declared on this screen or its base, or use default.',
               );
           }
-        }
-      }
     }
   }
 }
@@ -1539,14 +1568,25 @@ function lower(files: CompileFile[]): CompileResult {
   try {
     return { project: Project.parse(project), diagnostics, symbols };
   } catch (e) {
+    const location =
+      decls.find(({ block }) => block.kind === 'element')?.block ??
+      decls.find(({ block }) => block.kind === 'component')?.block ??
+      decls[0]?.block;
+    const source = files.find((file) => file.path === location?.range.file);
     return {
       diagnostics: [
         ...diagnostics,
-        ...semanticDiagnostic(
-          files[0]?.source ?? '',
-          files[0]?.path ?? '<input>',
-          String(e),
-        ),
+        ...(source && location
+          ? [
+              diagnostic(
+                source,
+                location.range,
+                'DAC047',
+                `Lowered IR failed validation: ${String(e)}.`,
+                'Fix the invalid element or declaration before retrying.',
+              ),
+            ]
+          : []),
       ],
       symbols,
     };
@@ -1941,10 +1981,16 @@ function materialize(
         projection.elements.forEach((slotChild) => {
           const siblingCount = (siblingCounts.get(slotChild.type) ?? 0) + 1;
           siblingCounts.set(slotChild.type, siblingCount);
+          const segment =
+            slotChild.localId.split('/').at(-1) ??
+            `${slotChild.type}[${siblingCount}]`;
+          const childId = /^[a-z]/.test(segment)
+            ? `${screenBase}:${segment}`
+            : `${projection.ownerId}/children/${slotChild.type}[${siblingCount}]`;
           children.push(
             materialize(
               slotChild,
-              `${projection.ownerId}/children/${slotChild.type}[${siblingCount}]`,
+              childId,
               components,
               roots,
               undefined,
@@ -1967,31 +2013,6 @@ function materialize(
     children,
     span: t.span,
   };
-}
-function semanticDiagnostic(
-  source: string,
-  file: string,
-  message: string,
-): Diagnostic[] {
-  const line = 1;
-  const range: SourceRange = {
-    file,
-    start: { line, column: 1, offset: 0 },
-    end: { line, column: 1, offset: 0 },
-  };
-  return [
-    {
-      file,
-      line,
-      column: 1,
-      code: 'DAC047',
-      severity: 'error',
-      message,
-      hint: 'Fix the reported declaration or property.',
-      frame: '',
-      range,
-    },
-  ];
 }
 export function compile(files: CompileFile[]): CompileResult {
   try {

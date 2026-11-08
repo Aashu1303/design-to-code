@@ -74,6 +74,71 @@ describe('compile', () => {
     expect(result.diagnostics.map(({ code }) => code)).toContain('DAC045');
   });
 
+  it.each([
+    [
+      'missing component root',
+      'component Empty\n  props\n    title: Text\n',
+      'DAC021',
+    ],
+    [
+      'children under a component without a slot',
+      'component Text native\n  props\n    text: Text\ncomponent Card\n  Stack\nscreen Home\n  targets: [ios/p]\n  Card\n    Text\n      text: "child"\n',
+      'DAC022',
+    ],
+    [
+      'typed slot receiving the wrong component',
+      'component Button native\n  props\n    label: Text\ncomponent Text native\n  props\n    text: Text\ncomponent Bar native\n  props\n    children: Slot<Button>\nscreen Home\n  targets: [ios/p]\n  Bar\n    Text\n      text: "child"\n',
+      'DAC023',
+    ],
+    [
+      'children under Space',
+      'component Text native\n  props\n    text: Text\nscreen Home\n  targets: [ios/p]\n  Space\n    Text\n      text: "child"\n',
+      'DAC042',
+    ],
+  ])('reports %s in nested declarations', (_label, source, code) => {
+    const result = compile([
+      {
+        path: 'p.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+      { path: 'x.dac', source: `use ds@1.0\n${source}` },
+    ]);
+    expect(result.project).toBeUndefined();
+    expect(result.diagnostics.map(({ code: actual }) => actual)).toContain(
+      code,
+    );
+  });
+
+  it('accepts default and rejects states declared only on another screen', () => {
+    const valid = compile([
+      {
+        path: 'x.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Stack\n    on tap: state default\n',
+      },
+      {
+        path: 'p.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(valid.diagnostics).toEqual([]);
+    const invalid = compile([
+      {
+        path: 'x.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Stack\n    on tap: state saved\nscreen Other\n  targets: [ios/p]\n  state saved\n    missing\n      gap: md\n',
+      },
+      {
+        path: 'p.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(invalid.diagnostics.map(({ code }) => code)).toContain('DAC041');
+  });
+
   it('resolves component, screen and profile names across files', () => {
     const result = compile([
       {
@@ -149,6 +214,33 @@ describe('compile', () => {
     });
     expect(box.props.title?.from).toBe('instance');
     expect(box.props.children?.value).toEqual({ kind: 'none' });
+  });
+
+  it('lets pins on composed and native slot children restart the screen path', () => {
+    const result = compile([
+      {
+        path: 'components.dac',
+        source:
+          'use ds@1.0\ncomponent Button native\n  props\n    label: Text\ncomponent Box\n  props\n    children: Slot<Button>\n  Stack\n    children\ncomponent Bar native\n  props\n    children: Slot<Button>\n',
+      },
+      {
+        path: 'screen.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Box\n    id: box\n    Button\n      id: projected\n      label: "Save"\n  Bar\n    Button\n      id: second\n      label: "Native"\n  state saved\n    projected\n      label: "Saved"\n',
+      },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    const screen = result.project!.screens[0]!;
+    expect(screen.elements[0]?.children[0]?.children[0]?.id).toBe(
+      'Home:projected',
+    );
+    expect(screen.elements[1]?.children[0]?.id).toBe('Home:second');
+    expect(screen.states[0]?.overrides[0]?.target).toBe('Home:projected');
   });
 
   it('inherits component props and expands the inherited root', () => {
