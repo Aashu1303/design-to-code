@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { type Element, type Project } from './index.js';
+import { presentationOf } from './presentation.js';
+
+const fixture = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../../../fixtures/listing/ir/ListingDetail.ir.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+) as Project;
+
+const mutate = (fn: (project: Project) => void) => {
+  const project = structuredClone(fixture);
+  fn(project);
+  return project;
+};
+
+const destinationInteraction = (project: Project) => {
+  for (const screen of project.screens) {
+    const visit = (
+      elements: Element[],
+    ): Element['interactions'][number] | undefined => {
+      for (const element of elements) {
+        const interaction = element.interactions.find(
+          ({ action }) =>
+            action.kind === 'go' && action.screen === 'ContactSheet',
+        );
+        if (interaction) return interaction;
+        const nested = visit(element.children);
+        if (nested) return nested;
+      }
+      return undefined;
+    };
+    const interaction = visit(screen.elements);
+    if (interaction) return interaction;
+  }
+  throw new Error('ContactSheet interaction not found');
+};
+
+test('reports sheet and modal destinations', () => {
+  expect(presentationOf(fixture, 'ContactSheet')).toBe('sheet');
+  expect(
+    presentationOf(
+      mutate((project) => {
+        destinationInteraction(project).action = {
+          kind: 'go',
+          screen: 'ContactSheet',
+          presentation: 'modal',
+        };
+      }),
+      'ContactSheet',
+    ),
+  ).toBe('modal');
+});
+
+test('push mixed with sheet wins over overlay presentation', () => {
+  expect(
+    presentationOf(
+      mutate((project) => {
+        const interaction = destinationInteraction(project);
+        interaction.action = {
+          kind: 'go',
+          screen: 'ContactSheet',
+          presentation: 'push',
+        };
+      }),
+      'ContactSheet',
+    ),
+  ).toBeUndefined();
+});
+
+test('reports no incoming go as a full screen', () => {
+  expect(presentationOf(fixture, 'ListingList')).toBeUndefined();
+});

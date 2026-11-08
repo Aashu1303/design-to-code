@@ -713,3 +713,63 @@ test.each(['sheet', 'modal'] as const)(
     );
   },
 );
+
+test('re-exporting an overlay as push restores full-screen sizing', async () => {
+  const source = copy();
+  const origin = source.ir.screens[0]!;
+  const destination = source.ir.screens[1]!;
+  const profile = source.ir.profiles[0]!;
+  const clear = (elements: ir.Element[]) => {
+    for (const el of elements) {
+      el.interactions = [];
+      clear(el.children);
+    }
+  };
+  for (const screen of source.ir.screens) {
+    clear(screen.elements);
+    for (const state of screen.states)
+      clear(state.effects.map((effect) => effect.element));
+  }
+  const element = origin.elements[0]!;
+  element.interactions.push({
+    trigger: 'tap',
+    action: { kind: 'go', screen: destination.name, presentation: 'sheet' },
+    span: element.span,
+  });
+  const target = placeholders();
+  const first = await buildFlow(
+    target.api,
+    target.page as unknown as FlowPage,
+    source,
+  );
+  const frame = first.frames.find(
+    (candidate) => candidate.getPluginData('dacScreen') === destination.name,
+  )!;
+  expect(frame).toMatchObject({
+    fills: [],
+    paddingTop: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
+    paddingRight: 0,
+    layoutSizingVertical: 'HUG',
+  });
+  element.interactions[0]!.action = {
+    kind: 'go',
+    screen: destination.name,
+    presentation: 'push',
+  };
+  const next = await buildFlow(
+    target.api,
+    target.page as unknown as FlowPage,
+    source,
+  );
+  expect(next.updated).toContain(frame.name);
+  expect(frame).toMatchObject({
+    fills: [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }],
+    paddingTop: profile.safeArea.top,
+    paddingBottom: profile.safeArea.bottom,
+    paddingLeft: profile.safeArea.leading,
+    paddingRight: profile.safeArea.trailing,
+    layoutSizingVertical: 'FIXED',
+  });
+});
