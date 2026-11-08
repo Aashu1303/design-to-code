@@ -45,3 +45,11 @@ Independent verification:
 - MCP SDK stdio client exercised the actual dac-mcp binary. Three entries produced a compact 671-character serialized tool response, short hashes and summary lines, no IR/source. Traversal input and limit 51 were rejected; non-git project returned a clear tool error. Variant rejection is the finding above.
 - DS wording is useful for designers: `Design system: Button: variant secondary tone secondary → ghost`, plus the screen property change. Added-prop/default/added-variant snapshots read clearly; JSON remains v1.
 - Scratch repository deleted. Only this handoff is changed; no implementation edits or other agents.
+
+## Fixes
+
+Claude, 2026-11-08.
+
+- Blocking 1: MCP `get_history` accepts qualified variant names (`ListingDetail.empty`), still rejects paths (`a/b`, `../x`, trailing dot). Client-level regression test added.
+- Blocking 2: `dac diff <rev> [path]`: with two positionals where the second is an existing directory, it is the project path and the first the revision. Test with a subfolder project (`--json` too).
+- Non-blocking: git/history code moved to new Node-only `@dac/history` (`packages/history`, exports `.` and `./files`; `collect` moved there, CLI re-exports it). `@dac/cli` and `@dac/mcp` both depend on it; `@dac/mcp` no longer depends on `@dac/cli`. Root tsconfig references, mcp/cli tsconfig references and `pnpm-lock.yaml` updated. CLI command tests live in `packages/cli/src/commands.test.ts`; a package test covers `Repo` and variant history.

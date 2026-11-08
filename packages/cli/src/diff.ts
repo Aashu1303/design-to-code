@@ -27,12 +27,16 @@ export function diff(args: string[], io: Io): number {
     io.err('dac diff: too many arguments.');
     return 2;
   }
+  const [first, second, third] = positionals;
   if (positionals.length === 1) {
-    if (isDir(positionals[0]!)) path = positionals[0]!;
-    else revs = [positionals[0]!];
+    if (isDir(first!)) path = first!;
+    else revs = [first!];
+  } else if (positionals.length === 2 && isDir(second!)) {
+    revs = [first!];
+    path = second!;
   } else if (positionals.length >= 2) {
-    revs = positionals.slice(0, 2);
-    if (positionals[2]) path = positionals[2];
+    revs = [first!, second!];
+    if (third) path = third;
   }
   if (!isDir(path)) {
     io.err(`dac diff: ${path} is not a directory.`);

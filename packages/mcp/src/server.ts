@@ -99,7 +99,11 @@ export function createServer(root: string): McpServer {
       description:
         'A screen as formatted source plus a compact description of only the components it uses.',
       inputSchema: {
-        name: z.string().describe('Screen name, e.g. ListingDetail'),
+        name: z
+          .string()
+          .describe(
+            'Screen name, e.g. ListingDetail or a variant such as ListingDetail.empty',
+          ),
       },
     },
     tool((project, { files }, { name }: { name: string }) => {
@@ -217,8 +221,10 @@ export function createServer(root: string): McpServer {
       inputSchema: {
         screen: z
           .string()
-          .regex(/^[A-Z][A-Za-z0-9]*$/)
-          .describe('Screen name, e.g. ListingDetail'),
+          .regex(/^[A-Z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?$/)
+          .describe(
+            'Screen name, e.g. ListingDetail or a variant such as ListingDetail.empty',
+          ),
         limit: z
           .number()
           .int()

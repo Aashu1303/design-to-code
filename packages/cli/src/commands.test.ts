@@ -158,6 +158,16 @@ describe('dac diff', () => {
     });
   });
 
+  test('<rev> followed by a project path', () => {
+    const r = cli('diff', 'HEAD~9', project);
+    expect(r.code).toBe(0);
+    expect(r.err).toBe('');
+    expect(r.out).toContain('Design system');
+    expect(cli('diff', '--json', 'HEAD~10', project).out).toContain(
+      '"revisions"',
+    );
+  });
+
   test('--json adds revision info to the v1 contract', () => {
     const r = cli('diff', '--json', 'HEAD~10', 'HEAD~9', project);
     const json = JSON.parse(r.out) as {

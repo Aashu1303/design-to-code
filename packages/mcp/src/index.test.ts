@@ -318,6 +318,12 @@ test('get_history lists commits that changed a screen, compactly', async () => {
   ]);
   expect(commits[0]!.author).toBe('Test Author');
   expect(commits[0]!.changes.join('\n')).toContain('Message owner');
+  const variant = await call('get_history', {
+    screen: 'ListingDetail.empty',
+    limit: 1,
+  });
+  expect(variant.isError).toBe(false);
+  expect(JSON.parse(variant.text).commits[0].subject).toBe('Initial design');
   const none = JSON.parse(
     (await call('get_history', { screen: 'ContactSheet', limit: 1 })).text,
   ) as { commits: { subject: string }[] };
@@ -330,6 +336,6 @@ test('get_history explains when the project is not in git and rejects bad input'
   const r = await call('get_history', { screen: 'ListingDetail' });
   expect(r.isError).toBe(true);
   expect(r.text).toContain('not inside a git repository');
-  const bad = await call('get_history', { screen: '../../etc' });
-  expect(bad.isError).toBe(true);
+  for (const screen of ['../../etc', 'a/b', 'ListingDetail.', 'X.y/z'])
+    expect((await call('get_history', { screen })).isError).toBe(true);
 });
