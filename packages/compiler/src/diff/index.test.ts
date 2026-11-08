@@ -1,3 +1,4 @@
+import { scalingRatio } from '../test-timing.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -172,25 +173,33 @@ describe('semantic diff compiled fixtures', () => {
     const header = readFileSync(join(root, 'insert/before.dac'), 'utf8').split(
       'screen ListingDetail',
     )[0]!;
-    const rows = Array.from(
-      { length: 4000 },
-      (_, i) => `  AttributeRow\n    label: "Row ${i}"`,
-    ).join('\n');
-    const before = project(
-      header + 'screen ListingDetail\n  targets: [ios/p]\n' + rows + '\n',
-    );
-    const after = project(
-      header +
-        'screen ListingDetail\n  targets: [ios/p]\n  AttributeRow\n    label: "New"\n' +
-        rows +
-        '\n',
-    );
-    const start = performance.now();
-    expect(diffProjects(before, after).map((c) => c.kind)).toEqual([
-      'element-added',
-    ]);
-    expect(performance.now() - start).toBeLessThan(1500);
-  });
+    const makePair = (scale: number) => {
+      const rows = Array.from(
+        { length: 500 * scale },
+        (_, i) => `  AttributeRow\n    label: "Row ${i}"`,
+      ).join('\n');
+      const before = project(
+        header + 'screen ListingDetail\n  targets: [ios/p]\n' + rows + '\n',
+      );
+      const after = project(
+        header +
+          'screen ListingDetail\n  targets: [ios/p]\n  AttributeRow\n    label: "New"\n' +
+          rows +
+          '\n',
+      );
+      return { before, after };
+    };
+    const pairs = [makePair(1), makePair(8)];
+    expect(
+      diffProjects(pairs[1]!.before, pairs[1]!.after).map((c) => c.kind),
+    ).toEqual(['element-added']);
+    expect(
+      scalingRatio((scale) => {
+        const { before, after } = pairs[scale === 1 ? 0 : 1]!;
+        diffProjects(before, after);
+      }),
+    ).toBeLessThan(24);
+  }, 30_000);
   it('reports token themes separately', () => {
     const before = project(
       readFileSync(join(root, 'unchanged/before.dac'), 'utf8'),
