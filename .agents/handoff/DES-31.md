@@ -36,4 +36,31 @@ Commits: `493fc81` implementation; `cbe7a1c` matching/tests/docs; handoff commit
 
 ## Review
 
-Pending Claude cross-review by the lead. Worker did not edit `docs/handoff.md`, CLI, MCP or other compiler modules beyond the allowed export.
+Reviewer: Claude. Branch `codex/DES-31` at `dd29754`. `pnpm test` (463), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` all pass. Diff only touches allowed files. Probed with an uncommitted scratch test (deleted) against `fixtures/listing` edits and a 5,000-row synthetic screen.
+
+Verdict: **engine is sound; no correctness blockers. One text-output bug (B1) should be fixed before DES-32 builds on `formatDiffText`.**
+
+### Verified OK
+- Identical inputs and empty/empty: no changes. Empty to full: whole-DS and screen additions, no crash.
+- Insertion above unpinned siblings: exactly one `element added`, no cascade (also 5,000 identical rows, top insert).
+- Row reorder, moving HostCard into List (`element moved`), variant change, unpinned `Text.title` to `Label` (`component swapped`), prop change on nested pinned instance, state added/changed, `go` presentation and target changes, `targets` change, screen variant (`.empty`) prop edits, DS prop/default change, DS variant change, token change per theme (light/dark separate lines), JSON v1 shape with before/after ranges on props.
+- Deterministic (two runs equal in tests). Perf: 5,000 rows (insert, reverse, shuffle, all relabelled) each ~100 ms.
+- Labels: `AttributeRow[Bedrooms]`, `Button[Contact owner]`, `IconButton[save]`, `List[attributes]` read well.
+
+### Blocking
+- **B1. `undefined` leaks into text for additions/removals.** `formatDiffText` for `token-changed` with a missing side prints `(undefined → {...})` (`index.ts` `display` uses `JSON.stringify(undefined)`). Seen for every token on empty to full: `token changed color.background.dark (undefined → {"type":"color",...})`. Also added tokens are reported as "changed", not added. Fix: render a missing side as `none`/omit, and say `added`/`removed` for tokens (or add `token-added`/`token-removed` kinds, which would also change the JSON enum, so decide before DES-32 consumes it).
+
+### Non-blocking (designer readability)
+- N1. Values print as raw JSON: icons `{"assetKind":"icon","kind":"asset","name":"heart"} → {...star}`, tokens `{"category":"type","kind":"token","name":"title"}`, colors with `components` arrays and hex, `targets` arrays. Add a value renderer: `icon heart → icon star`, `token type.title`, hex only, `[a, b]`. Biggest readability gain.
+- N2. Moves carry no detail. `element moved ImagePager` does not say where. Moving `Space` below `ImagePager` reports two moves (both siblings). Suggest `(position 2 → 3)` or `after ImagePager`, and report only the minimal moved set (LIS) where possible. Cross-parent moves should say `from Stack to List[attributes]`.
+- N3. Added/removed lines do not name the parent in words; the path suffix is all there is (`added Stack/List[attributes]/AttributeRow[Pets]`). Spec goal reads "Added HostCard under Attributes". Consider `added AttributeRow[Pets] in Stack/List[attributes]`.
+- N4. Noise on variant change and swaps: `Button.primary` to `.secondary` also emits `prop changed ... .tone (primary → secondary)` because the variant sets `tone`. Swap `Text.title` to `Label` emits four extra lines (`variant`, `icon`, `style`, `tone`, with `null → none`). Suppress prop changes explained by variant/default resolution, or fold them under the parent change.
+- N5. Inherited states duplicate: adding `state busy` to `ListingDetail` also yields `ListingDetail.empty: state added busy` (and same for changed). Correct per resolved IR but doubles noise; mark as `(inherited)` or collapse.
+- N6. Ambiguous identical lines: renaming a screen produced two identical `ListingList: navigation changed List/Stack (tap: go ListingDetail as push → ...)` lines. Labels cannot distinguish siblings with no text prop (`List/Stack`). JSON `path` is documented as non-unique; consider adding the element `id` (after-id) to the change record for MCP/Figma consumers, since the contract says the IR id is the identity.
+- N7. Renamed screen reports remove + add plus nav changes elsewhere; no rename detection. Acceptable for MVP; mention in README.
+- N8. Output order is `localeCompare` on label path, not document order: `R0b, R1000b, ...`, and `AttributeRow[Area]` before `[Bedrooms]`. Deterministic but a designer expects top-to-bottom screen order. Sort by after-order (fallback before-order) within a screen.
+- N9. `prop-changed` before/after uses `null` for absent in JSON, indistinguishable from a literal none-like value; documented, fine, but `{"kind":"none"}` also exists, so `null → none` lines read oddly (N4).
+- N10. Composed (non-native) component instances were not probed: `fixtures/listing` DS is all `native`. The 25 worker fixtures also appear to use native components only. Add one fixture with a composed component body edit (nested `Name[n]` ids and `children/` slot ids per spec section 8).
+- N11. Tests: `state removed` for a screen with a variant subclass needs both files edited (my probe error, not a bug).
+
+Designer verdict on text output: structure (one line per change, grouped by screen) is right and labels are good, but N1 and N4 make many lines hard to read. Fix B1 + N1 + N4 before shipping `dac diff`.
