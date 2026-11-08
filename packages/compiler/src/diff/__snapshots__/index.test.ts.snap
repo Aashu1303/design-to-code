@@ -941,6 +941,582 @@ exports[`semantic diff compiled fixtures > insert 1`] = `
 ]
 `;
 
+exports[`semantic diff compiled fixtures > library-conversion > text 1`] = `
+"Design system: AttributeRow is now a library component
+Design system: EmptyState is now a library component
+Design system: HostCard is now a library component"
+`;
+
+exports[`semantic diff compiled fixtures > library-conversion 1`] = `
+[
+  {
+    "after": {
+      "extends": null,
+      "name": "AttributeRow",
+      "native": true,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "icon",
+          "type": {
+            "kind": "icon",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "label",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "value",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": {
+            "kind": "none",
+          },
+          "inheritedFrom": null,
+          "name": "badge",
+          "type": {
+            "kind": "text",
+          },
+        },
+      ],
+      "root": null,
+      "slot": null,
+      "variants": [],
+    },
+    "afterRange": {
+      "end": {
+        "column": 23,
+        "line": 9,
+        "offset": 125,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 4,
+        "offset": 18,
+      },
+    },
+    "before": {
+      "extends": null,
+      "name": "AttributeRow",
+      "native": false,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "icon",
+          "type": {
+            "kind": "icon",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "label",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "value",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": {
+            "kind": "none",
+          },
+          "inheritedFrom": null,
+          "name": "badge",
+          "type": {
+            "kind": "text",
+          },
+        },
+      ],
+      "root": {
+        "children": [
+          {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "icon": {
+                "value": {
+                  "kind": "prop",
+                  "name": "icon",
+                },
+              },
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "label",
+                },
+              },
+              "tone": {
+                "value": {
+                  "kind": "enum",
+                  "type": "Tone",
+                  "value": "secondary",
+                },
+              },
+            },
+            "type": "Label",
+            "variant": null,
+          },
+          {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "value",
+                },
+              },
+            },
+            "type": "Text",
+            "variant": "body",
+          },
+        ],
+        "interactions": [],
+        "kind": "primitive",
+        "props": {
+          "justify": {
+            "value": {
+              "kind": "enum",
+              "type": "Justify",
+              "value": "between",
+            },
+          },
+          "padding": {
+            "value": {
+              "category": "spacing",
+              "kind": "token",
+              "name": "xs",
+            },
+          },
+        },
+        "type": "Row",
+        "variant": null,
+      },
+      "slot": null,
+      "variants": [],
+    },
+    "beforeRange": {
+      "end": {
+        "column": 18,
+        "line": 18,
+        "offset": 260,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 4,
+        "offset": 18,
+      },
+    },
+    "elementId": null,
+    "kind": "component-changed",
+    "path": "AttributeRow",
+    "screen": null,
+  },
+  {
+    "after": {
+      "extends": null,
+      "name": "EmptyState",
+      "native": true,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "title",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "body",
+          "type": {
+            "kind": "text",
+          },
+        },
+      ],
+      "root": null,
+      "slot": null,
+      "variants": [
+        {
+          "inheritedFrom": null,
+          "name": "noAttributes",
+          "values": {
+            "body": {
+              "value": {
+                "kind": "string",
+                "value": "The host has not added any details.",
+              },
+            },
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "No details yet",
+              },
+            },
+          },
+        },
+        {
+          "inheritedFrom": null,
+          "name": "noListings",
+          "values": {
+            "body": {
+              "value": {
+                "kind": "string",
+                "value": "Check back soon.",
+              },
+            },
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "No listings yet",
+              },
+            },
+          },
+        },
+      ],
+    },
+    "afterRange": {
+      "end": {
+        "column": 29,
+        "line": 33,
+        "offset": 555,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 24,
+        "offset": 311,
+      },
+    },
+    "before": {
+      "extends": null,
+      "name": "EmptyState",
+      "native": false,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "title",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "body",
+          "type": {
+            "kind": "text",
+          },
+        },
+      ],
+      "root": {
+        "children": [
+          {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "title",
+                },
+              },
+            },
+            "type": "Text",
+            "variant": "title",
+          },
+          {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "text": {
+                "value": {
+                  "kind": "prop",
+                  "name": "body",
+                },
+              },
+            },
+            "type": "Text",
+            "variant": "body",
+          },
+        ],
+        "interactions": [],
+        "kind": "primitive",
+        "props": {
+          "align": {
+            "value": {
+              "kind": "enum",
+              "type": "Align",
+              "value": "center",
+            },
+          },
+          "gap": {
+            "value": {
+              "category": "spacing",
+              "kind": "token",
+              "name": "sm",
+            },
+          },
+          "padding": {
+            "value": {
+              "category": "spacing",
+              "kind": "token",
+              "name": "lg",
+            },
+          },
+        },
+        "type": "Stack",
+        "variant": null,
+      },
+      "slot": null,
+      "variants": [
+        {
+          "inheritedFrom": null,
+          "name": "noAttributes",
+          "values": {
+            "body": {
+              "value": {
+                "kind": "string",
+                "value": "The host has not added any details.",
+              },
+            },
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "No details yet",
+              },
+            },
+          },
+        },
+        {
+          "inheritedFrom": null,
+          "name": "noListings",
+          "values": {
+            "body": {
+              "value": {
+                "kind": "string",
+                "value": "Check back soon.",
+              },
+            },
+            "title": {
+              "value": {
+                "kind": "string",
+                "value": "No listings yet",
+              },
+            },
+          },
+        },
+      ],
+    },
+    "beforeRange": {
+      "end": {
+        "column": 17,
+        "line": 50,
+        "offset": 801,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 33,
+        "offset": 446,
+      },
+    },
+    "elementId": null,
+    "kind": "component-changed",
+    "path": "EmptyState",
+    "screen": null,
+  },
+  {
+    "after": {
+      "extends": null,
+      "name": "HostCard",
+      "native": true,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "name",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "since",
+          "type": {
+            "kind": "text",
+          },
+        },
+      ],
+      "root": null,
+      "slot": null,
+      "variants": [],
+    },
+    "afterRange": {
+      "end": {
+        "column": 16,
+        "line": 39,
+        "offset": 622,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 36,
+        "offset": 558,
+      },
+    },
+    "before": {
+      "extends": null,
+      "name": "HostCard",
+      "native": false,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "name",
+          "type": {
+            "kind": "text",
+          },
+        },
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "since",
+          "type": {
+            "kind": "text",
+          },
+        },
+      ],
+      "root": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [],
+                "interactions": [],
+                "kind": "native",
+                "props": {
+                  "text": {
+                    "value": {
+                      "kind": "prop",
+                      "name": "name",
+                    },
+                  },
+                },
+                "type": "Text",
+                "variant": "title",
+              },
+              {
+                "children": [],
+                "interactions": [],
+                "kind": "native",
+                "props": {
+                  "text": {
+                    "value": {
+                      "kind": "prop",
+                      "name": "since",
+                    },
+                  },
+                },
+                "type": "Text",
+                "variant": "caption",
+              },
+            ],
+            "interactions": [],
+            "kind": "primitive",
+            "props": {
+              "gap": {
+                "value": {
+                  "category": "spacing",
+                  "kind": "token",
+                  "name": "xs",
+                },
+              },
+            },
+            "type": "Stack",
+            "variant": null,
+          },
+        ],
+        "interactions": [],
+        "kind": "primitive",
+        "props": {
+          "align": {
+            "value": {
+              "kind": "enum",
+              "type": "Align",
+              "value": "center",
+            },
+          },
+          "gap": {
+            "value": {
+              "category": "spacing",
+              "kind": "token",
+              "name": "md",
+            },
+          },
+          "padding": {
+            "value": {
+              "category": "spacing",
+              "kind": "token",
+              "name": "md",
+            },
+          },
+        },
+        "type": "Row",
+        "variant": null,
+      },
+      "slot": null,
+      "variants": [],
+    },
+    "beforeRange": {
+      "end": {
+        "column": 20,
+        "line": 66,
+        "offset": 1012,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 53,
+        "offset": 804,
+      },
+    },
+    "elementId": null,
+    "kind": "component-changed",
+    "path": "HostCard",
+    "screen": null,
+  },
+]
+`;
+
 exports[`semantic diff compiled fixtures > navigation-add > text 1`] = `"ListingDetail: navigation changed Button (none → tap: go ListingDetail as push)"`;
 
 exports[`semantic diff compiled fixtures > navigation-add 1`] = `

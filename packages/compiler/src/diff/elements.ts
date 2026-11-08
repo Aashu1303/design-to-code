@@ -1,5 +1,6 @@
 import type { Element, Value } from '../ir/schema.js';
 import { equal, semantic, type Change } from './model.js';
+import { display } from './text.js';
 
 type Entry = {
   element: Element;
@@ -19,13 +20,27 @@ export function label(element: Element): string {
     (pin ? `[${pin}]` : element.variant ? `.${element.variant}` : '')
   );
 }
-function flatten(elements: Element[]): Entry[] {
+function flatten(elements: Element[], converted: ReadonlySet<string>): Entry[] {
   const entries: Entry[] = [];
   function visit(nodes: Element[], parent: string | null, path: string) {
     nodes.forEach((element, order) => {
       const here = path ? `${path}/${label(element)}` : label(element);
       entries.push({ element, parent, order, path: here });
-      visit(element.children, element.id, here);
+      if (converted.has(element.type)) {
+        // Template descendants belong to the DS conversion; keep authored slots.
+        const slots: Element[] = [];
+        function collect(nodes: Element[]) {
+          for (const child of nodes)
+            if (
+              child.id.startsWith(`${element.id}/children/`) ||
+              pinned(child.id)
+            )
+              slots.push(child);
+            else collect(child.children);
+        }
+        collect(element.children);
+        visit(slots, element.id, here);
+      } else visit(element.children, element.id, here);
       function refs(value: Value, suffix: string) {
         if (value.kind === 'component')
           visit([value.element], element.id, `${here}#${suffix}`);
@@ -51,9 +66,10 @@ export function diffElements(
   before: Element[],
   after: Element[],
   screen: string,
+  converted: ReadonlySet<string> = new Set(),
 ): Change[] {
-  const left = flatten(before),
-    right = flatten(after);
+  const left = flatten(before, converted),
+    right = flatten(after, converted);
   const matches = new Map<Entry, Entry>(),
     used = new Set<Entry>();
   const bind = (a: Entry, b: Entry) => {
@@ -210,8 +226,7 @@ export function diffElements(
           order: b.order,
         },
       );
-    if (x.type !== y.type || x.kind !== y.kind)
-      emit('component-swapped', a, b, x.type, y.type);
+    if (x.type !== y.type) emit('component-swapped', a, b, x.type, y.type);
     if (x.type === y.type && x.variant !== y.variant)
       emit('variant-changed', a, b, x.variant, y.variant);
     for (const name of [
@@ -223,6 +238,8 @@ export function diffElements(
         const none = (value: Value | undefined) =>
           !value || value.kind === 'none';
         if (none(old?.value) && none(next?.value)) continue;
+        if (display(semantic(old?.value)) === display(semantic(next?.value)))
+          continue;
         const authored = (prop: typeof old) =>
           prop?.from === 'instance' || prop?.from === 'override';
         if (explained.has(x.id) && !authored(old) && !authored(next)) continue;

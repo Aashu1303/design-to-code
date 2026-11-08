@@ -1,0 +1,26 @@
+{
+  "color": {
+    "$type": "color",
+    "background": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.06, 0.07, 0.09],
+        "hex": "#0F1217"
+      }
+    },
+    "surface": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.12, 0.14, 0.18],
+        "hex": "#1F242E"
+      }
+    },
+    "secondary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.7, 0.74, 0.8],
+        "hex": "#B3BDCC"
+      }
+    }
+  }
+}

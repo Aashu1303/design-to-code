@@ -29,3 +29,11 @@ Without explicit ids, identical elements are inherently ambiguous. Signature tie
 Not currently reported: profile definitions, DS name/version metadata, or a screen's variant inheritance metadata independent of its resolved design. These are outside DES-31's change categories.
 
 `fixtures/` contains compiled before/after DAC pairs and expected kind lists; snapshots assert complete change objects including values, paths and ranges. Text snapshots cover designer-facing wording. Values render as quoted text, `icon heart`, `token type.title`, hex colors, dimensions and bracketed lists. Add/remove element text names the element and its parent in words. Token fixtures also provide DTCG inputs; the composed-slot fixture exercises nested component-body ids and `children/` ids. A 4,000-row insertion guards against quadratic matching and path-id churn.
+
+## Library conversions (DES-45)
+
+A composed↔native definition switch remains one `component-changed` record in JSON version 1, with the full semantic before/after declaration. Text summarizes it as `Name is now a library component` or `Name is now composed`. Expanded template descendants are covered by that DS change rather than repeated for every instance. Authored slot children, their edits, and instance properties and interactions remain comparable. Component-reference properties with identical displayed values do not emit a redundant property change; their expanded elements are still traversed so nested edits remain visible.
+
+The `library-conversion` fixture copies the DAC declarations and DTCG tokens from either side of DES-43 (`b350c25`), joining declarations into one source file and omitting the generated Figma mapping. It covers the three converted components, repeated instances, and an `EmptyState.noAttributes` component reference. Both conversion directions produce exactly three DS records. All fixture text is checked for equal sides in parenthesized arrows.
+
+`dac log <Screen>` currently filters out DS records in `@dac/history`. A pure library conversion therefore disappears from that screen's log; `dac diff b350c25^ b350c25 fixtures/listing` shows the three DS conversion lines. Changing history's DS inclusion is outside this diff-engine ticket.
