@@ -25,4 +25,19 @@ Branch `claude/DES-55`. Touched only `apps/preview/**` (plus this file and the s
 - Placeholder colour fallbacks stay on the old defaults when a DS has neither token name.
 
 ## Review
-(pending, Codex)
+Codex cross-review, 2026-11-09. **Verdict: changes requested.** Reviewed `git diff main...HEAD`; no code modified.
+
+### Blocking
+1. **Comparison failures still lack Close and can crash the app.** `apps/preview/src/App.tsx:372`, `apps/preview/src/App.tsx:553`: Close exists only inside the successful ComparisonView. A non-OK/rejected diff request leaves comparison revisions in the URL without Close. When WORKTREE fails compilation, `packages/cli/src/live.ts:137` returns truthy result wrappers in before/after (`{ ok, project/diagnostics }`), not projects. App passes them to ComparisonView and `before.screens.find` throws. Reproduce by introducing an unknown component then clicking Compare working tree. Isolated HEAD tests reproduced both failures. **Fix:** validate/normalize error responses and show the diagnostic; render Close outside success-only content, including loading/request errors. Add tests with the actual compile-failure response and a rejected/non-OK request, checking Close restores live preview.
+2. **Listing dark placeholders remain low contrast.** `apps/preview/src/tokens.ts:13`, `apps/preview/src/Render.tsx:223`: the actual listing fixture has neither foreground nor onSurface, so text falls back to #4a5568 on dark background #0F1217 (about 2.49:1 contrast at 11px). The existing listing theme test only checks background variable changes. **Fix:** use a legible mode-aware text fallback when both text tokens are absent, preserving explicit foreground/onSurface precedence. Test real listing dark placeholders and background/foreground/border precedence using a fixture with those roles.
+
+### Non-blocking
+- No additional findings.
+
+### Verification
+- Full `pnpm test` (984 tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check` passed. Installed Node is 26.12.0, pnpm 12.16.1; the required Node 26.13.0 is unavailable locally, so that exact runtime was not verified.
+- Isolated main copy with only the branch App/Render tests and test-project helper overlaid: all eight new tests fail; the updated existing state-picker test also fails (9 failed, 24 passed). No production files in this worktree were changed.
+- Success paths cover explicit-only comparison, missing-before frame, sidebar exit, Profile without git, variant/default selection, readable changes, clean comparison labels, and placeholder break opportunities. QA item 9 (compiler suggestions) belongs to DES-56, outside this brief.
+- Existing prototype navigation, DES-52 part-button/longpress isolation, and zoom/device tests pass; handlers and zoom calculations are unchanged.
+- Rasoi token roles resolve to dark surface #17130F / onSurface #ECE1D6 / outline #9C9080; supplied dark screenshot is legible. Token-role fallback precedence is correct; listing legibility remains blocking item 2.
+- Additional tests in an isolated HEAD copy under /tmp reproduced the absent Close on request failure and the uncaught TypeError with the real compile-failure response. These temporary tests were not added to this worktree.
