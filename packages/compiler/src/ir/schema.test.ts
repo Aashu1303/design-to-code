@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { resolve, relative } from 'node:path';
+import { compile } from '../lower/index.js';
 
 import { describe, expect, test } from 'vitest';
 
@@ -20,11 +22,61 @@ const fixture = JSON.parse(
   ),
 ) as Project;
 
-function mutate(fn: (p: Project) => void): Project {
-  const p = structuredClone(fixture);
+function mutate(fn: (p: Project) => void, source = fixture): Project {
+  const p = structuredClone(source);
   fn(p);
   return p;
 }
+
+const composedBodies: Record<string, string> = {
+  HostCard: `  Row
+    gap: md
+    padding: md
+    align: center
+    Stack
+      gap: xs
+      Text.title
+        text: name
+      Text.caption
+        text: since
+`,
+  AttributeRow: `  Row
+    justify: between
+    padding: xs
+    Label
+      icon: icon
+      text: label
+      tone: secondary
+    Text.body
+      text: value
+`,
+};
+const listingRoot = resolve(
+  import.meta.dirname,
+  '../../../../fixtures/listing',
+);
+const composedFiles = (dir: string): { path: string; source: string }[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = resolve(dir, entry.name);
+    if (entry.isDirectory())
+      return entry.name === 'ir' ? [] : composedFiles(path);
+    if (
+      !/\.(dac|json)$/.test(entry.name) ||
+      entry.name === 'figma.json' ||
+      entry.name === 'ListingList.dac' ||
+      entry.name === 'ListingDetail.empty.dac'
+    )
+      return [];
+    let source = readFileSync(path, 'utf8');
+    const body = composedBodies[entry.name.replace('.dac', '')];
+    if (body) source = source.replace(' native', '') + body;
+    return [{ path: relative(listingRoot, path), source }];
+  });
+const composedResult = compile(composedFiles(listingRoot));
+expect(composedResult.diagnostics).toEqual([]);
+const composedFixture = Project.parse(composedResult.project);
+const mutateComposed = (fn: (p: Project) => void) =>
+  mutate(fn, composedFixture);
 
 const detail = (p: Project) =>
   p.screens.find((screen) => screen.name === 'ListingDetail')!;
@@ -248,25 +300,25 @@ describe('fully resolved', () => {
 
   test('component declarations are consistent', () => {
     rejects(
-      mutate((p) => {
+      mutateComposed((p) => {
         component(p, 'Button').root = component(p, 'HostCard').root;
       }),
       'native components have no root',
     );
     rejects(
-      mutate((p) => {
+      mutateComposed((p) => {
         component(p, 'HostCard').extends = 'Card';
       }),
       'unknown base component "Card"',
     );
     rejects(
-      mutate((p) => {
+      mutateComposed((p) => {
         component(p, 'Text').variants[1]!.name = 'title';
       }),
       'duplicate variant "title"',
     );
     rejects(
-      mutate((p) => {
+      mutateComposed((p) => {
         const label = component(p, 'AttributeRow').root!.children[0]!;
         if (label.kind !== 'slot')
           label.props.text!.value = { kind: 'prop', name: 'caption' };
@@ -274,7 +326,7 @@ describe('fully resolved', () => {
       'unknown prop "caption"',
     );
     rejects(
-      mutate((p) => {
+      mutateComposed((p) => {
         component(p, 'AttributeRow').slot = {
           accepts: null,
           span: navBar(p).span,
@@ -342,7 +394,7 @@ describe('states (review items 1-3)', () => {
 
   // Pins the HostCard as `host` and adds a state that renames it.
   const withHostState = (fn: (p: Project) => void = () => {}) =>
-    mutate((p) => {
+    mutateComposed((p) => {
       const stack = detail(p).elements[3]!;
       const host = rename(stack.children[2]!);
       stack.children[2] = host;
@@ -421,7 +473,7 @@ describe('states (review items 1-3)', () => {
       'ListingDetail:attributes/AttributeRow[1]/Row[1]/Label[1]',
     ])
       rejects(
-        mutate((p) => {
+        mutateComposed((p) => {
           detail(p).states[0]!.overrides[0]!.target = target;
         }),
       );
@@ -460,7 +512,7 @@ describe('review items 5, 6, Q1', () => {
     const list = { kind: 'list', items: [{ kind: 'prop', name: 'photo' }] };
     expect(TemplateValue.safeParse(list).success).toBe(true);
     rejects(
-      mutate((p) => {
+      mutateComposed((p) => {
         const label = component(p, 'AttributeRow').root!.children[0]!;
         if (label.kind !== 'slot')
           label.props.text!.value = {

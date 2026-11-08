@@ -9,3 +9,4 @@ export type { CompileFile, CompileResult, SymbolEntry } from './lower/index.js';
 export type * as ast from './parser/ast.js';
 export type { Diagnostic, SourcePosition, SourceRange } from './diagnostics.js';
 export * as ir from './ir/index.js';
+export { FigmaMapping, loadFigmaMapping } from './figma/index.js';

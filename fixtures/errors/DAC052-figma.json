@@ -1,0 +1,10 @@
+{
+  "version": "1",
+  "components": {
+    "Button": {
+      "key": "placeholder-button", "variants": {}, "props": {
+        "typo": { "name": "Label", "kind": "text" }
+      }
+    }
+  }
+}

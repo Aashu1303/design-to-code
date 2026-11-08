@@ -1,3 +1,4 @@
+import { loadFigmaMapping } from '../figma/index.js';
 import { loadTokens } from '../tokens/index.js';
 import { tokenResolver } from './tokens.js';
 import { collectSymbols } from './symbols.js';
@@ -313,6 +314,9 @@ function lower(files: CompileFile[]): CompileResult {
     for (const component of components)
       if (component.root) componentRoots.set(component.name, component.root);
   }
+  const figma = loadFigmaMapping(sortedFiles, components);
+  diagnostics.push(...figma.diagnostics);
+  symbols.push(...figma.symbols);
   for (const variant of screens.filter((screen) => screen.variantOf)) {
     const base = screens.find(
       (screen) => screen.name === variant.variantOf!.base,
@@ -562,7 +566,12 @@ function lower(files: CompileFile[]): CompileResult {
     screens,
   };
   try {
-    return { project: Project.parse(project), diagnostics, symbols };
+    return {
+      project: Project.parse(project),
+      diagnostics,
+      symbols,
+      ...(figma.mapping ? { figmaMapping: figma.mapping } : {}),
+    };
   } catch {
     const location =
       decls.find(({ block }) => block.kind === 'element')?.block ??

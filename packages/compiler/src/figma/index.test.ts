@@ -1,0 +1,167 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { compile } from '../lower/index.js';
+import { FigmaMapping } from './index.js';
+
+const component = {
+  path: 'ds/components/Button.dac',
+  source:
+    'use ds@1.0\ncomponent Button native\n  props\n    label: Text = "OK"\n    enabled: Bool = true\n  variant primary\n    label: "Send"\n',
+};
+const entry = {
+  key: 'placeholder-button',
+  variants: { primary: { properties: { Tone: 'Primary' } } },
+  props: {
+    label: { name: 'Label#1:0', kind: 'text' },
+    enabled: { name: 'Enabled#1:1', kind: 'boolean' },
+  },
+};
+const mapping = { version: '1', components: { Button: entry } };
+const file = (value: unknown) => ({
+  path: 'ds/figma.json',
+  source: JSON.stringify(value, null, 2),
+});
+
+test('loads a checked mapping with the project, independently of file order', () => {
+  const files = [component, file(mapping)];
+  const result = compile(files);
+  expect(result.diagnostics).toEqual([]);
+  expect(result.project?.components[0]?.native).toBe(true);
+  expect(result.figmaMapping).toEqual(mapping);
+  const reference = result.symbols.find(
+    (symbol) => symbol.file === 'ds/figma.json',
+  );
+  expect(reference).toMatchObject({
+    kind: 'component',
+    name: 'Button',
+    declaration: false,
+  });
+  expect(
+    files[1]!.source.slice(
+      reference!.range.start.offset,
+      reference!.range.end.offset,
+    ),
+  ).toBe('Button');
+  expect(compile([...files].reverse())).toEqual(result);
+  expect(compile([component]).diagnostics).toEqual([]);
+});
+
+test.each(['text', 'boolean', 'instance swap', 'variant'])(
+  'supports %s component properties',
+  (kind) => {
+    expect(
+      FigmaMapping.safeParse({
+        ...mapping,
+        components: {
+          Button: { ...entry, props: { label: { name: 'Label', kind } } },
+        },
+      }).success,
+    ).toBe(true);
+  },
+);
+
+test.each([
+  ['malformed', '{'],
+  ['schema', JSON.stringify({ ...mapping, version: '2' })],
+  [
+    'unknown component',
+    JSON.stringify({ ...mapping, components: { Missing: entry } }),
+  ],
+  [
+    'unknown variant',
+    JSON.stringify({
+      ...mapping,
+      components: {
+        Button: { ...entry, variants: { missing: { properties: {} } } },
+      },
+    }),
+  ],
+  [
+    'unknown prop',
+    JSON.stringify({
+      ...mapping,
+      components: {
+        Button: {
+          ...entry,
+          props: { missing: { name: 'Missing', kind: 'text' } },
+        },
+      },
+    }),
+  ],
+  ['missing native', JSON.stringify({ version: '1', components: {} })],
+])('reports %s as ranged DAC052 without throwing', (_name, source) => {
+  const result = compile([component, { path: 'ds/figma.json', source }]);
+  expect(result.project).toBeUndefined();
+  expect(result.diagnostics.length).toBeGreaterThan(0);
+  for (const diagnostic of result.diagnostics) {
+    expect(diagnostic.code).toBe('DAC052');
+    expect(diagnostic.range.start.line).toBeGreaterThan(0);
+    expect(diagnostic.frame).toContain('^');
+  }
+});
+
+test('ranges refer to the exact nested key, including BOM and UTF-16 offsets', () => {
+  const source =
+    '\uFEFF' +
+    JSON.stringify(
+      {
+        ...mapping,
+        components: {
+          Button: {
+            ...entry,
+            props: { missing: { name: 'é😀', kind: 'text' } },
+          },
+        },
+      },
+      null,
+      2,
+    );
+  const diagnostic = compile([component, { path: 'ds/figma.json', source }])
+    .diagnostics[0]!;
+  expect(
+    source.slice(diagnostic.range.start.offset, diagnostic.range.end.offset),
+  ).toBe('missing');
+});
+
+test('validates inherited native props and variants and requires derived keys', () => {
+  const derived = {
+    path: 'ds/Derived.dac',
+    source:
+      'use ds@1.0\ncomponent Derived extends Button\n  props\n    label: Text = "Derived"\n',
+  };
+  expect(
+    compile([component, derived, file(mapping)]).diagnostics.map(
+      (d) => d.message,
+    ),
+  ).toContain('Native component Derived is missing from the Figma mapping.');
+  expect(
+    compile([
+      component,
+      derived,
+      file({ ...mapping, components: { Button: entry, Derived: entry } }),
+    ]).diagnostics,
+  ).toEqual([]);
+});
+
+test('rejects multiple mapping files', () => {
+  const result = compile([
+    component,
+    file(mapping),
+    { ...file(mapping), path: 'other/figma.json' },
+  ]);
+  expect(result.diagnostics.map((d) => d.code)).toEqual(['DAC052', 'DAC052']);
+});
+
+test('covers the catalog fixture', () => {
+  const source = readFileSync(
+    new URL('../../../../fixtures/errors/DAC052-figma.json', import.meta.url),
+    'utf8',
+  );
+  const result = compile([component, { path: 'ds/figma.json', source }]);
+  expect(result.diagnostics.map((d) => d.code)).toEqual(['DAC052']);
+  expect(result.diagnostics[0]).toMatchObject({
+    line: 6,
+    column: 10,
+    message: 'Unknown mapped prop Button.typo.',
+  });
+});

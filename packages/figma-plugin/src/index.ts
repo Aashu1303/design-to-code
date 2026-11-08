@@ -1,4 +1,4 @@
-import { ir } from '@dac/compiler';
+import { ir, FigmaMapping } from '@dac/compiler';
 import { z } from 'zod';
 
 export const BUNDLE_VERSION = '1';
@@ -8,6 +8,7 @@ export const Bundle = z
     bundleVersion: z.literal(BUNDLE_VERSION),
     ir: ir.ProjectShape,
     profiles: z.array(z.string().min(1)).min(1),
+    figmaMapping: FigmaMapping.optional(),
     figmaKeys: z.record(
       z.string().regex(/^[A-Z][A-Za-z0-9]*$/),
       z.string().trim().min(1),
@@ -28,6 +29,29 @@ export const Bundle = z
         report(`Duplicate profile "${name}"`, ['profiles', i]);
       selected.add(name);
     });
+    if (bundle.figmaMapping) {
+      const expected = Object.fromEntries(
+        Object.entries(bundle.figmaMapping.components).map(([name, entry]) => [
+          name,
+          entry.key,
+        ]),
+      );
+      for (const name of new Set([
+        ...Object.keys(expected),
+        ...Object.keys(bundle.figmaKeys),
+      ]))
+        if (expected[name] !== bundle.figmaKeys[name])
+          report(`Figma key for "${name}" does not match the mapping`, [
+            'figmaKeys',
+            name,
+          ]);
+      for (const component of bundle.ir.components)
+        if (component.native && !Object.hasOwn(expected, component.name))
+          report(
+            `Missing Figma mapping for native component "${component.name}"`,
+            ['figmaMapping', 'components'],
+          );
+    }
     for (const name of Object.keys(bundle.figmaKeys)) {
       if (!bundle.ir.components.some((component) => component.name === name))
         report(`Unknown component "${name}"`, ['figmaKeys', name]);
@@ -37,14 +61,21 @@ export type Bundle = z.infer<typeof Bundle>;
 
 export function buildBundle(
   project: ir.Project,
-  figmaKeys: Record<string, string>,
+  mapping: FigmaMapping,
   profiles = project.profiles.map((profile) => profile.name),
 ): Bundle {
+  const checked = FigmaMapping.parse(mapping);
   return Bundle.parse({
     bundleVersion: BUNDLE_VERSION,
     ir: project,
     profiles,
-    figmaKeys,
+    figmaMapping: checked,
+    figmaKeys: Object.fromEntries(
+      Object.entries(checked.components).map(([name, entry]) => [
+        name,
+        entry.key,
+      ]),
+    ),
   });
 }
 

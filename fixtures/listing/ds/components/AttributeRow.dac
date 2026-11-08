@@ -1,17 +1,8 @@
 use acme-ds@3.2
 
-component AttributeRow
+component AttributeRow native
   props
     icon: Icon
     label: Text
     value: Text
     badge: Text = none
-  Row
-    justify: between
-    padding: xs
-    Label
-      icon: icon
-      text: label
-      tone: secondary
-    Text.body
-      text: value

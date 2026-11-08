@@ -10,6 +10,7 @@ const sample: unknown = JSON.parse(
   ),
 );
 const bundle = Bundle.parse(sample);
+const mapping = bundle.figmaMapping!;
 
 test('sample is a checked bundle built from the listing IR', () => {
   const original: unknown = JSON.parse(
@@ -22,12 +23,12 @@ test('sample is a checked bundle built from the listing IR', () => {
     ),
   );
   expect(bundle.ir).toEqual(original);
-  expect(buildBundle(bundle.ir, {})).toEqual(bundle);
+  expect(buildBundle(bundle.ir, mapping)).toEqual(bundle);
 });
 
 test('lists every screen with its targets and selected profile details', () => {
   const selected = bundle.profiles[0]!;
-  const screens = listScreens(buildBundle(bundle.ir, {}, [selected]));
+  const screens = listScreens(buildBundle(bundle.ir, mapping, [selected]));
   expect(screens.map((screen) => screen.name)).toEqual(
     bundle.ir.screens.map((screen) => screen.name),
   );
@@ -42,11 +43,31 @@ test('lists every screen with its targets and selected profile details', () => {
   }
 });
 
-test('accepts component keys without requiring a complete map in the scaffold', () => {
-  const name = bundle.ir.components[0]!.name;
+test('derives component keys from the checked DS mapping and preserves property metadata', () => {
+  const generated = buildBundle(bundle.ir, mapping);
+  expect(generated.figmaKeys).toEqual(
+    Object.fromEntries(
+      Object.entries(mapping.components).map(([name, entry]) => [
+        name,
+        entry.key,
+      ]),
+    ),
+  );
+  expect(generated.figmaMapping).toEqual(mapping);
   expect(
-    buildBundle(bundle.ir, { [name]: 'published-key' }).figmaKeys[name],
-  ).toBe('published-key');
+    Object.values(generated.figmaKeys).every((key) =>
+      key.startsWith('placeholder-'),
+    ),
+  ).toBe(true);
+  const changed = structuredClone(mapping);
+  changed.components.Button!.key = 'published-button';
+  expect(buildBundle(bundle.ir, changed).figmaKeys.Button).toBe(
+    'published-button',
+  );
+  delete changed.components.Button;
+  expect(() => buildBundle(bundle.ir, changed)).toThrow(
+    'Missing Figma mapping',
+  );
 });
 
 test('rejects invalid versions, extra fields, profile selections and key maps', () => {

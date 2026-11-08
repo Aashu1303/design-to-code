@@ -17,10 +17,13 @@ if (process.argv.includes('--sample')) {
   const project = JSON.parse(
     await readFile('../../fixtures/listing/ir/ListingDetail.ir.json', 'utf8'),
   );
+  const mapping = JSON.parse(
+    await readFile('../../fixtures/listing/ds/figma.json', 'utf8'),
+  );
   await mkdir('fixtures', { recursive: true });
   await writeFile(
     'fixtures/listing.bundle.json',
-    JSON.stringify(buildBundle(project, {}), null, 2) + '\n',
+    JSON.stringify(buildBundle(project, mapping), null, 2) + '\n',
   );
 } else {
   await mkdir('dist/plugin', { recursive: true });

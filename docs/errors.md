@@ -1265,6 +1265,42 @@ The range covers the offending JSON key; malformed JSON points at its syntax fai
 Failed aliases suppress dependent errors. An unchanged dark definition does not repeat the same
 light failure; a dark-file definition or a different dark failure is reported.
 
+### DAC052 — Invalid Figma mapping
+
+Rule: a project may supply one `figma.json` with mapping version `1`, nonempty component
+keys, variant property values, and prop names/kinds (`text`, `boolean`, `instance swap`,
+`variant`). Mapped names must exist in the resolved DS; every native component needs an
+entry when a mapping is supplied. Severity: `error`.
+
+Bad input (`fixtures/errors/DAC052-figma.json`, with native Button declared):
+
+```json
+{
+  "version": "1",
+  "components": {
+    "Button": {
+      "key": "placeholder-button", "variants": {}, "props": {
+        "typo": { "name": "Label", "kind": "text" }
+      }
+    }
+  }
+}
+```
+
+Exact diagnostic (compiled as `ds/figma.json`):
+
+```text
+ds/figma.json:6:10: error DAC052: Unknown mapped prop Button.typo.
+  6 |         "typo": { "name": "Label", "kind": "text" }
+    |          ^~~~
+  Hint: Repair the Figma mapping to match the design system.
+```
+
+Malformed JSON points at the syntax failure, structural errors at the nearest JSON key,
+unknown names at their key, and a missing native entry at the component declaration.
+Multiple mapping files are rejected at each file's start. Projects with no mapping remain
+valid for non-Figma consumers. See `packages/compiler/src/figma/README.md` for the format.
+
 ## Scope notes for fixture authors
 
 - DAC001 also covers jumping more than one nesting level, an unmatched dedent, and a missing required indented body; describe the actual indentation and the required enclosing level in the one-sentence message rather than calling every case an odd space count.
