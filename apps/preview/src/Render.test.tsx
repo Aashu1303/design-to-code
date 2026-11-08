@@ -298,3 +298,29 @@ test('one part button handles tap and longpress without double navigation', () =
     vi.useRealTimers();
   }
 });
+
+test('a part with only longpress does not let a click reach the bare tap', () => {
+  const tabs = el('Tabs');
+  tabs.kind = 'native';
+  tabs.interactions = [
+    { trigger: 'tap', action: { kind: 'back' }, span: tabs.span },
+    {
+      trigger: 'longpress',
+      part: 'pantry',
+      action: { kind: 'state', state: 'selected' },
+      span: tabs.span,
+    },
+  ];
+  const actions: string[] = [];
+  render(
+    <Screen
+      screen={screen([tabs])}
+      profile={profile}
+      theme={theme}
+      proto
+      run={(i) => actions.push(`${i.trigger}:${i.part ?? ''}`)}
+    />,
+  );
+  fireEvent.click(dom.getByRole('button', { name: 'pantry' }));
+  expect(actions).toEqual([]);
+});

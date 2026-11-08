@@ -235,7 +235,7 @@ Button.primary
 - Properties first, one per line, each `name: value`. Then child elements. A property after a child element is a syntax error.
 - Every property is named. Order of properties is not significant; the formatter sorts them: `id` first, then `on …` interactions last, otherwise definition order in the DS.
 - A property name may appear at most once per element *(validator)*. The same holds for each override group (one property name once per group), and for a group id once per `state` block or screen variant body.
-- Children are only allowed where the component or primitive accepts them *(validator)*: layout primitives (except `Space`), and components that declare a slot (section 3.2.4).
+- Children are only allowed where the component or primitive accepts them *(validator)*: layout primitives (except `Space`), and components that declare a slot (section 3.2.5).
 - Instances of a user `component` set its `props` as properties. Required props must be set; unknown props are errors.
 - Every element accepts `id` (section 8). Every element except `Space` accepts `width` and `height` (section 5), and every element except `List` and `Space` accepts `on tap` / `on longpress` (section 6). A component cannot redeclare these universal properties as props *(validator)*. Any other property exists only if the component declares it as a prop.
 
@@ -491,7 +491,7 @@ DES-9 answered the questions v0.1 left open. "Decided" items are recorded in `do
 | 3 | Raw numbers | **Default:** tokens only for spacing and sizing in screens and components. Raw `NUMBER` allowed only where the prop type is `Number`; `Ratio` takes only `RATIO` literals (`16:9`). Negative numbers are lexed everywhere; the validator allows them only where a prop type says so (none today). |
 | 4 | Prop vs token names | **Default:** a declared prop name always wins over a same-named token inside the component body (v0.1's shadowing rule stands); the validator warns. Sample DS props `title` and `body` equal type tokens, which is why a collision error was dropped. |
 | 5 | `extends` semantics | **Default:** may add props, redeclare defaults, and replace the root tree; native bases stay native (section 3.2). |
-| 6 | Slots | **Decided** (0005): one `children` slot, section 3.2.4. |
+| 6 | Slots | **Decided** (0005): one `children` slot, section 3.2.5. |
 | 7 | Prop types | **Default:** closed built-ins plus DS-declared types (section 3.2.1). How a DS declares enums and token categories is DS format work (phase 2). |
 | 8 | Returning from a state | **Default:** `state default` is a valid action. No toggle. |
 | 9 | Diff display key | **Deferred** to the diff engine (phase 3). The IR keeps the full id. |

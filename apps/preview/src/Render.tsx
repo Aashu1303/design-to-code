@@ -189,7 +189,14 @@ function PartButton({
     run ? (i) => run({ ...i, part }) : undefined,
   );
   return (
-    <button type="button" disabled={!proto} {...handlers}>
+    <button
+      type="button"
+      disabled={!proto}
+      // A part never lets a press reach the component's own bare action.
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      {...handlers}
+    >
       {part}
     </button>
   );
