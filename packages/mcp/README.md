@@ -37,7 +37,9 @@ Sample prompt, creating a screen variant:
 
 > Using the dac tools, read `ListingDetail` with `get_screen`. Create a variant as a new file `screens/ListingDetail.review.dac` that starts with `use acme-ds@3.2` and declares `screen ListingDetail.review extends ListingDetail`, where the host card sits above the attributes and the primary button says "Message host". Use only components from `list_components`. If the write returns diagnostics, fix them and retry.
 
-`get_history` (DES-31/32) is not registered yet; add it at the marked seam in `src/server.ts`.
+### History
+
+`get_history(screen, limit?)` returns the commits (newest first, default 10, at most 50) whose semantic diff touched `screen`: short hash, date, author, subject and up to three summary lines such as `added HostCard in Stack`. A design-system change that alters the screen counts. Commits that don't compile are listed with `compiles: false` instead of a diff. History is read with plain git from the object store (no checkout, no writes); the project may be a subfolder of the repository. Outside git the tool returns an error saying so. The same data as `dac log`.
 
 ## Connect
 

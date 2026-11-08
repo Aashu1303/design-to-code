@@ -300,6 +300,9 @@ importers:
 
   packages/mcp:
     dependencies:
+      '@dac/cli':
+        specifier: workspace:*
+        version: link:../cli
       '@dac/compiler':
         specifier: workspace:*
         version: link:../compiler

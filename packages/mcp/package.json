@@ -12,6 +12,7 @@
     "@types/node": "^26.6.6"
   },
   "dependencies": {
+    "@dac/cli": "workspace:*",
     "@dac/compiler": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "tsx": "^4.23.15",

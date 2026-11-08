@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
   cpSync,
   readFileSync,
@@ -40,6 +41,7 @@ test('lists the read and write tools', async () => {
   expect(tools.map((t) => t.name).sort()).toEqual([
     'apply_edit',
     'get_component',
+    'get_history',
     'get_screen',
     'list_components',
     'list_screens',
@@ -280,4 +282,54 @@ test('get_screen returns only the requested declaration', async () => {
   const other = (await call('get_screen', { name: 'Unrelated' })).text;
   expect(other).toContain('Secret');
   expect(other).not.toContain('Contact owner');
+});
+
+function gitIn(cwd: string, ...args: string[]) {
+  execFileSync(
+    'git',
+    ['-c', 'user.name=Test Author', '-c', 'user.email=t@example.com', ...args],
+    { cwd, stdio: 'pipe', env: { PATH: process.env.PATH ?? '' } },
+  );
+}
+
+test('get_history lists commits that changed a screen, compactly', async () => {
+  const dir = copyListing();
+  gitIn(dir, 'init', '-q', '-b', 'main');
+  gitIn(dir, 'add', '-A');
+  gitIn(dir, 'commit', '-q', '-m', 'Initial design');
+  const file = join(dir, 'screens/ListingDetail.dac');
+  writeFileSync(
+    file,
+    readFileSync(file, 'utf8').replace('"Contact owner"', '"Message owner"'),
+  );
+  gitIn(dir, 'commit', '-q', '-am', 'Reword button');
+  const call = await connect(dir);
+  const { text, isError } = await call('get_history', {
+    screen: 'ListingDetail',
+    limit: 5,
+  });
+  expect(isError).toBe(false);
+  const { commits } = JSON.parse(text) as {
+    commits: { subject: string; author: string; changes: string[] }[];
+  };
+  expect(commits.map((c) => c.subject)).toEqual([
+    'Reword button',
+    'Initial design',
+  ]);
+  expect(commits[0]!.author).toBe('Test Author');
+  expect(commits[0]!.changes.join('\n')).toContain('Message owner');
+  const none = JSON.parse(
+    (await call('get_history', { screen: 'ContactSheet', limit: 1 })).text,
+  ) as { commits: { subject: string }[] };
+  expect(none.commits).toHaveLength(1);
+});
+
+test('get_history explains when the project is not in git and rejects bad input', async () => {
+  const dir = copyListing(); // a fresh temp folder, outside any repository
+  const call = await connect(dir);
+  const r = await call('get_history', { screen: 'ListingDetail' });
+  expect(r.isError).toBe(true);
+  expect(r.text).toContain('not inside a git repository');
+  const bad = await call('get_history', { screen: '../../etc' });
+  expect(bad.isError).toBe(true);
 });
