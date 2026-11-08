@@ -1,5 +1,12 @@
 import { ir } from '@dac/compiler';
-import { Fragment, type CSSProperties, useEffect, useRef } from 'react';
+import {
+  Fragment,
+  type CSSProperties,
+  type KeyboardEvent,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+} from 'react';
 
 import {
   axisOf,
@@ -73,18 +80,32 @@ function useInteractions(
   if (!tap && !long) return {};
   const stop = () => window.clearTimeout(timer.current);
   return {
+    role: 'button',
+    tabIndex: 0,
+    className: 'dac-act',
     ...(tap && {
-      onClick: () => {
+      onClick: (e: SyntheticEvent) => {
+        // the innermost element with a tap wins; outer ones do not also fire
+        e.stopPropagation();
         if (fired.current) {
           fired.current = false;
           return;
         }
         run!(tap);
       },
+      onKeyDown: (e: KeyboardEvent) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        e.stopPropagation();
+        run!(tap);
+      },
     }),
     ...(long && {
-      onPointerDown: () => {
+      onPointerDown: (e: SyntheticEvent) => {
+        e.stopPropagation();
         fired.current = false;
+        stop();
         timer.current = window.setTimeout(() => {
           fired.current = true;
           run!(long);
@@ -93,13 +114,14 @@ function useInteractions(
       onPointerUp: stop,
       onPointerLeave: stop,
       onPointerCancel: stop,
-      onContextMenu: (e: { preventDefault: () => void }) => {
+      onContextMenu: (e: SyntheticEvent) => {
         e.preventDefault();
+        e.stopPropagation();
+        stop();
         if (!fired.current) run!(long);
         fired.current = false;
       },
     }),
-    className: 'dac-act',
   };
 }
 
@@ -147,10 +169,10 @@ function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
 
 export function Node(props: NodeProps) {
   const { el, parent, snapChild, proto, run } = props;
+  const handlers = useInteractions(el, proto, run);
   if (el.kind !== 'primitive') return <Placeholder {...props} />;
   const style = primitiveStyle(el, parent);
   if (snapChild) style.scrollSnapAlign = 'start';
-  const handlers = useInteractions(el, proto, run);
   return (
     <div data-id={el.id} data-primitive={el.type} style={style} {...handlers}>
       {el.type !== 'Space' && <Children el={el} proto={proto} run={run} />}

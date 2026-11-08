@@ -280,3 +280,74 @@ test('browser back pops the last prototype move', async () => {
   expect(vp()[0]!.dataset.screen).toBe('ListingList');
   expect(window.location.hash).toBe('#screen=ListingList&mode=light');
 });
+
+test('bad or stale hashes never crash', () => {
+  for (const hash of [
+    '#stack=,,&screen=Nope&state=bogus&overlay=sheet/Nope',
+    '#overlay=sheet/ContactSheet@bogus&screen=ListingDetail',
+    '#overlay=&stack=%E0%A4%A&screen=%',
+    '#overlay=modal',
+  ]) {
+    window.history.replaceState(null, '', hash);
+    render(<App live={live()} />);
+    expect(vp().length).toBeGreaterThan(0);
+    cleanup();
+  }
+});
+
+test('back after go is a history entry: browser back returns to the sheet', async () => {
+  window.history.replaceState(null, '', '#screen=ListingDetail');
+  render(<App live={live()} />);
+  fireEvent.click(q('ListingDetail:Stack[1]/Button[1]'));
+  fireEvent.click(
+    vp()[1]!.querySelector<HTMLElement>(
+      '[data-id^="ContactSheet:Sheet"][data-id$="Button[2]"]',
+    )!,
+  );
+  expect(vp()).toHaveLength(1);
+  await act(async () => {
+    window.history.back();
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  expect(vp()).toHaveLength(2);
+});
+
+test('nested taps: only the innermost element acts', () => {
+  const inner = t.el('Text', { text: 'in' }, [], 'primitive', [
+    tap({ kind: 'go', screen: 'B', presentation: 'push' }),
+  ]);
+  const outer = t.el('Stack', {}, [inner], 'primitive', [
+    tap({ kind: 'go', screen: 'C', presentation: 'push' }),
+  ]);
+  const project = {
+    version: '0.2',
+    ds: { name: 'acme', version: '1.0' },
+    profiles: [t.profile],
+    components: [],
+    screens: [
+      t.screen([outer], 'A'),
+      t.screen([t.el('Text', { text: 'b' })], 'B'),
+      t.screen([t.el('Text', { text: 'c' })], 'C'),
+    ],
+  } satisfies ir.Project;
+  render(<App live={live(project)} />);
+  fireEvent.click(q(inner.id));
+  expect(vp()[0]!.dataset.screen).toBe('B');
+});
+
+test('keyboard: Enter and Space activate, Escape closes a sheet, base is inert behind it', () => {
+  const { project, ids } = synth();
+  render(<App live={live(project)} />);
+  const open = q(ids.open.id);
+  expect(open.getAttribute('role')).toBe('button');
+  expect(open.tabIndex).toBe(0);
+  fireEvent.keyDown(open, { key: 'Enter' });
+  expect(vp()[0]!.dataset.screen).toBe('Detail');
+  fireEvent.keyDown(q(ids.detail.id), { key: ' ' });
+  expect(vp()[0]!.dataset.screen).toBe('Home');
+  fireEvent.click(q(ids.modal.id));
+  expect(screen.getByRole('dialog')).not.toBeNull();
+  expect(vp()[0]!.parentElement!.hasAttribute('inert')).toBe(true);
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

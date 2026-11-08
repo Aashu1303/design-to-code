@@ -82,7 +82,8 @@ export function primitiveStyle(el: ir.Element, parent: Axis): CSSProperties {
   }
   const overflow = keyword(p('overflow'));
   if (overflow === 'scroll' && !style.overflowY) style.overflowY = 'auto';
-  if (overflow === 'scroll' && snaps(el)) style.scrollSnapType = 'y mandatory';
+  if (overflow === 'scroll' && !style.scrollSnapType && snaps(el))
+    style.scrollSnapType = 'y mandatory';
   if (overflow === 'clip') style.overflow = 'hidden';
   return style;
 }

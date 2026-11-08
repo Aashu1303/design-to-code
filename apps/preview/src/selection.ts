@@ -58,7 +58,7 @@ export function readSelection(hash: string): Selection {
   };
 }
 
-const parseStack = (value: string) => value.split(',');
+const parseStack = (value: string) => value.split(',').filter(Boolean);
 
 // `/`, `,` and `@` are legal in the hash and only separate fields here, so
 // keep them readable instead of URLSearchParams' percent-encoding.

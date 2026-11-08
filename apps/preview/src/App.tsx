@@ -33,8 +33,8 @@ export function App({ live }: { live: LiveState | undefined }) {
         '',
         hash,
       );
-      doPush.current = false;
     }
+    doPush.current = false;
   }, [sel]);
 
   useEffect(() => {
@@ -65,6 +65,11 @@ export function App({ live }: { live: LiveState | undefined }) {
     project && sel.overlay
       ? project.screens.find((s) => s.name === sel.overlay!.name)
       : undefined;
+  const overlayState = overlayScreen?.states.some(
+    (s) => s.name === sel.overlay?.state,
+  )
+    ? sel.overlay!.state
+    : undefined;
   const overlayProfiles =
     project && overlayScreen ? profilesFor(project, overlayScreen) : [];
   const overlayProfile =
@@ -72,10 +77,9 @@ export function App({ live }: { live: LiveState | undefined }) {
     overlayProfiles[0] ??
     profile;
 
-  const run = (x: ir.Interaction, owner?: string) => {
+  const run = (x: ir.Interaction, inOverlay: boolean) => {
     if (!screen) return;
     const a = x.action;
-    const inOverlay = !!sel.overlay && owner === overlayScreen?.name;
     if (a.kind === 'go') {
       if (!project?.screens.some((s) => s.name === a.screen)) return;
       if (a.presentation === 'push') {
@@ -102,10 +106,10 @@ export function App({ live }: { live: LiveState | undefined }) {
       }
     } else if (a.kind === 'back') {
       if (sel.overlay) {
-        update({ overlay: undefined });
+        update({ overlay: undefined }, true);
       } else if (sel.stack.length > 0) {
         const prev = sel.stack[sel.stack.length - 1]!;
-        update({ stack: sel.stack.slice(0, -1), ...parseEntry(prev) });
+        update({ stack: sel.stack.slice(0, -1), ...parseEntry(prev) }, true);
       }
     } else if (inOverlay) {
       update(
@@ -121,6 +125,15 @@ export function App({ live }: { live: LiveState | undefined }) {
       update({ state: a.state === 'default' ? undefined : a.state }, true);
     }
   };
+
+  useEffect(() => {
+    if (!sel.overlay) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') update({ overlay: undefined }, true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   return (
     <div style={{ display: 'flex', height: '100vh', font: '14px system-ui' }}>
@@ -232,14 +245,16 @@ export function App({ live }: { live: LiveState | undefined }) {
       >
         {screen && profile && (
           <div style={{ position: 'relative', width: 'max-content' }}>
-            <Screen
-              screen={screen}
-              profile={profile}
-              theme={theme}
-              state={state}
-              proto={sel.proto}
-              run={(x) => run(x, screen.name)}
-            />
+            <div inert={!!(sel.overlay && overlayScreen)}>
+              <Screen
+                screen={screen}
+                profile={profile}
+                theme={theme}
+                state={state}
+                proto={sel.proto}
+                run={(x) => run(x, false)}
+              />
+            </div>
             {sel.overlay && overlayScreen && (
               <>
                 <div
@@ -251,6 +266,9 @@ export function App({ live }: { live: LiveState | undefined }) {
                   }}
                 />
                 <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={overlayScreen.name}
                   style={{
                     position: 'absolute',
                     left: 0,
@@ -269,9 +287,9 @@ export function App({ live }: { live: LiveState | undefined }) {
                     screen={overlayScreen}
                     profile={overlayProfile!}
                     theme={theme}
-                    state={sel.overlay.state}
+                    state={overlayState}
                     proto={sel.proto}
-                    run={(x) => run(x, overlayScreen.name)}
+                    run={(x) => run(x, true)}
                   />
                 </div>
               </>
@@ -283,6 +301,7 @@ export function App({ live }: { live: LiveState | undefined }) {
       <style>{`
         .dac-act { cursor: pointer; }
         .dac-act:hover { outline: 2px solid rgba(59, 130, 246, 0.45); outline-offset: -2px; }
+        .dac-act:focus-visible { outline: 2px solid rgb(59, 130, 246); outline-offset: -2px; }
         .dac-act:active { outline-color: rgba(59, 130, 246, 0.8); filter: brightness(0.96); }
       `}</style>
     </div>

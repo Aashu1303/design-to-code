@@ -46,4 +46,29 @@ Commits: `cec4be5` (selection + layout groundwork), `ce5bbd2` (interactions + Ap
 
 ## Review
 
-(Claude to fill: findings from reviewing `git diff main...HEAD` against the brief and AGENTS.md.)
+Reviewer: Claude. Rule 4 holds (IR only, `ir.applyState`). Action semantics, stack/overlay model and hash round-trip are sound.
+
+Blocking:
+- Stale/hand-edited `overlay=sheet/X@bogus` hash reached `ir.applyState` with an unknown state, which throws, so the preview crashed. Base screen state was validated, overlay state was not.
+- Nested interactive elements: a tap bubbled, so outer and inner actions both ran (last stale `update` wins). Innermost must win.
+- No keyboard access: interactive `div`s had no role/tabIndex/key handling; with a scrim, Tab still reached the base screen behind a sheet/modal; no Escape.
+- `overflow: scroll` + `snap` on a horizontal scroller overwrote `scrollSnapType` x with y.
+
+Non-blocking:
+- Overlay ownership of `state` actions was decided by screen name, wrong when a screen presents itself as a sheet.
+- `back` used replaceState, leaving duplicate history entries (dead browser-back press).
+- Right-click held 500 ms re-fired longpress (timer not cleared on contextmenu); `doPush` stayed set after a no-op update; empty entries in `stack=,,` survived parsing.
+- `useInteractions` called after an early return in `Node` (hooks order).
+- Open: sheet panel is a full-viewport Screen, so tall sheets cover the base; scrim not tap-to-dismiss (documented decision).
+
+## Fixes
+
+All in `apps/preview/src`, 4 new tests (38 total), test/lint/typecheck/format:check pass.
+- Overlay state validated against the overlay screen; unknown state renders default.
+- `run(x, inOverlay)` flag replaces name matching.
+- Taps/pointerdown/contextmenu `stopPropagation` (innermost wins); contextmenu clears the longpress timer.
+- Interactive elements: `role="button"`, `tabIndex=0`, Enter/Space run tap (own target only), ContextMenu key reaches longpress, `:focus-visible` ring.
+- Overlay: `role="dialog" aria-modal`, base screen wrapped `inert`, Escape closes.
+- `back` now pushes history (browser-back after it returns to the previous view); `doPush` always reset.
+- Hash: empty stack entries dropped. Snap: `overflow: scroll` no longer overrides an existing `scrollSnapType`. Hook moved above the early return.
+- Tests: bad/stale hashes, back history entry, nested taps, keyboard/Escape/inert.
