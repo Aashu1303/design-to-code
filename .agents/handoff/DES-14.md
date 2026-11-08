@@ -186,3 +186,12 @@ Each needs a catalog code or an existing one (e.g. DAC016-style duplicate for pr
 ### Resolve before merge
 
 N-A and N-B. Non-blocking items may follow in a cleanup ticket (item 1 is the only one worth doing before DES-15/16 reuse the rematerialize path).
+
+## Re-review fixes
+
+- Added declaration-phase diagnostics for duplicate component props (DAC038), duplicate element triggers (DAC048), missing profile fields (DAC049), and empty base-screen targets (DAC050). Invalid profile values, unknown fields, repeated safe-area values, and repeated element properties are also rejected before IR validation. Component-body state actions now receive DAC041. Five inline cases assert their intended code, a source range, and no DAC047; DAC038/048/049/050 each have lowerer fixtures.
+- DAC047 no longer includes exception/Zod text. Both defensive catches return generic messages; the lowerer validation fallback points to the relevant declaration range. DAC047 remains for internal failures only.
+- Added full example, exact rendered diagnostic, and hint blocks for DAC038–046 from the lowerer fixtures; DAC047 is documented as a fixture-free defensive code. Added documented entries for DAC048–050 and updated the catalog's severity range.
+- Extracted `makeRematerializer` and shared it across screen state, screen variant, and inherited state override composition. Removed feasible `unknown` casts, shared the initial file sort, and reused each screen's computed IR name. Component inheritance stays immediately before the first screen (or after component construction for projects without screens) so inherited components are available to screen materialization.
+- Commits: `9cec1c9` (source diagnostics and fixtures), `28491ba` (inheritance/type cleanup), `821ef90` (catalog and shared rematerializer).
+- Verification: compiler suite passed (203 tests); full `pnpm test` passed across all workspaces; `pnpm lint`, `pnpm typecheck`, and `pnpm format:check` passed.
