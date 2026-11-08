@@ -492,6 +492,26 @@ export function resolveDeclarations(
           );
         continue;
       }
+      if (b.kind === 'group')
+        for (const node of b.body) {
+          if (
+            node.kind !== 'interaction' ||
+            node.action?.kind !== 'go' ||
+            !node.action.target ||
+            !('name' in node.action.target)
+          )
+            continue;
+          const target = node.action.target;
+          const screenName = `${target.name?.text ?? ''}${target.variant ? `.${target.variant.text}` : ''}`;
+          if (screenName && !screens.has(screenName))
+            report(
+              file,
+              target.variant?.range ?? target.name!.range,
+              'DAC010',
+              `${screenName} is not a screen in this compilation.`,
+              'Declare the screen or choose an existing screen.',
+            );
+        }
       if (b.kind === 'element') {
         const childElements = kids(b, 'element');
         const slot = componentSlots.get(name(b.name));
@@ -761,10 +781,9 @@ export function resolveDeclarations(
               .map((key) => key.slice(owner!.length + 1)),
           ),
       );
-      const elements = kids(screen, 'element').flatMap((element) => [
-        element,
-        ...blocks(element.body),
-      ]);
+      const elements = blocks(screen.body).filter(
+        (block) => block.kind === 'element' || block.kind === 'group',
+      );
       for (const element of elements)
         for (const node of element.body)
           if (node.kind === 'interaction' && node.action?.kind === 'state') {

@@ -230,6 +230,18 @@ component Derived extends Base
     expect(result.diagnostics.map((d) => d.code)).toEqual(['DAC005']);
   });
 
+  it.each([
+    ['go Missing', 'DAC010'],
+    ['state missing', 'DAC041'],
+  ])('checks override interaction %s with its catalog code', (action, code) => {
+    const result = run(
+      '',
+      `  Stack\n    id: root\n  state bad\n    root\n      on tap: ${action}\n`,
+    );
+    expect(result.project).toBeUndefined();
+    expect(result.diagnostics.map((d) => d.code)).toEqual([code]);
+  });
+
   it('emits non-blocking DAC100 only when a composed body hides a matching token', () => {
     const result = run(
       'component Spaced\n  props\n    md: Spacing = sm\n  Stack\n    gap: md\n',
