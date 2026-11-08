@@ -4,7 +4,7 @@ Author: Codex, 2026-11-08. Branch: `codex/DES-14`.
 
 ## Status
 
-Work is continuing. Steps 1 and 2 are complete. The lowerer builds cross-file declarations and checks component/variant/screen/profile names with source-ranged diagnostics. It expands composed roots, effective default/variant/instance props, inherited props and roots, and slot children with `children/` ids. `ir/check.ts` now permits a declared `children: Slot` prop; the previous generic prop prohibition contradicted the language contract. Other steps remain incomplete.
+Work is continuing. Steps 1–3 are complete. The lowerer builds cross-file declarations and resolves names; expands composed roots, effective props, inheritance, and slot children; and assigns per-type path ids plus explicit pins. Pinned screen elements restart at the screen prefix, slot children use `children/`, and duplicate pins emit DAC012 at the second pin range. `ir/check.ts` permits a declared `children: Slot` prop, which the previous generic prohibition incorrectly rejected. Steps 4–7 remain.
 
 ## Known gaps
 
@@ -16,8 +16,8 @@ Work is continuing. Steps 1 and 2 are complete. The lowerer builds cross-file de
 
 ## Verification
 
-After step 2: `pnpm test` (175 workspace tests; 143 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+After step 3: `pnpm test` (177 workspace tests; 145 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
 
 ## Next work
 
-Continue in the requested order: path/pin ids; states and screen variants; component-reference values; complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.
+Continue in the requested order: states and screen variants; component-reference values; complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.

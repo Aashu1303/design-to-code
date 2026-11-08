@@ -147,4 +147,45 @@ describe('compile', () => {
     });
     expect(instance.props.title?.from).toBe('default');
   });
+
+  it('assigns stable per-type paths and lets explicit ids ignore sibling insertion', () => {
+    const compileScreen = (elements: string) =>
+      compile([
+        {
+          path: 'p.dac',
+          source:
+            'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+        },
+        {
+          path: 's.dac',
+          source: `use ds@1.0\ncomponent Text native\n  props\n    text: Text\nscreen Home\n  targets: [ios/p]\n${elements}`,
+        },
+      ]).project!.screens[0]!.elements;
+    const before = compileScreen('  Stack\n  Text\n    id: pinned\n');
+    const after = compileScreen('  Row\n  Stack\n  Text\n    id: pinned\n');
+    expect(before[0]?.id).toBe('Home:Stack[1]');
+    expect(after[1]?.id).toBe('Home:Stack[1]');
+    expect(before[1]?.id).toBe('Home:pinned');
+    expect(after[2]?.id).toBe('Home:pinned');
+  });
+
+  it('reports duplicate explicit ids with DAC012', () => {
+    const result = compile([
+      {
+        path: 'p.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+      {
+        path: 's.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Stack\n    id: same\n  Row\n    id: same\n',
+      },
+    ]);
+    expect(result.diagnostics.map((d) => d.code)).toContain('DAC012');
+    expect(result.diagnostics.find((d) => d.code === 'DAC012')).toMatchObject({
+      line: 7,
+      column: 9,
+    });
+  });
 });

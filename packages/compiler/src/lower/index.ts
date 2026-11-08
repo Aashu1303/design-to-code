@@ -552,6 +552,17 @@ function lower(files: CompileFile[]): CompileResult {
     diagnostics.push(...p.diagnostics);
     parsed.push({ file, ast: p.ast });
   }
+  const explicitPinRanges = new Map<string, Name>();
+  for (const { file, ast } of parsed)
+    for (const block of blocks(ast.body)) {
+      if (block.kind !== 'element') continue;
+      const pin = props(block).find((p) => p.name.text === 'id')?.value;
+      if (pin?.kind === 'name')
+        explicitPinRanges.set(`${file.path}:${block.range.start.offset}`, {
+          text: pin.value,
+          range: pin.range,
+        });
+    }
   const decls = parsed.flatMap(({ file, ast }) =>
     ast.body
       .filter((n): n is Block => 'body' in n)
@@ -761,18 +772,20 @@ function lower(files: CompileFile[]): CompileResult {
           ? target.items.map((i) => ('value' in i ? i.value : ''))
           : [];
       const elBlocks = kids(b, 'element');
+      const screenBase = name(b.name);
       const elements: Element[] = elBlocks.map((el, i) => {
-        const te = template(
-          el,
-          `${name(b.name)}:${name(el.name)}[${i + 1}]`,
-          new Set(),
-        );
-        return expand(
-          te,
-          components,
-          componentRoots,
-          `${name(b.name)}:${name(el.name)}[${i + 1}]`,
-        );
+        const componentName = name(el.name);
+        const ordinal =
+          elBlocks
+            .slice(0, i)
+            .filter((prev) => name(prev.name) === componentName).length + 1;
+        const pin = props(el).find((p) => p.name.text === 'id')?.value;
+        const elementId =
+          pin?.kind === 'name'
+            ? `${screenBase}:${pin.value}`
+            : `${screenBase}:${componentName}[${ordinal}]`;
+        const te = template(el, elementId, new Set());
+        return expand(te, components, componentRoots, elementId, screenBase);
       });
       const states = kids(b, 'state').map((st) => {
         return {
@@ -804,6 +817,62 @@ function lower(files: CompileFile[]): CompileResult {
     for (const component of components)
       if (component.root) componentRoots.set(component.name, component.root);
   }
+  for (const component of components) {
+    if (!component.root) continue;
+    const seenPins = new Map<string, TemplateElement>();
+    const visitTemplate = (node: TemplateElement) => {
+      const segment = node.localId.split('/').at(-1) ?? '';
+      if (/^[a-z]/.test(segment)) {
+        const first = seenPins.get(segment);
+        if (first) {
+          const file = files.find(
+            (candidate) => candidate.path === node.span.file,
+          );
+          if (file)
+            diagnostics.push(
+              diagnostic(
+                file,
+                explicitPinRanges.get(
+                  `${node.span.file}:${node.span.start.offset}`,
+                )?.range ?? node.span,
+                'DAC012',
+                `The id ${segment} is already used in component ${component.name}.`,
+                `Give this element a different id; the first is at ${first.span.file}:${first.span.start.line}:${first.span.start.column}.`,
+              ),
+            );
+        } else seenPins.set(segment, node);
+      }
+      node.children.forEach((child) => {
+        if ('localId' in child) visitTemplate(child);
+      });
+    };
+    visitTemplate(component.root);
+  }
+  for (const screen of screens) {
+    const seen = new Map<string, Element>();
+    const visit = (element: Element) => {
+      const first = seen.get(element.id);
+      if (first) {
+        const file = files.find(
+          (candidate) => candidate.path === element.span.file,
+        );
+        if (file)
+          diagnostics.push(
+            diagnostic(
+              file,
+              explicitPinRanges.get(
+                `${element.span.file}:${element.span.start.offset}`,
+              )?.range ?? element.span,
+              'DAC012',
+              `The id ${element.id} is already used on screen ${screen.name}.`,
+              `Give this element a different id; the first is at ${first.span.file}:${first.span.start.line}:${first.span.start.column}.`,
+            ),
+          );
+      } else seen.set(element.id, element);
+      element.children.forEach(visit);
+    };
+    screen.elements.forEach(visit);
+  }
   if (diagnostics.some((d) => d.severity === 'error'))
     return { diagnostics, symbols };
   const project = {
@@ -834,8 +903,9 @@ function expand(
   components: Component[],
   roots: Map<string, TemplateElement>,
   id: string,
+  screenBase: string,
 ): Element {
-  return materialize(t, id, components, roots);
+  return materialize(t, id, components, roots, undefined, {}, screenBase, true);
 }
 
 function resolveComponentInheritance(
@@ -924,6 +994,8 @@ function materialize(
   roots: Map<string, TemplateElement>,
   projection?: { ownerId: string; elements: TemplateElement[] },
   inheritedValues: Record<string, IRProperty> = {},
+  screenBase = '',
+  sourceContext = false,
 ): Element {
   const component = components.find((c) => c.name === t.type);
   const kind =
@@ -1010,14 +1082,20 @@ function materialize(
     env: Record<string, IRProperty> = {},
   ) => {
     const segment = child.localId.split('/').at(-1) ?? `${child.type}[1]`;
+    const childId =
+      sourceContext && /^[a-z]/.test(segment)
+        ? `${screenBase}:${segment}`
+        : `${parentId}/${segment}`;
     children.push(
       materialize(
         child,
-        `${parentId}/${segment}`,
+        childId,
         components,
         roots,
         undefined,
         env,
+        screenBase,
+        sourceContext,
       ),
     );
   };
@@ -1036,6 +1114,8 @@ function materialize(
           roots,
           projected,
           properties,
+          screenBase,
+          false,
         ),
       );
     }
@@ -1048,14 +1128,21 @@ function materialize(
       const siblingCount =
         nativeChildren.slice(0, index).filter((s) => s.type === child.type)
           .length + 1;
+      const segment = child.localId.split('/').at(-1) ?? `${child.type}[1]`;
+      const childId =
+        sourceContext && /^[a-z]/.test(segment)
+          ? `${screenBase}:${segment}`
+          : `${owner}/children/${child.type}[${siblingCount}]`;
       children.push(
         materialize(
           child,
-          `${owner}/children/${child.type}[${siblingCount}]`,
+          childId,
           components,
           roots,
           undefined,
           ownTemplates.length ? inheritedValues : {},
+          screenBase,
+          sourceContext,
         ),
       );
     });
@@ -1075,6 +1162,10 @@ function materialize(
               `${projection.ownerId}/children/${slotChild.type}[${siblingCount}]`,
               components,
               roots,
+              undefined,
+              {},
+              screenBase,
+              true,
             ),
           );
         });
