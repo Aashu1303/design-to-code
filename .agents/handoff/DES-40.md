@@ -16,7 +16,7 @@ Implementation commits: `9bf8c06` (shared reports), `779fe4c` (plugin UI), `7258
 
 - Use the brief's component denominator: instances / (instances + placeholders), excluding primitives, implementation frames, placeholder text, divider layers and library internals. Composed component frames count as placeholders and their rendered children count independently.
 - Forecast covers every screen/variant, named state and target profile, matching Export whole flow. Build selected screens covers only selected default-screen trees. Repeated states/profiles count as separate exported occurrences.
-- A forecast is conservative: any absent key/variant/property/slot mapping counts as a forecast placeholder. Actual exports can keep a linked instance with library defaults for absent visual prop mappings; those property gaps remain in the unmapped list without reducing the actual instance count. Both UI and docs explain this difference. No claim that sample published keys resolve.
+- Corrected after review (lead option a): missing key/variant/slot mappings predict placeholders; omitted visual props are property gaps and do not reduce forecast or actual instance share. Every reason has a blocking/property-gap kind. No claim that sample published keys resolve. See Fixes below.
 - Component-reference metadata does not count as an additional exported element (e.g. instance swaps); an empty List's rendered fallback does count. This matches the existing frame renderer.
 - Read the approved Notion operating guide and the PRD metric; no applicable enabled Notion skill (only notion-setup). No Notion write: implementation state and verification are recoverable from this repository. No other agents started; only allowed files changed. Lead owns cross-review, docs/handoff.md, Linear and merge.
 
@@ -27,16 +27,16 @@ Counted source declarations/expanded empty-list fallback by hand, then asserted 
 | Screen | Native per tree/profile | Primitives per tree/profile | State/profile copies | Exported native | Exported primitives | Forecast instances | Forecast placeholders | Actual fake instances |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | ContactSheet | 4 | 1 | 3 | 12 | 3 | 12 | 0 | 12 |
-| ListingDetail | 9 | 2 | 6 | 54 | 12 | 24 | 30 | 54 |
-| ListingDetail.empty | 7 | 2 | 6 | 42 | 12 | 30 | 12 | 42 |
+| ListingDetail | 9 | 2 | 6 | 54 | 12 | 54 | 0 | 54 |
+| ListingDetail.empty | 7 | 2 | 6 | 42 | 12 | 42 | 0 | 42 |
 | ListingList | 10 | 5 | 3 | 30 | 15 | 30 | 0 | 30 |
-| Total | | | | 138 | 42 | 96 | 42 | 138 |
+| Total | | | | 138 | 42 | 138 | 0 | 138 |
 
 - ContactSheet: Sheet, HostCard, two Buttons; one Stack.
 - ListingDetail: NavBar, IconButton, ImagePager, Text, three AttributeRows, HostCard, Button; Stack and List. The nonempty List's `empty` reference is not rendered.
 - ListingDetail.empty: NavBar, IconButton, ImagePager, Text, EmptyState, HostCard, Button; Stack and List. EmptyState is rendered once per copy.
 - ListingList: NavBar and nine Texts; outer Stack, List and three item Stacks.
-- Composed count is zero. Total 180 elements. Detail's five mapping gaps (IconButton icon, ImagePager images/ratio, three AttributeRow icons) times six copies = 30 forecast placeholders; empty variant's two gaps times six = 12. Forecast 96/138 = 69.565...%, displayed 69.6%, FAIL. Fake API resolves all sample keys/properties and editable slots: 138/138 = 100%, PASS, zero placeholders, 42 property-gap entries. Offline fake: zero instances, 138 placeholders, 0%, source-located import-failure reasons preserved after unchanged re-export.
+- Composed count is zero. Total 180 elements. Corrected after review: Detail's five property gaps (IconButton icon, ImagePager images/ratio, three AttributeRow icons) times six copies = 30 property-gap entries; empty variant's two gaps times six = 12. Forecast 138/138 = 100%, PASS, with 42 property-gap entries at seven source locations. Fake API resolves all sample keys/properties and editable slots: 138/138 = 100%, PASS, zero placeholders, 42 property-gap entries. Offline fake: zero instances, 138 placeholders, 0%, source-located import-failure reasons preserved after unchanged re-export.
 
 ## Open questions / limitations
 
@@ -80,3 +80,22 @@ Reviewer: claude. Ran: `pnpm test` (all pass), `pnpm lint`, `pnpm typecheck`, `p
 - Repeated state/profile copies inflate the list (42 entries for 7 source locations). Consider grouping by `file:line` in UI/CLI text; not required.
 
 Verdict: blocking item 1 must be resolved before merge; everything else is mergeable.
+
+
+## Fixes
+
+Worker follow-up (2026-11-08), implementing lead option (a). Code/tests/docs commit: `0c85b37`; handoff committed separately. The manual inventory and decision above are corrected; Claude's original review is preserved as the historical finding.
+
+- Shared `FidelityReason` now carries `kind: "blocking" | "property-gap"`. Missing mappings/variants/slots and composed frames are blocking; actual runtime import, unresolved-property and slot failures are also blocking. Omitted props are property gaps. Forecast counts only blocking reasons as placeholders. Both JSON modes retain every occurrence with its kind, file:line, id, component, reason and screen/state/profile.
+- UI, Markdown and CLI text show separate **Unmapped elements (blocking)** and **Property gaps** sections. They group repeated entries by file:line within each kind, retain occurrence counts, distinct reasons and element/context details, and keep source-copy and Markdown-copy controls. Removed the ungrouped fallback dump from the plugin status message; structured UI supplies those reasons. Removed the old forecast wording from active docs/report text.
+- `frames.ts` omitted-prop warning filter now skips none-valued props, matching `mappingGaps`. Regression coverage proves no warning or property-gap entry for such a prop.
+- Listing sample forecast and fake-API actual now both yield 138 instances / 138 components = 100%, zero placeholders; 180 total elements (138 native + 42 primitives), with 42 property-gap occurrences grouped at seven source locations. The per-screen forecast inventory above now matches actual counts.
+- Removing `Text.title` from the mapping predicts 21 placeholders and 117 instances (84.8%); the successful-library fake produces the identical share and counts. Missing-variant reasons are blocking while the 42 existing property gaps stay separately typed. Tests assert forecast/actual equality for both sample and missing-variant cases.
+- Added UI grouping/copy tests preserving blocking vs property-gap reasons and multiple profile/state contexts. CLI tests verify kind fields on all 42 property-gap JSON entries, seven grouped text entries, 100% headline, and blocking missing-key entries.
+
+Verification after the fix:
+
+- Core fidelity tests after reason split: 6 passed.
+- Plugin package after grouping/UI changes: 77 passed; CLI package: 88 passed.
+- Final full gate exited 0: `pnpm test` (717 tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm --filter @dac/figma-plugin build`.
+- `git diff --check` passed. No agents started; only brief-allowed files edited. Real-Figma smoke test and existing Node-version limitation remain as noted above. Ready for lead/reviewer verification.
