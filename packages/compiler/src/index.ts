@@ -10,3 +10,10 @@ export type * as ast from './parser/ast.js';
 export type { Diagnostic, SourcePosition, SourceRange } from './diagnostics.js';
 export * as ir from './ir/index.js';
 export { FigmaMapping, loadFigmaMapping } from './figma/index.js';
+export {
+  diffProjects,
+  formatDiffJson,
+  formatDiffText,
+  elementLabel,
+} from './diff/index.js';
+export type { Change, ChangeKind, DiffOutput } from './diff/index.js';

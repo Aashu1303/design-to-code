@@ -1,0 +1,156 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { compile } from '../lower/index.js';
+import type { Project } from '../ir/schema.js';
+import { display } from './text.js';
+import { diffProjects, formatDiffJson, formatDiffText } from './index.js';
+
+const root = join(import.meta.dirname, 'fixtures');
+function project(
+  source: string,
+  extra: { path: string; source: string }[] = [],
+): Project {
+  const result = compile([{ path: 'design.dac', source }, ...extra]);
+  expect(result.diagnostics).toEqual([]);
+  expect(result.project).toBeDefined();
+  return result.project!;
+}
+describe('semantic diff compiled fixtures', () => {
+  it.each(readdirSync(root))('%s', (name) => {
+    const dir = join(root, name);
+    function load(side: string) {
+      const extra = readdirSync(dir)
+        .filter((file) => file.startsWith(side + '.') && file.endsWith('.json'))
+        .map((file) => ({
+          path: file.endsWith('.dark.json')
+            ? 'tokens/spacing.dark.json'
+            : 'tokens/spacing.json',
+          source: readFileSync(join(dir, file), 'utf8'),
+        }));
+      return project(readFileSync(join(dir, side + '.dac'), 'utf8'), extra);
+    }
+    const before = load('before');
+    const after = load('after');
+    const savedBefore = structuredClone(before),
+      savedAfter = structuredClone(after);
+    const changes = diffProjects(before, after);
+    expect(before).toEqual(savedBefore);
+    expect(after).toEqual(savedAfter);
+    expect(changes.map((c) => c.kind).sort()).toEqual(
+      (
+        JSON.parse(readFileSync(join(dir, 'expected.json'), 'utf8')) as string[]
+      ).sort(),
+    );
+    expect(diffProjects(before, after)).toEqual(changes);
+    expect(changes).toMatchSnapshot();
+    expect(formatDiffText(changes)).toMatchSnapshot('text');
+    expect(formatDiffText(changes)).not.toContain('undefined');
+    expect(JSON.parse(formatDiffJson(changes))).toEqual({
+      version: '1',
+      changes,
+    });
+    expect(formatDiffText(changes).split('\n').filter(Boolean)).toHaveLength(
+      changes.length,
+    );
+    for (const c of changes)
+      if (!c.kind.startsWith('token-'))
+        expect(c.beforeRange ?? c.afterRange).toBeDefined();
+    if (name === 'nested-add')
+      expect(formatDiffText(changes)).toBe(
+        'ListingDetail: added AttributeRow[Pets] in List[attributes]',
+      );
+    if (name === 'rotation')
+      expect(formatDiffText(changes)).toContain('position 1 → 4');
+    if (name === 'composed-slot') {
+      const json = JSON.stringify(after);
+      expect(json).toContain('Card[1]/Stack[1]/Row[1]/AttributeRow[1]');
+      expect(json).toContain('Card[1]/children/AttributeRow[1]');
+      expect(
+        changes.find((c) => c.kind === 'prop-changed')?.elementId,
+      ).toContain('/Stack[1]/Row[1]/AttributeRow[1]');
+    }
+    if (name === 'inherited-state')
+      expect(
+        changes.find((c) => c.screen === 'ListingDetail.empty')?.inheritedFrom,
+      ).toBe('ListingDetail');
+    if (name === 'document-order')
+      expect(changes.map((c) => c.path)).toEqual([
+        'AttributeRow[Zed].label',
+        'AttributeRow[Aardvark].label',
+      ]);
+    if (name === 'prop')
+      expect(changes[0]!.path).toContain('AttributeRow[Rooms]');
+  });
+  it('handles thousands of siblings without insertion churn', () => {
+    const header = readFileSync(join(root, 'insert/before.dac'), 'utf8').split(
+      'screen ListingDetail',
+    )[0]!;
+    const rows = Array.from(
+      { length: 4000 },
+      (_, i) => `  AttributeRow\n    label: "Row ${i}"`,
+    ).join('\n');
+    const before = project(
+      header + 'screen ListingDetail\n  targets: [ios/p]\n' + rows + '\n',
+    );
+    const after = project(
+      header +
+        'screen ListingDetail\n  targets: [ios/p]\n  AttributeRow\n    label: "New"\n' +
+        rows +
+        '\n',
+    );
+    const start = performance.now();
+    expect(diffProjects(before, after).map((c) => c.kind)).toEqual([
+      'element-added',
+    ]);
+    expect(performance.now() - start).toBeLessThan(1500);
+  });
+  it('reports token themes separately', () => {
+    const before = project(
+      readFileSync(join(root, 'unchanged/before.dac'), 'utf8'),
+    );
+    before.tokens = [
+      {
+        path: 'spacing.md',
+        type: 'dimension',
+        values: {
+          light: { value: 8, unit: 'px' },
+          dark: { value: 8, unit: 'px' },
+        },
+      },
+    ];
+    const after = structuredClone(before);
+    after.tokens![0]!.values.dark = { value: 16, unit: 'px' };
+    expect(diffProjects(before, after).map((c) => [c.kind, c.path])).toEqual([
+      ['token-changed', 'spacing.md.dark'],
+    ]);
+  });
+});
+
+describe('human value rendering', () => {
+  it.each([
+    [{ kind: 'asset', assetKind: 'icon', name: 'heart' }, 'icon heart'],
+    [{ kind: 'token', category: 'type', name: 'title' }, 'token type.title'],
+    [{ kind: 'string', value: 'Hello' }, '"Hello"'],
+    [
+      {
+        kind: 'list',
+        items: [
+          { kind: 'string', value: 'a' },
+          { kind: 'string', value: 'b' },
+        ],
+      },
+      '["a", "b"]',
+    ],
+    [['ios/p', 'web/p'], '[ios/p, web/p]'],
+    [
+      { type: 'color', value: { colorSpace: 'srgb', components: [1, 0, 0] } },
+      '#ff0000',
+    ],
+    [{ colorSpace: 'srgb', components: [0, 0, 0], hex: '#000000' }, '#000000'],
+    [{ value: 16, unit: 'px' }, '16px'],
+    [undefined, 'none'],
+  ] as const)('renders %j', (value, expected) => {
+    expect(display(value as Parameters<typeof display>[0])).toBe(expected);
+  });
+});

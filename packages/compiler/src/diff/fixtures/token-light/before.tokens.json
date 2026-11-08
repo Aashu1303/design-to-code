@@ -1,0 +1,6 @@
+{
+  "spacing": {
+    "$type": "dimension",
+    "md": { "$value": { "value": 8, "unit": "px" } }
+  }
+}
