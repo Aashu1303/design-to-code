@@ -51,6 +51,7 @@ export function lowerOverrides(
     overrideProps: Record<string, IRProperty>,
     overrideInteractions: Interaction[],
   ) => Element,
+  resolveValue: typeof astValue = astValue,
 ): {
   overrides: Override[];
   effects: { target: string; element: Element }[];
@@ -111,7 +112,7 @@ export function lowerOverrides(
           continue;
         }
         overrideProps[node.name.text] = {
-          value: astValue(
+          value: resolveValue(
             node.value,
             expectedTypeFor(original.type, node.name.text),
           ) as IRProperty['value'],

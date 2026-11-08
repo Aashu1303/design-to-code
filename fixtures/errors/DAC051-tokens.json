@@ -1,0 +1,7 @@
+{
+  "spacing": {
+    "$type": "dimension",
+    "a": { "$value": "{spacing.b}" },
+    "b": { "$value": "{spacing.a}" }
+  }
+}

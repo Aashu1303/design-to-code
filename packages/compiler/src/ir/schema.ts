@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ResolvedToken } from '../tokens/values.js';
 
 export const IR_VERSION = '0.2';
 
@@ -62,7 +63,7 @@ const NoneValue = z.strictObject({ kind: z.literal('none') });
 const TokenValue = z.strictObject({
   kind: z.literal('token'),
   category: lower,
-  name: lower,
+  name: z.string().min(1),
 });
 const EnumValue = z.strictObject({
   kind: z.literal('enum'),
@@ -371,6 +372,7 @@ export const ProjectShape = z
       name: lower,
       version: z.string().regex(/^[0-9]+\.[0-9]+(?:\.[0-9]+)?$/),
     }),
+    tokens: z.array(ResolvedToken).optional(),
     profiles: z.array(Profile),
     components: z.array(Component),
     screens: z.array(Screen),

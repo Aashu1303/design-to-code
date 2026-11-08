@@ -4,6 +4,358 @@
     "name": "acme-ds",
     "version": "3.2"
   },
+  "tokens": [
+    {
+      "path": "color.background",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#FFFFFF"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [0.06, 0.07, 0.09],
+          "hex": "#0F1217"
+        }
+      }
+    },
+    {
+      "path": "color.border",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [0.8824, 0.8941, 0.9176],
+          "hex": "#E1E4EA"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [0.8824, 0.8941, 0.9176],
+          "hex": "#E1E4EA"
+        }
+      }
+    },
+    {
+      "path": "color.canvas",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#FFFFFF"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [0.06, 0.07, 0.09],
+          "hex": "#0F1217"
+        }
+      }
+    },
+    {
+      "path": "color.danger",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [0.851, 0.1765, 0.1255],
+          "hex": "#D92D20"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [0.851, 0.1765, 0.1255],
+          "hex": "#D92D20"
+        }
+      }
+    },
+    {
+      "path": "color.onPrimary",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#FFFFFF"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [1, 1, 1],
+          "hex": "#FFFFFF"
+        }
+      }
+    },
+    {
+      "path": "color.primary",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [0.1216, 0.3686, 1],
+          "hex": "#1F5EFF"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [0.1216, 0.3686, 1],
+          "hex": "#1F5EFF"
+        }
+      }
+    },
+    {
+      "path": "color.secondary",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [0.3569, 0.3922, 0.4588],
+          "hex": "#5B6475"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [0.7, 0.74, 0.8],
+          "hex": "#B3BDCC"
+        }
+      }
+    },
+    {
+      "path": "color.surface",
+      "type": "color",
+      "values": {
+        "light": {
+          "colorSpace": "srgb",
+          "components": [0.9569, 0.9608, 0.9686],
+          "hex": "#F4F5F7"
+        },
+        "dark": {
+          "colorSpace": "srgb",
+          "components": [0.12, 0.14, 0.18],
+          "hex": "#1F242E"
+        }
+      }
+    },
+    {
+      "path": "radius.full",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 9999,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 9999,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "radius.lg",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 16,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 16,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "radius.md",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 8,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 8,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "radius.sm",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 4,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 4,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "spacing.lg",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 24,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 24,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "spacing.md",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 16,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 16,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "spacing.sm",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 8,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 8,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "spacing.xl",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 32,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 32,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "spacing.xs",
+      "type": "dimension",
+      "values": {
+        "light": {
+          "value": 4,
+          "unit": "px"
+        },
+        "dark": {
+          "value": 4,
+          "unit": "px"
+        }
+      }
+    },
+    {
+      "path": "type.body",
+      "type": "typography",
+      "values": {
+        "light": {
+          "fontFamily": "Inter",
+          "fontSize": {
+            "value": 16,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0,
+            "unit": "px"
+          },
+          "lineHeight": 1.5
+        },
+        "dark": {
+          "fontFamily": "Inter",
+          "fontSize": {
+            "value": 16,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0,
+            "unit": "px"
+          },
+          "lineHeight": 1.5
+        }
+      }
+    },
+    {
+      "path": "type.caption",
+      "type": "typography",
+      "values": {
+        "light": {
+          "fontFamily": "Inter",
+          "fontSize": {
+            "value": 12,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0.2,
+            "unit": "px"
+          },
+          "lineHeight": 1.33
+        },
+        "dark": {
+          "fontFamily": "Inter",
+          "fontSize": {
+            "value": 12,
+            "unit": "px"
+          },
+          "fontWeight": 400,
+          "letterSpacing": {
+            "value": 0.2,
+            "unit": "px"
+          },
+          "lineHeight": 1.33
+        }
+      }
+    },
+    {
+      "path": "type.title",
+      "type": "typography",
+      "values": {
+        "light": {
+          "fontFamily": "Inter",
+          "fontSize": {
+            "value": 22,
+            "unit": "px"
+          },
+          "fontWeight": 700,
+          "letterSpacing": {
+            "value": 0,
+            "unit": "px"
+          },
+          "lineHeight": 1.25
+        },
+        "dark": {
+          "fontFamily": "Inter",
+          "fontSize": {
+            "value": 22,
+            "unit": "px"
+          },
+          "fontWeight": 700,
+          "letterSpacing": {
+            "value": 0,
+            "unit": "px"
+          },
+          "lineHeight": 1.25
+        }
+      }
+    }
+  ],
   "profiles": [
     {
       "name": "android/compact",
@@ -1837,11 +2189,7 @@
     {
       "name": "ContactSheet",
       "variantOf": null,
-      "targets": [
-        "ios/iphone-15",
-        "android/compact",
-        "web/desktop"
-      ],
+      "targets": ["ios/iphone-15", "android/compact", "web/desktop"],
       "elements": [
         {
           "id": "ContactSheet:Sheet[1]",
@@ -2525,11 +2873,7 @@
     {
       "name": "ListingDetail",
       "variantOf": null,
-      "targets": [
-        "ios/iphone-15",
-        "android/compact",
-        "web/desktop"
-      ],
+      "targets": ["ios/iphone-15", "android/compact", "web/desktop"],
       "elements": [
         {
           "id": "ListingDetail:NavBar[1]",

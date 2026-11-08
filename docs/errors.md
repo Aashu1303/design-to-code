@@ -23,7 +23,7 @@ Follow spec §11: lex → parse → resolve the design system → resolve declar
 
 ## Errors and warnings
 
-All DAC001–DAC050 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
+All DAC001–DAC051 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
 
 ## Example context
 
@@ -1233,6 +1233,37 @@ DAC050-lower.dac:3:12: error DAC050: Screen Home must target at least one profil
     |            ^~
   Hint: Add one or more declared profiles to targets.
 ```
+
+### DAC051 — Invalid design token file
+
+Rule: a DTCG JSON file under `tokens/` must have valid JSON, supported token types and values,
+unique canonical paths, and resolvable aliases without cycles. Dark overrides must refer to light
+paths and preserve their types. Severity: `error`.
+
+Bad input (`fixtures/errors/DAC051-tokens.json`):
+
+```json
+{
+  "spacing": {
+    "$type": "dimension",
+    "a": { "$value": "{spacing.b}" },
+    "b": { "$value": "{spacing.a}" }
+  }
+}
+```
+
+Exact diagnostic (compiled as `tokens/DAC051-tokens.json`):
+
+```text
+tokens/DAC051-tokens.json:5:6: error DAC051: light: Alias cycle from spacing.b to spacing.a.
+  5 |     "b": { "$value": "{spacing.a}" }
+    |      ^
+  Hint: Repair the DTCG token definition or alias.
+```
+
+The range covers the offending JSON key; malformed JSON points at its syntax failure.
+Failed aliases suppress dependent errors. An unchanged dark definition does not repeat the same
+light failure; a dark-file definition or a different dark failure is reported.
 
 ## Scope notes for fixture authors
 

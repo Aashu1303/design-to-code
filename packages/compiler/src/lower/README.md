@@ -12,8 +12,8 @@ Some element diagnostics are emitted per source use. For example, one component 
 
 ## Current symbol-index limits
 
-- Bare names are indexed as token uses before DES-17 knows the token/type catalog, so enum and keyword values such as `fill` may appear as token references.
-- DTCG token declarations are found by leaf name; equal leaf names in different categories can collide until DES-17 supplies canonical token paths.
+- Tokens are indexed by canonical DTCG path after category-aware resolution. Declaration ranges cover the JSON leaf key; use ranges cover the bare `.dac` name. Keywords, enums, assets, ids, and prop references are excluded. See the IR README for category mapping and themes.
+- Light definitions and dark overrides each emit a declaration symbol for the same canonical token path. Rename tooling must treat these as one logical token and update both declarations.
 - Explicit ids inside component templates are indexed, but the current flat symbol entry has no component owner field. Rename tooling must not treat these component-local pins as screen ids.
 
 ## IR decisions
