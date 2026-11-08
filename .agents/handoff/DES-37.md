@@ -70,3 +70,16 @@ Verdict: approve after fixing blocking item 1 (real-Figma sizing bug the fake AP
 - Main thread: `Bundle.parse` re-validates (schema + `checkProject` + profile/mapping/key consistency), screens re-checked against bundle, page name validated, never trusts UI. Serialized by `busy`.
 - Placeholders: name `Type.variant · id`, plugin data `dacId`/`dacComponent`/`dacVariant`/`dacPlaceholder`, string props as text; fonts loaded before `createText`.
 - CLI: same collection as check (`readProject`); compile errors print diagnostics, exit 1, and no output written (test covers preserved output); usage errors exit 2.
+
+## Fixes
+
+Addressed review items 1–6, 8 and the cheap fake-API checks from 10:
+
+- Token dimension resize restores the other axis's previous sizing because Figma resize forces both axes to FIXED. The fake models that coupling. Four regressions cover width-only/height-only tokens with the other axis HUG or FILL.
+- Busy requests receive an explicit result; trimmed page names are used for both lookup and creation. Main-thread tests assert both behaviors.
+- Builder tracks every created frame/text node and removes them in reverse order if construction throws, preserving pre-existing content. Regression injects failure on the second profile after the first completed and verifies cleanup.
+- Horizontal, vertical and overflow scroll containers warn if their scroll axis is HUG. Tests verify warnings disappear when constrained with fill.
+- Text color props no longer paint placeholder fills; background remains supported. README explicitly states interactive states are not exported and documents these changes.
+- Fake validates fontName before characters, numeric binding field/type compatibility and paint color binding types; reparenting detaches from the former parent and removed nodes are tracked. ListingDetail snapshot remains unchanged.
+
+Verification: plugin package 21 tests, CLI 66; full `pnpm test` 436 tests; `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, plugin build and `git diff --check` pass. Figma desktop smoke remains manual. Ready for lead/reviewer follow-up.

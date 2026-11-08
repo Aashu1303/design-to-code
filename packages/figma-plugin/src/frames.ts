@@ -24,6 +24,12 @@ export function buildFrames(
   variables: Variable[] = [],
 ): BuildReport {
   const report: BuildReport = { frames: [], bound: [], warnings: [] };
+  const created: SceneNode[] = [];
+  const createFrame = () => {
+    const node = api.createFrame();
+    created.push(node);
+    return node;
+  };
   const bound = new Set<string>();
   const warn = (message: string) => {
     if (!report.warnings.includes(message)) report.warnings.push(message);
@@ -116,6 +122,7 @@ export function buildFrames(
   };
   const text = (parent: FrameNode, value: string) => {
     const node = api.createText();
+    created.push(node);
     parent.appendChild(node);
     node.fontName = font;
     node.fontSize = 12;
@@ -127,7 +134,7 @@ export function buildFrames(
     parent: FrameNode,
     parentHorizontal: boolean,
   ): FrameNode => {
-    const node = api.createFrame();
+    const node = createFrame();
     parent.appendChild(node);
     node.name = `${el.type}${el.variant ? `.${el.variant}` : ''} · ${el.id}`;
     node.setPluginData('dacId', el.id);
@@ -177,10 +184,8 @@ export function buildFrames(
     ] as const)
       numberField(node, field, p('padding'));
     numberField(node, 'cornerRadius', p('radius'));
-    for (const name of ['background', 'color']) {
-      const value = p(name);
-      if (value?.kind === 'token') color(node, value);
-    }
+    const background = p('background');
+    if (background?.kind === 'token') color(node, background);
     if (el.kind === 'native') {
       node.setPluginData('dacPlaceholder', 'true');
       text(node, `${el.type}${el.variant ? `.${el.variant}` : ''}`);
@@ -204,7 +209,7 @@ export function buildFrames(
         p('divider')?.kind === 'bool' &&
         (p('divider') as { value: boolean }).value
       ) {
-        const divider = api.createFrame();
+        const divider = createFrame();
         node.appendChild(divider);
         divider.name = 'Divider';
         divider.resize(1, 1);
@@ -222,11 +227,15 @@ export function buildFrames(
         dim === 'width' ? 'layoutSizingHorizontal' : 'layoutSizingVertical';
       if (keyword(value) === 'fill') node[field] = 'FILL';
       else if (value?.kind === 'token') {
+        const other =
+          dim === 'width' ? 'layoutSizingVertical' : 'layoutSizingHorizontal';
+        const otherSizing = node[other];
         node[field] = 'FIXED';
         node.resize(
           dim === 'width' ? Math.max(0.01, numeric(value)) : node.width,
           dim === 'height' ? Math.max(0.01, numeric(value)) : node.height,
         );
+        node[other] = otherSizing;
         const found = variable(value, 'FLOAT');
         if (found) {
           node.setBoundVariable(dim, found);
@@ -244,38 +253,51 @@ export function buildFrames(
       node.clipsContent = true;
       node.overflowDirection =
         scroll === 'horizontal' ? 'HORIZONTAL' : 'VERTICAL';
+      const axis =
+        scroll === 'horizontal'
+          ? 'layoutSizingHorizontal'
+          : 'layoutSizingVertical';
+      if (node[axis] === 'HUG')
+        warn(
+          `${el.id}: scroll axis hugs content; constrain its ${scroll === 'horizontal' ? 'width' : 'height'} to enable scrolling.`,
+        );
     } else if (overflow === 'clip') node.clipsContent = true;
     if (p('snap')?.kind === 'bool' && (p('snap') as { value: boolean }).value)
       warn('Scroll snapping is not represented by Figma auto layout.');
     return node;
   };
   let x = 0;
-  for (const screen of bundle.ir.screens.filter((s) =>
-    screens.includes(s.name),
-  )) {
-    for (const profile of bundle.ir.profiles.filter(
-      (p) =>
-        bundle.profiles.includes(p.name) && screen.targets.includes(p.name),
+  try {
+    for (const screen of bundle.ir.screens.filter((s) =>
+      screens.includes(s.name),
     )) {
-      const frame = api.createFrame();
-      page.appendChild(frame);
-      report.frames.push(frame);
-      frame.name = `${screen.name} · ${profile.name}`;
-      frame.layoutMode = 'VERTICAL';
-      frame.resize(profile.viewport.width, profile.viewport.height);
-      frame.layoutSizingHorizontal = 'FIXED';
-      frame.layoutSizingVertical = 'FIXED';
-      frame.clipsContent = true;
-      frame.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
-      color(frame, { kind: 'token', category: 'color', name: 'background' });
-      frame.paddingTop = profile.safeArea.top;
-      frame.paddingBottom = profile.safeArea.bottom;
-      frame.paddingLeft = profile.safeArea.leading;
-      frame.paddingRight = profile.safeArea.trailing;
-      frame.x = x;
-      x += profile.viewport.width + 80;
-      for (const el of screen.elements) element(el, frame, false);
+      for (const profile of bundle.ir.profiles.filter(
+        (p) =>
+          bundle.profiles.includes(p.name) && screen.targets.includes(p.name),
+      )) {
+        const frame = createFrame();
+        page.appendChild(frame);
+        report.frames.push(frame);
+        frame.name = `${screen.name} · ${profile.name}`;
+        frame.layoutMode = 'VERTICAL';
+        frame.resize(profile.viewport.width, profile.viewport.height);
+        frame.layoutSizingHorizontal = 'FIXED';
+        frame.layoutSizingVertical = 'FIXED';
+        frame.clipsContent = true;
+        frame.fills = [{ type: 'SOLID', color: { r: 1, g: 1, b: 1 } }];
+        color(frame, { kind: 'token', category: 'color', name: 'background' });
+        frame.paddingTop = profile.safeArea.top;
+        frame.paddingBottom = profile.safeArea.bottom;
+        frame.paddingLeft = profile.safeArea.leading;
+        frame.paddingRight = profile.safeArea.trailing;
+        frame.x = x;
+        x += profile.viewport.width + 80;
+        for (const el of screen.elements) element(el, frame, false);
+      }
     }
+  } catch (error) {
+    for (const node of created.reverse()) if (!node.removed) node.remove();
+    throw error;
   }
   report.bound = [...bound].sort();
   return report;

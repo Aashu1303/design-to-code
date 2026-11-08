@@ -33,6 +33,10 @@ class FakeNode {
   horizontal = 'FIXED';
   vertical = 'FIXED';
   appendChild(child: FakeNode) {
+    if (child.parent)
+      child.parent.children = child.parent.children.filter(
+        (node) => node !== child,
+      );
     child.parent = this;
     this.children.push(child);
   }
@@ -40,6 +44,21 @@ class FakeNode {
     if (width <= 0 || height <= 0) throw new Error('Invalid size');
     this.width = width;
     this.height = height;
+    if (this.layoutMode !== 'NONE') {
+      this.horizontal = 'FIXED';
+      this.vertical = 'FIXED';
+    }
+  }
+  get removed() {
+    return removedNodes.has(this);
+  }
+  remove() {
+    removedNodes.add(this);
+    if (this.parent)
+      this.parent.children = this.parent.children.filter(
+        (child) => child !== this,
+      );
+    delete this.parent;
   }
   setPluginData(key: string, value: string) {
     this.data[key] = value;
@@ -48,6 +67,18 @@ class FakeNode {
     return this.data[key] ?? '';
   }
   setBoundVariable(field: string, variable: Variable) {
+    const fields = [
+      'width',
+      'height',
+      'itemSpacing',
+      'paddingTop',
+      'paddingBottom',
+      'paddingLeft',
+      'paddingRight',
+      'cornerRadius',
+    ];
+    if (!fields.includes(field) || variable.resolvedType !== 'FLOAT')
+      throw new Error('Invalid numeric variable binding');
     this.bindings[field] = variable.name;
   }
   set layoutSizingHorizontal(value: string) {
@@ -75,17 +106,29 @@ class FakeNode {
       throw new Error('HUG without auto layout');
   }
 }
+const removedNodes = new WeakSet<FakeNode>();
 function fake() {
   const page = new FakeNode();
   const api = {
     createFrame: () => new FakeNode(),
-    createText: () => Object.assign(new FakeNode(), { type: 'TEXT' }),
+    createText: () =>
+      new Proxy(Object.assign(new FakeNode(), { type: 'TEXT' }), {
+        set(target, key, value) {
+          if (key === 'characters' && !('fontName' in target))
+            throw new Error('Set fontName before characters');
+          return Reflect.set(target, key, value);
+        },
+      }),
     variables: {
       setBoundVariableForPaint: (
         paint: SolidPaint,
         field: string,
         variable: Variable,
-      ) => ({ ...paint, boundVariables: { [field]: variable.name } }),
+      ) => {
+        if (field !== 'color' || variable.resolvedType !== 'COLOR')
+          throw new Error('Invalid paint variable binding');
+        return { ...paint, boundVariables: { [field]: variable.name } };
+      },
     },
   };
   return { page, api: api as unknown as FrameApi };
@@ -268,4 +311,170 @@ test('Row spacers, List dividers, fixed sizes, clip and empty component refs', (
     height: 1,
   });
   expect(page.children[0]!.children[1]!.children).toHaveLength(1);
+});
+
+test.each([
+  ['width', undefined, 'FIXED', 'HUG'],
+  ['height', undefined, 'HUG', 'FIXED'],
+  ['height', 'fill', 'FILL', 'FIXED'],
+  ['width', 'fill', 'FIXED', 'FILL'],
+] as const)(
+  'a %s token preserves the other axis sizing (%s)',
+  (dimension, otherValue, horizontal, vertical) => {
+    const source = structuredClone(bundle);
+    const base = source.ir.screens[0]!.elements[0]!;
+    const prop = (value: import('@dac/compiler').ir.Value) => ({
+      value,
+      from: 'instance' as const,
+      span: base.span,
+    });
+    source.ir.tokens = [
+      { path: 'size.fixed', type: 'number', values: { light: 120, dark: 240 } },
+    ];
+    const other = dimension === 'width' ? 'height' : 'width';
+    source.ir.screens[0]!.elements = [
+      {
+        ...base,
+        kind: 'primitive',
+        type: 'Stack',
+        children: [],
+        props: {
+          [dimension]: prop({ kind: 'token', category: 'size', name: 'fixed' }),
+          ...(otherValue
+            ? {
+                [other]: prop({
+                  kind: 'enum',
+                  type: 'Sizing',
+                  value: otherValue,
+                }),
+              }
+            : {}),
+        },
+      },
+    ];
+    const { page, api } = fake();
+    buildFrames(api, page as unknown as PageNode, source, [
+      source.ir.screens[0]!.name,
+    ]);
+    expect(page.children[0]!.children[0]).toMatchObject({
+      [dimension]: 120,
+      horizontal,
+      vertical,
+    });
+  },
+);
+
+test('failure after a completed profile removes all newly created nodes and preserves existing content', () => {
+  const { page, api } = fake();
+  const existing = new FakeNode();
+  page.appendChild(existing);
+  const created: FakeNode[] = [];
+  const createFrame = api.createFrame;
+  api.createFrame = () => {
+    const node = createFrame();
+    created.push(node as unknown as FakeNode);
+    const resize = node.resize.bind(node);
+    node.resize = (width, height) => {
+      if (page.children.length === 3) throw new Error('Figma failure');
+      resize(width, height);
+    };
+    return node;
+  };
+  expect(() =>
+    buildFrames(api, page as unknown as PageNode, bundle, ['ListingDetail']),
+  ).toThrow('Figma failure');
+  expect(page.children).toEqual([existing]);
+  expect(created.every((node) => node.removed)).toBe(true);
+  expect(existing.removed).toBe(false);
+});
+
+test.each(['horizontal', 'vertical', 'overflow'] as const)(
+  'warns about %s scrolling on a hug axis but not a constrained axis',
+  (direction) => {
+    const source = structuredClone(bundle);
+    const base = source.ir.screens[0]!.elements[0]!;
+    const prop = (value: import('@dac/compiler').ir.Value) => ({
+      value,
+      from: 'instance' as const,
+      span: base.span,
+    });
+    const scroll = {
+      ...base,
+      kind: 'primitive' as const,
+      type: 'Stack',
+      children: [],
+      props: {
+        [direction === 'overflow' ? 'overflow' : 'scroll']: prop({
+          kind: 'enum',
+          type: 'Scroll',
+          value: direction === 'overflow' ? 'scroll' : direction,
+        }),
+      },
+    };
+    source.ir.screens[0]!.elements = [scroll];
+    let target = fake();
+    const report = buildFrames(
+      target.api,
+      target.page as unknown as PageNode,
+      source,
+      [source.ir.screens[0]!.name],
+    );
+    expect(report.warnings).toEqual([
+      expect.stringContaining('scroll axis hugs content'),
+    ]);
+    scroll.props[direction === 'horizontal' ? 'width' : 'height'] = prop({
+      kind: 'enum',
+      type: 'Sizing',
+      value: 'fill',
+    });
+    target = fake();
+    expect(
+      buildFrames(target.api, target.page as unknown as PageNode, source, [
+        source.ir.screens[0]!.name,
+      ]).warnings,
+    ).toEqual([]);
+  },
+);
+
+test('text color tokens do not paint the native placeholder background', () => {
+  const source = structuredClone(bundle);
+  const base = source.ir.screens[0]!.elements[0]!;
+  base.kind = 'native';
+  base.children = [];
+  base.props = {
+    color: {
+      value: { kind: 'token', category: 'color', name: 'border' },
+      from: 'instance',
+      span: base.span,
+    },
+  };
+  const { page, api } = fake();
+  buildFrames(api, page as unknown as PageNode, source, [
+    source.ir.screens[0]!.name,
+  ]);
+  expect(page.children[0]!.children[0]).toMatchObject({ fills: [] });
+});
+
+test('fake API rejects text before font assignment and invalid variable bindings', () => {
+  const { api } = fake();
+  const text = api.createText();
+  expect(() => {
+    text.characters = 'before font';
+  }).toThrow('fontName');
+  text.fontName = { family: 'Inter', style: 'Regular' };
+  text.characters = 'after font';
+  const frame = api.createFrame();
+  expect(() =>
+    frame.setBoundVariable('width', { resolvedType: 'COLOR' } as Variable),
+  ).toThrow('Invalid numeric');
+  expect(() =>
+    frame.setBoundVariable('opacity', { resolvedType: 'FLOAT' } as Variable),
+  ).toThrow('Invalid numeric');
+  expect(() =>
+    api.variables.setBoundVariableForPaint(
+      { type: 'SOLID', color: { r: 0, g: 0, b: 0 } },
+      'color',
+      { resolvedType: 'FLOAT' } as Variable,
+    ),
+  ).toThrow('Invalid paint');
 });

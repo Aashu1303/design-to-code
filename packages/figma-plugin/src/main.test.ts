@@ -68,7 +68,7 @@ test('main revalidates untrusted bundles and selections before any document muta
   expect(frames.buildFrames).not.toHaveBeenCalled();
 });
 test('loads an existing dynamic page and reports bindings', async () => {
-  await api.ui.onmessage!(request());
+  await api.ui.onmessage!({ ...request(), page: '  Existing  ' });
   expect(api.root.children[0]!.loadAsync).toHaveBeenCalled();
   expect(api.createPage).not.toHaveBeenCalled();
   expect(frames.buildFrames).toHaveBeenCalledWith(
@@ -92,8 +92,12 @@ test('creates named pages and serializes requests while fonts load', async () =>
         release = resolve;
       }),
   );
-  const first = api.ui.onmessage!({ ...request(), page: 'New export' });
+  const first = api.ui.onmessage!({ ...request(), page: '  New export  ' });
   await api.ui.onmessage!(request());
+  expect(api.ui.postMessage).toHaveBeenCalledWith({
+    type: 'result',
+    message: expect.stringContaining('already running'),
+  });
   release();
   await first;
   expect(api.createPage).toHaveBeenCalledTimes(1);

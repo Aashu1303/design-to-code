@@ -4,7 +4,13 @@ import { buildFrames, placeholderFont } from './frames.js';
 figma.showUI(__html__, { width: 520, height: 640, themeColors: true });
 let busy = false;
 figma.ui.onmessage = async (message: unknown) => {
-  if (busy) return;
+  if (busy) {
+    figma.ui.postMessage({
+      type: 'result',
+      message: 'A build is already running. Try again when it finishes.',
+    });
+    return;
+  }
   busy = true;
   try {
     if (
@@ -32,13 +38,14 @@ figma.ui.onmessage = async (message: unknown) => {
       throw new Error('Select known screens.');
     if (typeof request.page !== 'string' || !request.page.trim())
       throw new Error('Give a page name.');
+    const pageName = request.page.trim();
     await figma.loadFontAsync(placeholderFont);
     const variables = await figma.variables.getLocalVariablesAsync();
-    let page = figma.root.children.find((p) => p.name === request.page);
+    let page = figma.root.children.find((p) => p.name === pageName);
     if (page) await page.loadAsync();
     else {
       page = figma.createPage();
-      page.name = request.page;
+      page.name = pageName;
     }
     await figma.setCurrentPageAsync(page);
     const report = buildFrames(
