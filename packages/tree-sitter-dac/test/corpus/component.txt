@@ -1,0 +1,311 @@
+====================
+composed component with props and defaults
+====================
+
+component AttributeRow
+  props
+    icon: Icon
+    label: Text
+    value: Text
+    badge: Text = none
+    count: Number = 3
+    ratio: Ratio = 16:9
+    tone: Tone = secondary
+    flag: Bool = true
+    names: Text[] = ["a", "b"]
+  Row
+    gap: sm
+    Icon
+      name: icon
+    Text
+      text: label
+
+--------------------
+
+(source_file
+  (component_declaration
+    (upper_name)
+    (props_block
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name)))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name)))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name)))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (none))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (number))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (ratio))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (lower_name))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (boolean))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (list
+          (string
+            (string_content))
+          (string
+            (string_content)))))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (lower_name))
+      (element
+        (upper_name)
+        (property
+          (lower_name)
+          (lower_name)))
+      (element
+        (upper_name)
+        (property
+          (lower_name)
+          (lower_name))))))
+
+====================
+native component with variants
+====================
+
+component Button native
+  props
+    label: Text
+    kind: Kind = primary
+  variant primary
+    kind: primary
+  variant destructive
+    kind: destructive
+
+--------------------
+
+(source_file
+  (component_declaration
+    (upper_name)
+    (props_block
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name)))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (lower_name)))
+    (variant_block
+      (lower_name)
+      (property
+        (lower_name)
+        (lower_name)))
+    (variant_block
+      (lower_name)
+      (property
+        (lower_name)
+        (lower_name)))))
+
+====================
+native component with parts
+====================
+
+component AppBottomBar native
+  props
+    selected: Destination = pantry
+  variant bills
+    selected: bills
+  parts
+    kitchen
+    pantry
+    bills
+    balances
+
+--------------------
+
+(source_file
+  (component_declaration
+    (upper_name)
+    (props_block
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (lower_name)))
+    (variant_block
+      (lower_name)
+      (property
+        (lower_name)
+        (lower_name)))
+    (parts_block
+      (part_declaration
+        (lower_name))
+      (part_declaration
+        (lower_name))
+      (part_declaration
+        (lower_name))
+      (part_declaration
+        (lower_name)))))
+
+====================
+native extends keeps parts block off
+====================
+
+component PrimaryButton extends Button
+  props
+    label: Text = "Go"
+
+--------------------
+
+(source_file
+  (component_declaration
+    (upper_name)
+    (upper_name)
+    (props_block
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (string
+          (string_content))))))
+
+====================
+component extends with root
+====================
+
+component Card2 extends Card
+  Stack
+    padding: md
+
+--------------------
+
+(source_file
+  (component_declaration
+    (upper_name)
+    (upper_name)
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (lower_name)))))
+
+====================
+slot props and placement marker
+====================
+
+component NavBar native
+  props
+    title: Text
+    leading: Leading = none
+    children: Slot<IconButton>
+
+component Card
+  props
+    children: Slot
+  Stack
+    padding: md
+    children
+
+--------------------
+
+(source_file
+  (component_declaration
+    (upper_name)
+    (props_block
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name)))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))
+        (none))
+      (prop_declaration
+        (type
+          (upper_name)
+          (upper_name)))))
+  (component_declaration
+    (upper_name)
+    (props_block
+      (prop_declaration
+        (type
+          (upper_name))))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (lower_name))
+      (slot_mark))))
+
+====================
+component with variants and root
+====================
+
+component EmptyState
+  props
+    title: Text
+    body: Text
+  variant noListings
+    title: "No listings yet"
+    body: "Check back soon."
+  Stack
+    gap: md
+    Text
+      text: title
+
+--------------------
+
+(source_file
+  (component_declaration
+    (upper_name)
+    (props_block
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name)))
+      (prop_declaration
+        (lower_name)
+        (type
+          (upper_name))))
+    (variant_block
+      (lower_name)
+      (property
+        (lower_name)
+        (string
+          (string_content)))
+      (property
+        (lower_name)
+        (string
+          (string_content))))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (lower_name))
+      (element
+        (upper_name)
+        (property
+          (lower_name)
+          (lower_name))))))

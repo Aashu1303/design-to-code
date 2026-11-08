@@ -1,0 +1,16 @@
+id = "dac"
+name = "Design-as-Code"
+description = "Syntax highlighting, outline and language server for Design-as-Code (.dac) files."
+version = "0.0.1"
+schema_version = 1
+authors = ["Aashutosh Agrawal"]
+repository = "https://github.com/Aashu1303/design-to-code"
+
+[language_servers.dac]
+name = "DAC Language Server"
+languages = ["Design-as-Code"]
+
+[grammars.dac]
+repository = "https://github.com/Aashu1303/design-to-code"
+rev = "9c19c4a5bb8a3188d7c82c0c3c72e974ea87c946"
+path = "packages/tree-sitter-dac"

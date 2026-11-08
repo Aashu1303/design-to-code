@@ -1,0 +1,140 @@
+====================
+literal values
+====================
+
+screen A
+  targets: [web/desktop]
+  Thing
+    text: "line\nwith \"escapes\" and \\ # not a comment"
+    empty: ""
+    count: 3
+    offset: -1.5
+    ratio: 16:9
+    viewport: 393x852
+    flag: true
+    off: false
+    absent: none
+    token: md
+    icon: heart-filled
+    ref: EmptyState
+    refv: EmptyState.noAttributes
+    list: [a, 1, "x", Foo.bar, [b]]
+    empty-list: []
+    leading: back
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (string
+          (string_content)
+          (escape_sequence)
+          (string_content)
+          (escape_sequence)
+          (string_content)
+          (escape_sequence)
+          (string_content)
+          (escape_sequence)
+          (string_content)))
+      (property
+        (lower_name)
+        (string))
+      (property
+        (lower_name)
+        (number))
+      (property
+        (lower_name)
+        (number))
+      (property
+        (lower_name)
+        (ratio))
+      (property
+        (lower_name)
+        (size))
+      (property
+        (lower_name)
+        (boolean))
+      (property
+        (lower_name)
+        (boolean))
+      (property
+        (lower_name)
+        (none))
+      (property
+        (lower_name)
+        (lower_name))
+      (property
+        (lower_name)
+        (lower_name))
+      (property
+        (lower_name)
+        (component_ref
+          (upper_name)))
+      (property
+        (lower_name)
+        (component_ref
+          (upper_name)
+          (lower_name)))
+      (property
+        (lower_name)
+        (list
+          (lower_name)
+          (number)
+          (string
+            (string_content))
+          (component_ref
+            (upper_name)
+            (lower_name))
+          (list
+            (lower_name))))
+      (property
+        (lower_name)
+        (list))
+      (property
+        (lower_name)
+        (lower_name)))))
+
+====================
+contextual keywords stay names as values
+====================
+
+screen A
+  targets: [web/desktop]
+  Thing
+    a: tap
+    b: sheet
+    c: modal
+    d: longpress
+
+--------------------
+
+(source_file
+  (screen_declaration
+    (upper_name)
+    (property
+      (lower_name)
+      (list
+        (profile_name)))
+    (element
+      (upper_name)
+      (property
+        (lower_name)
+        (lower_name))
+      (property
+        (lower_name)
+        (lower_name))
+      (property
+        (lower_name)
+        (lower_name))
+      (property
+        (lower_name)
+        (lower_name)))))
