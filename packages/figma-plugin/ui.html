@@ -30,9 +30,7 @@
   </head>
   <body>
     <h1>Design-as-Code</h1>
-    <p>
-      Load a bundle to review screens for export. Frame creation comes later.
-    </p>
+    <p>Load a bundle, select screens, and create auto layout frames.</p>
     <label
       >Choose bundle JSON
       <input id="file" type="file" accept=".json,application/json"
@@ -41,6 +39,11 @@
     <textarea id="source" spellcheck="false"></textarea>
     <button id="validate" type="button">Validate and list screens</button>
     <div id="output" aria-live="polite"></div>
+    <label
+      >Page name (existing or new) <input id="page" value="Design-as-Code"
+    /></label>
+    <button id="build" type="button">Build selected screens</button>
+    <pre id="status" aria-live="polite"></pre>
     <script>
       /* UI_SCRIPT */
     </script>

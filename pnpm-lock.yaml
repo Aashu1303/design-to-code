@@ -230,6 +230,9 @@ importers:
       '@dac/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@dac/figma-plugin':
+        specifier: workspace:*
+        version: link:../figma-plugin
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
