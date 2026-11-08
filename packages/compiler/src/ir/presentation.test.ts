@@ -57,21 +57,29 @@ test('reports sheet and modal destinations', () => {
   ).toBe('modal');
 });
 
-test('push mixed with sheet wins over overlay presentation', () => {
-  expect(
-    presentationOf(
-      mutate((project) => {
-        const interaction = destinationInteraction(project);
-        interaction.action = {
-          kind: 'go',
-          screen: 'ContactSheet',
-          presentation: 'push',
-        };
-      }),
-      'ContactSheet',
-    ),
-  ).toBeUndefined();
-});
+test.each(['before', 'after'] as const)(
+  'a push %s a sheet makes the screen a full screen',
+  (order) => {
+    expect(
+      presentationOf(
+        mutate((project) => {
+          const sheet = destinationInteraction(project);
+          const push = structuredClone(sheet);
+          push.action = {
+            kind: 'go',
+            screen: 'ContactSheet',
+            presentation: 'push',
+          };
+          const roots = project.screens.flatMap((screen) => screen.elements);
+          const host = order === 'before' ? roots[0]! : roots.at(-1)!;
+          if (order === 'before') host.interactions.unshift(push);
+          else host.interactions.push(push);
+        }),
+        'ContactSheet',
+      ),
+    ).toBeUndefined();
+  },
+);
 
 test('reports no incoming go as a full screen', () => {
   expect(presentationOf(fixture, 'ListingList')).toBeUndefined();
