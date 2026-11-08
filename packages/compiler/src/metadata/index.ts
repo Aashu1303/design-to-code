@@ -131,3 +131,49 @@ export function tokenIndex(tokens: readonly ResolvedToken[]): TokenIndex {
 }
 
 const tokenSpec = (typeName: string) => tokenCategories[typeName];
+
+/** Unique closest spelling, with adjacent transpositions counting as one edit. */
+export function closestName(
+  input: string,
+  candidates: Iterable<string>,
+): string | undefined {
+  const a = [...input.toLowerCase()];
+  let best = 3;
+  let result: string | undefined;
+  for (const candidate of new Set(candidates)) {
+    const b = [...candidate.toLowerCase()];
+    if (Math.abs(a.length - b.length) > 2) continue;
+    const limit = a.length + b.length;
+    const d = Array.from({ length: a.length + 2 }, () =>
+      Array<number>(b.length + 2).fill(limit),
+    );
+    for (let i = 0; i <= a.length; i++) d[i + 1]![1] = i;
+    for (let j = 0; j <= b.length; j++) d[1]![j + 1] = j;
+    const last = new Map<string, number>();
+    for (let i = 1; i <= a.length; i++) {
+      let matched = 0;
+      for (let j = 1; j <= b.length; j++) {
+        const previousRow = last.get(b[j - 1]!) ?? 0;
+        const previousColumn = matched;
+        const cost = Number(a[i - 1] !== b[j - 1]);
+        if (!cost) matched = j;
+        d[i + 1]![j + 1] = Math.min(
+          d[i]![j]! + cost,
+          d[i + 1]![j]! + 1,
+          d[i]![j + 1]! + 1,
+          d[previousRow]![previousColumn]! +
+            (i - previousRow - 1) +
+            1 +
+            (j - previousColumn - 1),
+        );
+      }
+      last.set(a[i - 1]!, i);
+    }
+    const distance = d[a.length + 1]![b.length + 1]!;
+    if (distance < best) {
+      best = distance;
+      result = candidate;
+    } else if (distance === best) result = undefined;
+  }
+  return result;
+}

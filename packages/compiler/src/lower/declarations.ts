@@ -100,7 +100,8 @@ export function resolveDeclarations(
     code: string,
     msg: string,
     hint: string,
-  ) => diagnostics.push(diagnostic(file, range, code, msg, hint));
+    candidates: Iterable<string> = [],
+  ) => diagnostics.push(diagnostic(file, range, code, msg, hint, candidates));
   const componentSource = new Map(
     allBlocks
       .filter(({ block }) => block.kind === 'component')
@@ -266,6 +267,7 @@ export function resolveDeclarations(
               'DAC018',
               `${name(block.name)} has no prop named ${property.name.text}.`,
               'Set a declared prop in this variant.',
+              propNames,
             );
       }
       const root = kids(block, 'element')[0];
@@ -540,16 +542,19 @@ export function resolveDeclarations(
           if (screenName && !screens.has(screenName))
             report(
               file,
-              target.variant?.range ?? target.name!.range,
+              target.variant
+                ? { ...target.name!.range, end: target.variant.range.end }
+                : target.name!.range,
               'DAC010',
               `${screenName} is not a screen in this compilation.`,
               'Declare the screen or choose an existing screen.',
+              screens.keys(),
             );
         }
       if (b.kind === 'element') {
         const childElements = kids(b, 'element');
         const slot = componentSlots.get(name(b.name));
-        if (childElements.length && !slot && !primitiveNames.has(name(b.name)))
+        if (childElements.length && !slot && components.has(name(b.name)))
           report(
             file,
             childElements[0]!.name?.range ?? childElements[0]!.range,
@@ -591,6 +596,7 @@ export function resolveDeclarations(
           'DAC004',
           `Unknown base component "${b.base.name.text}".`,
           'Use a declared component as the base.',
+          components.keys(),
         );
       if (b.kind === 'screen') {
         if (b.variant && b.base?.name) {
@@ -618,6 +624,7 @@ export function resolveDeclarations(
             'DAC046',
             `Unknown base screen "${b.base.name.text}".`,
             'Use a declared base screen.',
+            screens.keys(),
           );
         if (b.body.some((n) => n.kind === 'interaction'))
           report(
@@ -675,6 +682,7 @@ export function resolveDeclarations(
             'DAC004',
             `${componentName} is not a component in this design system or your files.`,
             'Use a declared component or declare this component.',
+            [...components.keys(), ...primitiveNames],
           );
         }
         if (
@@ -688,9 +696,13 @@ export function resolveDeclarations(
             'DAC009',
             `${componentName} has no variant named ${b.variant.text}.`,
             'Choose a declared variant or remove the variant name.',
+            [...componentVariants.keys()]
+              .filter((k) => k.startsWith(`${componentName}.`))
+              .map((k) => k.slice(componentName.length + 1)),
           );
         for (const node of b.body) {
           if (node.kind === 'property') {
+            if (!isPrimitive && !components.has(componentName)) continue;
             if (node.name.text === 'children')
               report(
                 file,
@@ -716,6 +728,7 @@ export function resolveDeclarations(
                 'DAC005',
                 `${componentName} has no property named ${node.name.text}.`,
                 'Use a property declared for this element.',
+                valid,
               );
             const references =
               node.value?.kind === 'list'
@@ -735,6 +748,7 @@ export function resolveDeclarations(
                   'DAC004',
                   `${refName} is not a component in this design system or your files.`,
                   'Use a declared component or declare this component.',
+                  [...components.keys(), ...primitiveNames],
                 );
               else if (
                 ref.variant &&
@@ -746,6 +760,9 @@ export function resolveDeclarations(
                   'DAC009',
                   `${refName} has no variant named ${ref.variant.text}.`,
                   'Choose a declared variant or remove the variant name.',
+                  [...componentVariants.keys()]
+                    .filter((k) => k.startsWith(`${refName}.`))
+                    .map((k) => k.slice(refName.length + 1)),
                 );
             }
           }
@@ -764,11 +781,15 @@ export function resolveDeclarations(
               report(
                 file,
                 variant
-                  ? node.action.target.variant!.range
+                  ? {
+                      ...node.action.target.name!.range,
+                      end: node.action.target.variant!.range.end,
+                    }
                   : node.action.target.name!.range,
                 'DAC010',
                 `${screenName} is not a screen in this compilation.`,
                 'Declare the screen or choose an existing screen.',
+                screens.keys(),
               );
           }
         }
@@ -800,6 +821,7 @@ export function resolveDeclarations(
                 'DAC041',
                 `Unknown state "${state}" in component ${name(component.name)}.`,
                 'Use a state declared by a screen that uses this component, or use default.',
+                [...knownStateNames, 'default'],
               );
           }
     }
@@ -837,6 +859,7 @@ export function resolveDeclarations(
                 'DAC041',
                 `Unknown state "${state}" on screen ${screenName}.`,
                 'Use a state declared on this screen or its base, or use default.',
+                [...allowedStates, 'default'],
               );
           }
     }

@@ -94,7 +94,13 @@ function lspDiagnostic(d: DacDiagnostic): Diagnostic {
     code: d.code,
     source: 'dac',
     message: `${d.message}\nHint: ${d.hint}`,
-    data: { hint: d.hint },
+    data: {
+      hint: d.hint,
+      suggestion: d.suggestion && {
+        replacement: d.suggestion.replacement,
+        range: toRange(d.suggestion.range),
+      },
+    },
   };
 }
 
