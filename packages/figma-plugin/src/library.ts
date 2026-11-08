@@ -3,7 +3,10 @@ import type { Bundle } from './index.js';
 
 export type LibraryApi = Pick<
   PluginAPI,
-  'importComponentByKeyAsync' | 'importComponentSetByKeyAsync'
+  | 'importComponentByKeyAsync'
+  | 'importComponentSetByKeyAsync'
+  | 'loadFontAsync'
+  | 'mixed'
 >;
 export type InstanceFactory = (element: ir.Element) => InstanceNode;
 type Imported = ComponentNode | ComponentSetNode;
@@ -36,6 +39,23 @@ export async function prepareLibrary(
     return pending;
   };
   const loaded = new Map<string, Imported | Error>();
+  const fonts = new Map<string, Promise<void>>();
+  const loadFonts = async (node: Imported) => {
+    const texts = node.findAllWithCriteria({ types: ['TEXT'] });
+    await Promise.all(
+      texts.map((text) => {
+        const font = text.fontName;
+        if (font === api.mixed) return;
+        const key = JSON.stringify(font);
+        let pending = fonts.get(key);
+        if (!pending) {
+          pending = api.loadFontAsync(font);
+          fonts.set(key, pending);
+        }
+        return pending;
+      }),
+    );
+  };
   const visit = (el: ir.Element) => {
     const mapping = bundle.figmaMapping?.components[el.type];
     if (el.kind === 'native' && mapping) {
@@ -54,7 +74,9 @@ export async function prepareLibrary(
   await Promise.all(
     [...imports].map(async ([key, pending]) => {
       try {
-        loaded.set(key, await pending);
+        const node = await pending;
+        await loadFonts(node);
+        loaded.set(key, node);
       } catch (error) {
         loaded.set(key, new Error(failure(error)));
       }

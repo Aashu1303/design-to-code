@@ -480,6 +480,8 @@ test('fake API rejects text before font assignment and invalid variable bindings
   ).toThrow('Invalid paint');
 });
 
+const mixedFont = Symbol('mixed');
+const libraryFont = { family: 'Library Sans', style: 'Medium' };
 class FakeInstance extends FakeNode {
   override type = 'INSTANCE' as const;
   componentProperties: Record<
@@ -497,6 +499,15 @@ class FakeInstance extends FakeNode {
     for (const [key, value] of Object.entries(values)) {
       const prop = this.componentProperties[key];
       if (!prop) throw new Error(`Unknown property ${key}`);
+      if (
+        prop.type === 'TEXT' &&
+        this.main.textFonts.some(
+          (font) =>
+            font !== mixedFont &&
+            !this.main.loadedFonts.has(JSON.stringify(font)),
+        )
+      )
+        throw new Error('Unloaded library font');
       if ((prop.type === 'BOOLEAN') !== (typeof value === 'boolean'))
         throw new Error(`Wrong property type ${key}`);
       if (prop.type === 'INSTANCE_SWAP' && !String(value).startsWith('id:'))
@@ -526,6 +537,11 @@ class FakeComponent {
   id: string;
   parent?: FakeSet;
   autoLayout = true;
+  textFonts: (FontName | typeof mixedFont)[] = [libraryFont];
+  loadedFonts = new Set<string>();
+  findAllWithCriteria() {
+    return this.textFonts.map((fontName) => ({ fontName }));
+  }
   constructor(
     public key: string,
     public variantProperties: Record<string, string>,
@@ -541,6 +557,9 @@ class FakeComponent {
   }
 }
 class FakeSet {
+  findAllWithCriteria() {
+    return this.children.flatMap((c) => c.findAllWithCriteria());
+  }
   type = 'COMPONENT_SET' as const;
   constructor(public children: FakeComponent[]) {
     children.forEach((c) => (c.parent = this));
@@ -603,25 +622,34 @@ function library(source = bundle) {
       Object.keys(variants).length ? new FakeSet(components) : components[0]!,
     );
   }
+  const loadedFonts = new Set<string>();
+  const loadFontAsync = vi.fn(async (font: FontName) => {
+    loadedFonts.add(JSON.stringify(font));
+  });
   const importComponentByKeyAsync = vi.fn(async (key: string) => {
     const entry = entries.get(key);
     if (!(entry instanceof FakeComponent))
       throw new Error('Unavailable component');
+    entry.loadedFonts = loadedFonts;
     return entry;
   });
   const importComponentSetByKeyAsync = vi.fn(async (key: string) => {
     const entry = entries.get(key);
     if (!(entry instanceof FakeSet))
       throw new Error('Unavailable component set');
+    entry.children.forEach((c) => (c.loadedFonts = loadedFonts));
     return entry;
   });
   return {
     ...target,
     entries,
+    loadFontAsync,
     importComponentByKeyAsync,
     importComponentSetByKeyAsync,
     api: {
       ...target.api,
+      mixed: mixedFont,
+      loadFontAsync,
       importComponentByKeyAsync,
       importComponentSetByKeyAsync,
     } as unknown as FrameApi & LibraryApi,
@@ -837,4 +865,28 @@ test('fake library validates suffixes, types, swap ids and variant values', () =
   expect(() => instance.setProperties({ Tone: 'missing' })).toThrow(
     'Invalid variant',
   );
+});
+
+test('loads all imported text fonts once, skipping mixed, before setting text props', async () => {
+  const source = single();
+  const target = library(source);
+  const set = target.entries.get(source.figmaKeys.Button!) as FakeSet;
+  const second = { family: 'Library Serif', style: 'Bold' };
+  set.children.forEach((c) => c.textFonts.push(second, mixedFont));
+  const instance = set.defaultVariant.createInstance();
+  expect(() =>
+    instance.setProperties({ 'Label#live:123': 'Before loading' }),
+  ).toThrow('Unloaded library font');
+  const report = await exportLibrary(target, source);
+  expect(report.instances).toBe(1);
+  expect(target.loadFontAsync.mock.calls).toEqual([[libraryFont], [second]]);
+});
+
+test('font loading failure becomes a source-located fallback', async () => {
+  const source = single();
+  const target = library(source);
+  target.loadFontAsync.mockRejectedValue(new Error('Font unavailable'));
+  const report = await exportLibrary(target, source);
+  expect(report.instances).toBe(0);
+  expect(report.fallbacks[0]?.reason).toContain('Font unavailable');
 });
