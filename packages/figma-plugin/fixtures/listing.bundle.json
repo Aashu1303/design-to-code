@@ -3435,6 +3435,7 @@
       },
       "NavBar": {
         "key": "placeholder-NavBar",
+        "slot": "Content",
         "variants": {},
         "props": {
           "title": {
@@ -3449,6 +3450,7 @@
       },
       "Sheet": {
         "key": "placeholder-Sheet",
+        "slot": "Content",
         "variants": {},
         "props": {
           "title": {

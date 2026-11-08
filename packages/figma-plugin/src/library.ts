@@ -58,7 +58,11 @@ export async function prepareLibrary(
   };
   const visit = (el: ir.Element) => {
     const mapping = bundle.figmaMapping?.components[el.type];
-    if (el.kind === 'native' && mapping && !el.children.length) {
+    if (
+      el.kind === 'native' &&
+      mapping &&
+      (!el.children.length || mapping.slot)
+    ) {
       void load(mapping.key);
       for (const [name, prop] of Object.entries(mapping.props)) {
         const v = el.props[name]?.value;
@@ -130,7 +134,7 @@ export async function prepareLibrary(
     return { mapping, values };
   };
   return (el) => {
-    if (el.children.length)
+    if (el.children.length && !bundle.figmaMapping?.components[el.type]?.slot)
       throw new Error('Native slot children have no placement in the mapping');
     const { mapping, values } = variantValues(el);
     const main = component(mapping.key, values);

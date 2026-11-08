@@ -23,7 +23,18 @@ if (!compiled.project || !compiled.figmaMapping)
 const bundle = buildBundle(compiled.project, compiled.figmaMapping);
 class FakeNode {
   name = '';
-  type: 'FRAME' | 'TEXT' | 'INSTANCE' = 'FRAME';
+  type: 'FRAME' | 'TEXT' | 'INSTANCE' | 'SLOT' = 'FRAME';
+  componentPropertyReferences: Record<string, string> | null = null;
+  failAppend = false;
+  findAll(predicate: (node: FakeNode) => boolean): FakeNode[] {
+    return this.children.flatMap((node) => [
+      ...(predicate(node) ? [node] : []),
+      ...node.findAll(predicate),
+    ]);
+  }
+  findOne(predicate: (node: FakeNode) => boolean) {
+    return this.findAll(predicate)[0] ?? null;
+  }
   children: FakeNode[] = [];
   parent?: FakeNode;
   width = 100;
@@ -34,6 +45,19 @@ class FakeNode {
   horizontal = 'FIXED';
   vertical = 'FIXED';
   appendChild(child: FakeNode) {
+    if (this.failAppend) throw new Error('Rejected placement');
+    let ancestor: FakeNode | undefined = this;
+    let editable = false;
+    while (ancestor) {
+      if (
+        ancestor.type === 'SLOT' ||
+        ancestor.componentPropertyReferences?.slotContentId
+      )
+        editable = true;
+      if (ancestor.type === 'INSTANCE' && !editable)
+        throw new Error('Cannot append inside instance');
+      ancestor = ancestor.parent;
+    }
     if (child.parent)
       child.parent.children = child.parent.children.filter(
         (node) => node !== child,
@@ -140,6 +164,8 @@ function flatten(nodes: FakeNode[]): FakeNode[] {
 function snapshot(node: FakeNode): unknown {
   const { parent: _parent, children, data, bindings, ...props } = node;
   void _parent;
+  delete (props as Partial<FakeNode>).componentPropertyReferences;
+  delete (props as Partial<FakeNode>).failAppend;
   return {
     ...props,
     ...(Object.keys(data).length ? { data } : {}),
@@ -494,8 +520,37 @@ class FakeInstance extends FakeNode {
     this.horizontal = main.horizontal;
     this.vertical = main.vertical;
     this.componentProperties = structuredClone(main.properties);
+    if (main.slotName) {
+      const wrapper = new FakeNode();
+      wrapper.name = 'Wrapper';
+      wrapper.layoutMode = 'VERTICAL';
+      wrapper.parent = this;
+      this.children.push(wrapper);
+      const slot = new FakeNode();
+      slot.name = main.slotName;
+      slot.type = main.slotType;
+      slot.layoutMode = 'VERTICAL';
+      slot.failAppend = main.failPlacement;
+      slot.parent = wrapper;
+      wrapper.children.push(slot);
+    }
     for (const [key, value] of Object.entries(main.variantProperties))
       this.componentProperties[key] = { type: 'VARIANT', value };
+  }
+  detachInstance() {
+    const frame = new FakeNode();
+    frame.name = this.name;
+    frame.layoutMode = this.layoutMode;
+    frame.horizontal = this.horizontal;
+    frame.vertical = this.vertical;
+    frame.width = this.width;
+    frame.height = this.height;
+    frame.children = this.children;
+    frame.children.forEach((node) => (node.parent = frame));
+    this.children = [];
+    this.parent?.appendChild(frame);
+    this.remove();
+    return frame;
   }
   setProperties(values: Record<string, string | boolean>) {
     for (const [key, value] of Object.entries(values)) {
@@ -542,6 +597,9 @@ class FakeComponent {
   horizontal = 'FIXED';
   vertical = 'FIXED';
   autoLayout = true;
+  slotName: string | undefined;
+  slotType: FakeNode['type'] = 'SLOT';
+  failPlacement = false;
   textFonts: (FontName | typeof mixedFont)[] = [libraryFont];
   loadedFonts = new Set<string>();
   findAllWithCriteria() {
@@ -626,6 +684,7 @@ function library(source = bundle) {
     const components = combinations.map(
       (v) => new FakeComponent(mapping.key, v, properties),
     );
+    components.forEach((c) => (c.slotName = mapping.slot));
     entries.set(
       mapping.key,
       Object.keys(variants).length ? new FakeSet(components) : components[0]!,
@@ -683,9 +742,20 @@ test('listing flow uses at least 90% library instances and caches imports across
     report.instances / (report.instances + report.placeholders),
   ).toBeGreaterThanOrEqual(0.9);
   expect(report.instances).toBeGreaterThan(30);
-  expect(
-    report.fallbacks.every((f) => f.reason.includes('slot children')),
-  ).toBe(true);
+  expect(report.fallbacks).toEqual([]);
+  for (const name of ['Sheet', 'NavBar']) {
+    const parents = flatten(target.page.children).filter(
+      (n) => n.data.dacComponent === name,
+    );
+    expect(parents.length).toBeGreaterThan(0);
+    expect(
+      parents.some(
+        (n) =>
+          n.findOne((child) => child.name === 'Content')!.children.length > 0,
+      ),
+    ).toBe(true);
+    expect(parents.every((n) => n.type === 'INSTANCE')).toBe(true);
+  }
   for (const calls of [
     target.importComponentByKeyAsync.mock.calls,
     target.importComponentSetByKeyAsync.mock.calls,
@@ -987,7 +1057,7 @@ test('IR sizing overrides only requested instance axes and keeps library default
   }
 });
 
-test('slot parents skip imports while their visible children still become instances', async () => {
+test('unmapped slot parents skip imports while their visible children still become instances', async () => {
   const source = single();
   const el = source.ir.screens[0]!.elements[0]!;
   source.ir.screens[0]!.elements = [
@@ -999,6 +1069,7 @@ test('slot parents skip imports while their visible children still become instan
       children: [el],
     },
   ];
+  delete source.figmaMapping!.components.Sheet!.slot;
   const target = library(source);
   const report = await exportLibrary(target, source);
   expect(report).toMatchObject({ instances: 1, placeholders: 1 });
@@ -1008,4 +1079,61 @@ test('slot parents skip imports while their visible children still become instan
   expect(
     target.importComponentSetByKeyAsync.mock.calls.map(([key]) => key),
   ).not.toContain(source.figmaKeys.Sheet);
+});
+
+test.each(['SLOT', 'FRAME', 'missing', 'TEXT', 'failed'] as const)(
+  'native children placement: %s',
+  async (kind) => {
+    const source = single();
+    const child = source.ir.screens[0]!.elements[0]!;
+    source.ir.screens[0]!.elements = [
+      {
+        ...structuredClone(child),
+        type: 'Sheet',
+        variant: null,
+        props: {},
+        children: [child],
+      },
+    ];
+    const target = library(source);
+    const main = target.entries.get(source.figmaKeys.Sheet!) as FakeComponent;
+    main.slotType = kind === 'FRAME' || kind === 'TEXT' ? kind : 'SLOT';
+    if (kind === 'missing') main.slotName = 'Absent';
+    if (kind === 'failed') main.failPlacement = true;
+    const report = await exportLibrary(target, source);
+    if (kind === 'SLOT' || kind === 'FRAME') {
+      expect(report.placeholders).toBe(0);
+      expect(report.instances).toBe(2);
+      const sheet = flatten(target.page.children).find(
+        (n) => n.data.dacComponent === 'Sheet',
+      )!;
+      expect(sheet.type).toBe(kind === 'SLOT' ? 'INSTANCE' : 'FRAME');
+      const slot = sheet.findOne((n) => n.name === 'Content')!;
+      expect(slot.layoutMode).toBe('VERTICAL');
+      expect(slot.children).toHaveLength(1);
+      expect(slot.children[0]!.data.dacComponent).toBe('Button');
+      expect(report.warnings.some((w) => w.includes('detached'))).toBe(
+        kind === 'FRAME',
+      );
+    } else {
+      expect(report).toMatchObject({ instances: 1, placeholders: 1 });
+      expect(report.fallbacks[0]!.reason).toMatch(/slot|Slot/);
+      expect(
+        flatten(target.page.children).filter(
+          (n) => n.data.dacComponent === 'Button',
+        ),
+      ).toHaveLength(1);
+    }
+  },
+);
+
+test('fake forbids append into ordinary instance sublayers', () => {
+  const main = new FakeComponent('key', {}, {});
+  main.slotName = 'Content';
+  main.slotType = 'FRAME';
+  const instance = main.createInstance();
+  expect(() => instance.appendChild(new FakeNode())).toThrow('Cannot append');
+  expect(() =>
+    instance.findOne((n) => n.name === 'Content')!.appendChild(new FakeNode()),
+  ).toThrow('Cannot append');
 });

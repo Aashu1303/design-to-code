@@ -190,3 +190,15 @@ test('slot mapping requires a declared slot; omission is a silent fallback', () 
     }).success,
   ).toBe(false);
 });
+
+test('covers the invalid slot DAC052 fixture', () => {
+  const source = readFileSync(
+    new URL('../../../../fixtures/errors/DAC052-slot.json', import.meta.url),
+    'utf8',
+  );
+  expect(
+    compile([component, { path: 'ds/figma.json', source }]).diagnostics,
+  ).toMatchObject([
+    { code: 'DAC052', message: 'Mapped slot on Button requires a slot prop.' },
+  ]);
+});

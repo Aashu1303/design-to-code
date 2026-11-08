@@ -1270,7 +1270,8 @@ light failure; a dark-file definition or a different dark failure is reported.
 Rule: a project may supply one `figma.json` with mapping version `1`, nonempty component
 keys, variant property values, and prop names/kinds (`text`, `boolean`, `instance swap`,
 `variant`). Mapped names must exist in the resolved DS; every native component needs an
-entry when a mapping is supplied. Severity: `error`.
+entry when a mapping is supplied. An optional nonempty component `slot` layer name
+requires a declared slot prop; omitting it is a warning-free exporter fallback. Severity: `error`.
 
 Bad input (`fixtures/errors/DAC052-figma.json`, with native Button declared):
 

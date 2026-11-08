@@ -184,14 +184,82 @@ export function buildFrames(
     if (el.kind === 'native') {
       try {
         if (!instanceFor) throw new Error('Library imports unavailable');
-        const instance = instanceFor(el);
+        let instance: InstanceNode | FrameNode = instanceFor(el);
         created.push(instance);
         try {
           parent.appendChild(instance);
           identify(instance, el);
           size(instance, el);
+          if (el.children.length) {
+            const name = bundle.figmaMapping?.components[el.type]?.slot;
+            if (!name)
+              throw new Error(
+                'Native slot children have no placement in the mapping',
+              );
+            const find = () => {
+              const matches = instance.findAll((node) => node.name === name);
+              if (matches.length !== 1)
+                throw new Error(`Cannot resolve unique slot layer ${name}`);
+              const node = matches[0]!;
+              if (node.type !== 'FRAME' && String(node.type) !== 'SLOT')
+                throw new Error(
+                  `Slot layer ${name} has wrong type ${node.type}`,
+                );
+              return node as FrameNode;
+            };
+            let slot = find();
+            const references = slot.componentPropertyReferences as Record<
+              string,
+              string
+            > | null;
+            const editable =
+              String(slot.type) === 'SLOT' || !!references?.slotContentId;
+            const detached = !editable;
+            if (detached) {
+              instance = (instance as InstanceNode).detachInstance();
+              created.push(instance);
+              identify(instance, el);
+              slot = find();
+            }
+            const staging = createFrame();
+            staging.layoutMode = slot.layoutMode;
+            const saved = {
+              instances: report.instances,
+              placeholders: report.placeholders,
+              fallbacks: report.fallbacks.length,
+              warnings: report.warnings.length,
+              bound: new Set(bound),
+            };
+            const start = created.length;
+            try {
+              for (const child of el.children)
+                element(child, staging, slot.layoutMode === 'HORIZONTAL');
+              for (const child of [...staging.children])
+                slot.appendChild(child);
+            } catch (error) {
+              for (const node of created.slice(start).reverse())
+                if (!node.removed) node.remove();
+              report.instances = saved.instances;
+              report.placeholders = saved.placeholders;
+              report.fallbacks.length = saved.fallbacks;
+              report.warnings.length = saved.warnings;
+              bound.clear();
+              saved.bound.forEach((name) => bound.add(name));
+              throw new Error(
+                `Slot ${name} placement failed: ${error instanceof Error ? error.message : String(error)}`,
+              );
+            } finally {
+              staging.remove();
+            }
+            if (detached) {
+              instance.setPluginData('dacDetached', 'true');
+              warn(
+                `${el.id}: detached library instance to place children in frame ${name}; library link removed.`,
+              );
+            }
+          }
         } catch (error) {
-          instance.remove();
+          if (!instance.removed) instance.remove();
           throw error;
         }
         report.instances++;

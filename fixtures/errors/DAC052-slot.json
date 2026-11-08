@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "components": {
+    "Button": { "key": "placeholder-button", "variants": {}, "props": {}, "slot": "Content" }
+  }
+}
