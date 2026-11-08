@@ -59,6 +59,11 @@ function lower(files: CompileFile[]): CompileResult {
     loadedTokens,
     diagnostics,
     symbols,
+    new Set(
+      topLevelBlocks(parsed)
+        .filter(({ block }) => block.kind === 'component')
+        .map(({ block }) => name(block.name)),
+    ),
   );
   const explicitPinRanges = new Map<string, Name>();
   for (const { file, ast } of parsed)
@@ -147,9 +152,9 @@ function lower(files: CompileFile[]): CompileResult {
     componentName: string,
     propertyName: string,
   ): string | undefined => {
-    const componentType = propTypeCache.get(componentName)?.get(propertyName)
-      ?.name.text;
-    if (componentType) return componentType;
+    const componentType = propTypeCache.get(componentName)?.get(propertyName);
+    if (componentType)
+      return `${componentType.name.text}${componentType.list ? '[]' : ''}`;
     if (propertyName === 'width' || propertyName === 'height') return 'Sizing';
     return primitivePropTypes[componentName]?.[propertyName];
   };
@@ -162,10 +167,28 @@ function lower(files: CompileFile[]): CompileResult {
     ))
       for (const property of props(element)) {
         const value = property.value;
-        const spec =
-          tokenCategories[
-            expectedTypeFor(name(element.name), property.name.text) ?? ''
-          ];
+        const receivingType = expectedTypeFor(
+          name(element.name),
+          property.name.text,
+        );
+        if (
+          value?.kind === 'name' &&
+          declaredProps.has(value.value) &&
+          receivingType
+        ) {
+          const sourceType = expectedTypeFor(name(block.name), value.value);
+          if (sourceType && sourceType !== receivingType)
+            diagnostics.push(
+              diagnostic(
+                file,
+                value.range,
+                'DAC006',
+                `Prop ${value.value} has type ${sourceType}, but this property needs ${receivingType}.`,
+                'Pass a prop with the receiving property type.',
+              ),
+            );
+        }
+        const spec = tokenCategories[receivingType ?? ''];
         if (
           !spec ||
           value?.kind !== 'name' ||
@@ -272,7 +295,7 @@ function lower(files: CompileFile[]): CompileResult {
           vals[p.name.text] = {
             value: resolveValue(
               p.value,
-              propTypeCache.get(name(b.name))?.get(p.name.text)?.name.text,
+              expectedTypeFor(name(b.name), p.name.text),
             ) as LiteralValue,
             span: p.range,
           };
@@ -293,7 +316,12 @@ function lower(files: CompileFile[]): CompileResult {
           name: name(p.name),
           type: propType(p.type),
           default: p.default
-            ? (resolveValue(p.default, p.type?.name.text) as LiteralValue)
+            ? (resolveValue(
+                p.default,
+                p.type
+                  ? `${p.type.name.text}${p.type.list ? '[]' : ''}`
+                  : undefined,
+              ) as LiteralValue)
             : null,
           inheritedFrom: null,
           span: p.range,
@@ -303,7 +331,11 @@ function lower(files: CompileFile[]): CompileResult {
           ? { accepts: slot.type?.item?.text ?? null, span: slot.range }
           : null,
         root: root
-          ? template(root, '', new Set(ps.map((p) => name(p.name))))
+          ? template(
+              root,
+              '',
+              declarationData!.propCache.get(name(b.name)) ?? new Set(),
+            )
           : null,
         span: b.range,
       };

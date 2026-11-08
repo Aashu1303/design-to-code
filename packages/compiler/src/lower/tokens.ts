@@ -11,6 +11,7 @@ export function tokenResolver(
   loaded: ReturnType<typeof loadTokens>,
   diagnostics: Diagnostic[],
   symbols: SymbolEntry[],
+  componentNames = new Set<string>(),
 ) {
   const seen = new Set<string>();
   const byLeaf = new Map<string, typeof loaded.tokens>();
@@ -23,11 +24,33 @@ export function tokenResolver(
     byLeaf.set(key, matches);
   }
   return function resolve(value?: Value, expectedType?: string): TemplateValue {
-    if (value?.kind === 'list')
+    const typeError = () => {
+      if (!value) return;
+      const key = `${value.range.file}:${value.range.start.offset}`;
+      if (seen.has(key)) return;
+      const file = files.find((f) => f.path === value.range.file)!;
+      diagnostics.push(
+        diagnostic(
+          file,
+          value.range,
+          'DAC006',
+          `This property needs ${expectedType}.`,
+          `Use a value of type ${expectedType}.`,
+        ),
+      );
+      seen.add(key);
+    };
+    const list = expectedType?.endsWith('[]');
+    const itemType = list ? expectedType!.slice(0, -2) : expectedType;
+    if (value?.kind === 'list') {
+      if (expectedType && !list) typeError();
       return {
         kind: 'list',
-        items: value.items.map((item) => resolve(item, expectedType)),
+        items: value.items.map((item) => resolve(item, itemType)),
       };
+    }
+    if (list && value && value.kind !== 'none') typeError();
+    expectedType = itemType;
     const kinds: Record<string, string> = {
       Text: 'string',
       Number: 'number',
@@ -42,30 +65,14 @@ export function tokenResolver(
       expectedType &&
       !tokenCategories[expectedType]
     ) {
-      const expectedKind = kinds[expectedType] ?? 'name';
-      if (value.kind !== expectedKind && value.kind !== 'reference') {
-        const file = files.find((f) => f.path === value.range.file)!;
-        diagnostics.push(
-          diagnostic(
-            file,
-            value.range,
-            'DAC006',
-            `This property needs ${expectedType}.`,
-            `Use a value of type ${expectedType}.`,
-          ),
-        );
-      } else if (kinds[expectedType] && value.kind === 'reference') {
-        const file = files.find((f) => f.path === value.range.file)!;
-        diagnostics.push(
-          diagnostic(
-            file,
-            value.range,
-            'DAC006',
-            `This property needs ${expectedType}.`,
-            `Use a value of type ${expectedType}.`,
-          ),
-        );
-      }
+      const component =
+        componentNames.has(expectedType) && !kinds[expectedType];
+      if (
+        component
+          ? value.kind !== 'reference' || value.name?.text !== expectedType
+          : value.kind !== (kinds[expectedType] ?? 'name')
+      )
+        typeError();
     }
     const spec = tokenCategories[expectedType ?? ''];
     if (

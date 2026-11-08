@@ -1,0 +1,7 @@
+use ds@1.0
+component Spaced native
+  props
+    md: Spacing = sm
+screen Home
+  targets: [ios/iphone-15]
+  Spaced
