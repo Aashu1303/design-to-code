@@ -66,3 +66,28 @@ Lead should recheck the CLI timing test under normal host load, perform Claude c
 ## Review
 
 Pending Claude cross-review by the lead.
+
+### Claude review (2026-11-08, reviewer worker)
+
+Verdict: **approve, no blocking findings.**
+
+Verified: `pnpm lint`, `typecheck`, `format:check` pass. `pnpm --filter` compiler suite: 12 files / 359 tests pass. Full `pnpm test`: only the known CLI `log over 50 commits` timing test fails (6.7s vs 3s). `dac check fixtures/listing`: 0 errors, 0 warnings in 23 files; no `fixtures/listing` or IR file in the diff, so IR unchanged.
+
+Scratch probes (deleted, not committed), all compile via `compile()`:
+- 1500 compilations over 500 random mixed-case names (1-7 chars, not the `Unknown` prefix used by the committed test) at root, nested in Stack, and nested twice: 0 reach the IR; all DAC004.
+- Undeclared prop on native component: DAC005. Raw `16` and `"16"` for a `Spacing` prop, and raw `gap: 16` on Stack: DAC007. Unknown token name: DAC008. Wrong type (string for `Number`): DAC006. Unknown variant `B.zzz`: DAC009. Go to unknown screen: DAC010. Unknown state: DAC041.
+- Two-level extends: DAC013. One-level extends with added prop and default: clean.
+- `android/compact` only, no declaration: IR, no diagnostics. `ios/iphone-99`: DAC014.
+- DAC100: composed body with `md: Spacing = sm` plus `gap: md` warns, IR still produced, one warning when `md` is used twice; native component with same prop: silent; non-token prop name: silent.
+
+Each evidence-table row I checked matches code and a fixture/test that fails with the stated code (DAC004/005/006/007/009/010/011/014/041 fixtures).
+
+#### Blocking
+None.
+
+#### Non-blocking
+1. A project profile with the same name as a built-in silently replaces it (`ios/iphone-15` redefined as 100x200 compiles clean). Not DAC038, not a warning. Consistent with the catalog note, but neither spec §5 nor a decision states it. Suggest the lead either records "explicit wins" in spec/decision 0006 or makes it a DAC038. Duplicate declarations of the same profile across two project files still hit DAC038.
+2. Catalog format: the DAC100 entry is full format. The DAC039 (cross-file DS mismatch) and DAC006 (extended kinds) behaviour changes are only a trailing "DES-21 enforcement notes" paragraph at the end of `docs/errors.md`; the DAC039 and DAC006 entries themselves (rule line, bad input, exact diagnostic) were not updated, and DAC014 does not mention built-ins. Cross-file DAC039 has a test but no fixture (fixtures are single-file).
+3. `DAC100/composed.dac` and `native.dac` rely on spacing tokens supplied by `enforcement.test.ts`, so they are not self-checking under `dac check` and no generic fixture runner covers the `DAC100/` directory. Fine for now.
+4. The committed random-name property test only generates `Unknown<base36>` names; it would not catch a leak for a name like `Text2` or lower-case-after-first variants. My broader probe found none, so this is test strength only.
+5. Handoff says Node 26.12.0 vs requested 26.13.0 mismatch; same machine ran my checks on 26.12.0.
