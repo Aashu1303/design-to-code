@@ -52,6 +52,7 @@ export function lowerOverrides(
     overrideInteractions: Interaction[],
   ) => Element,
   resolveValue: typeof astValue = astValue,
+  propertyNames: (type: string) => Iterable<string> = () => [],
 ): {
   overrides: Override[];
   effects: { target: string; element: Element }[];
@@ -123,6 +124,7 @@ export function lowerOverrides(
                 'DAC005',
                 `${original.type} has no property named ${node.name.text}.`,
                 'Use a property declared for this element.',
+                propertyNames(original.type),
               ),
             );
           continue;

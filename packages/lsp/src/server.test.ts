@@ -558,7 +558,10 @@ describe('quick fixes', () => {
   });
 
   test('offers nothing for hints that are only prose', async () => {
-    const text = read('screens/ContactSheet.dac').replace('label:', 'lable:');
+    const text = read('screens/ContactSheet.dac').replace(
+      'label:',
+      'unavailableProperty:',
+    );
     const { actions, diagnostics } = await fixes(text);
     expect(diagnostics.some((d) => d.code === 'DAC005')).toBe(true);
     expect(actions).toEqual([]);

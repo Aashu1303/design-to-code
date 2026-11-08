@@ -49,13 +49,33 @@ export function validateParts(
       const key = `${i.span.file}:${i.span.start.offset}:${code}`;
       if (code && file && !reported.has(key)) {
         reported.add(key);
+        const text = file.source.slice(i.span.start.offset, i.span.end.offset);
+        const match = /^on\s+\w+\s+(\w+)/.exec(text);
+        const offset = match && i.part ? match[0].length - match[1]!.length : 0;
+        const range =
+          code === 'DAC057' && match
+            ? {
+                file: i.span.file,
+                start: {
+                  ...i.span.start,
+                  offset: i.span.start.offset + offset,
+                  column: i.span.start.column + offset,
+                },
+                end: {
+                  ...i.span.start,
+                  offset: i.span.start.offset + offset + match[1]!.length,
+                  column: i.span.start.column + offset + match[1]!.length,
+                },
+              }
+            : i.span;
         diagnostics.push(
           diagnostic(
             file,
-            i.span,
+            range,
             code,
             message,
             'Use one action per declared part, or one bare action.',
+            code === 'DAC057' ? component?.parts : [],
           ),
         );
       }

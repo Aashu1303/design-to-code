@@ -23,6 +23,7 @@ export interface Diagnostic {
   message: string;
   hint: string;
   frame: string;
+  suggestion?: { replacement: string; range: SourceRange };
   range: SourceRange;
 }
 

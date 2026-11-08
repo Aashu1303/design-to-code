@@ -189,6 +189,11 @@ function lower(files: CompileFile[]): CompileResult {
           );
       }
     }
+  const propertyNames = (type: string) => [
+    ...Object.keys(primitivePropTypes[type] ?? {}),
+    ...(type === 'Space' ? [] : Object.keys(universalProps)),
+    ...(propTypeCache.get(type)?.keys() ?? []),
+  ];
   const expectedTypeFor = (
     componentName: string,
     propertyName: string,
@@ -441,6 +446,7 @@ function lower(files: CompileFile[]): CompileResult {
           expectedTypeFor,
           rematerialize,
           resolveValue,
+          propertyNames,
         );
         return {
           name: name(st.name),
@@ -498,6 +504,7 @@ function lower(files: CompileFile[]): CompileResult {
           componentRoots,
         ),
         resolveValue,
+        propertyNames,
       );
       variant.elements = lowered.elements;
     }
@@ -524,6 +531,7 @@ function lower(files: CompileFile[]): CompileResult {
           componentRoots,
         ),
         resolveValue,
+        propertyNames,
       );
       return {
         name: state.name,

@@ -8,6 +8,13 @@ const leading = (line: string) => /^[ \t]*/.exec(line)![0];
  * the hint only describes in prose stays a plain diagnostic.
  */
 function edits(d: Diagnostic, lines: string[]): TextEdit[] | undefined {
+  const suggestion = (
+    d.data as
+      | { suggestion?: { replacement: string; range: TextEdit['range'] } }
+      | undefined
+  )?.suggestion;
+  if (suggestion)
+    return [{ range: suggestion.range, newText: suggestion.replacement }];
   const row = d.range.start.line;
   const line = lines[row];
   if (line === undefined) return undefined;
@@ -84,7 +91,10 @@ export function quickFixes(
     );
     return [
       {
-        title: hint.replace(/\.$/, ''),
+        title: (d.data as { suggestion?: { replacement: string } } | undefined)
+          ?.suggestion
+          ? `Replace with \`${(d.data as { suggestion: { replacement: string } }).suggestion.replacement}\``
+          : hint.replace(/\.$/, ''),
         kind: CodeActionKind.QuickFix,
         diagnostics: [d],
         edit: { changes: { [uri]: changes } },

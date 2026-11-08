@@ -1,3 +1,4 @@
+import { closestName } from '../metadata/index.js';
 import {
   renderFrame,
   type Diagnostic,
@@ -11,7 +12,12 @@ export function diagnostic(
   code: string,
   message: string,
   hint: string,
+  candidates: Iterable<string> = [],
 ): Diagnostic {
+  const replacement = closestName(
+    file.source.slice(range.start.offset, range.end.offset),
+    candidates,
+  );
   const lines = file.source.split('\n');
   const sourceLine = (lines[range.start.line - 1] ?? '').replace(/\r$/, '');
   const column = [...sourceLine.slice(0, range.start.column - 1)].length + 1;
@@ -30,7 +36,8 @@ export function diagnostic(
     code,
     severity: 'error',
     message,
-    hint,
+    hint: replacement ? `Did you mean \`${replacement}\`?` : hint,
+    ...(replacement ? { suggestion: { replacement, range } } : {}),
     frame: renderFrame(
       sourceLine.replaceAll('\t', '→'),
       range.start.line,

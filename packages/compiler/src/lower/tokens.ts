@@ -85,6 +85,7 @@ export function tokenResolver(
             asset ? 'DAC055' : 'DAC053',
             `Unknown ${expectedType} value ${value.value}.`,
             `Choose a declared ${expectedType} value.`,
+            allowed,
           ),
         );
         seen.add(key);
@@ -109,6 +110,11 @@ export function tokenResolver(
             code,
             message,
             `Choose a named ${spec.category} token from the design system.`,
+            code === 'DAC008' &&
+              value.kind === 'name' &&
+              !index.matches(expectedType!, value.value).length
+              ? index.leaves(expectedType!)
+              : [],
           ),
         );
       seen.add(key);
