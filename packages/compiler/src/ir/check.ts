@@ -163,7 +163,7 @@ function checkComponent(
     report,
   );
   c.props.forEach((p, i) => {
-    if (p.name === 'children' || universal.includes(p.name) || p.name === 'id')
+    if (universal.includes(p.name) || p.name === 'id')
       report(`"${p.name}" cannot be declared as a prop`, [...path, 'props', i]);
   });
   c.variants.forEach((v, i) => {

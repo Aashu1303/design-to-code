@@ -1,0 +1,15 @@
+use ds@1.0
+component Button native
+  props
+    label: Text
+component Text native
+  props
+    text: Text
+component Bar native
+  props
+    children: Slot<Button>
+screen Home
+  targets: [ios/p]
+  Bar
+    Text
+      text: "child"

@@ -1,0 +1,6 @@
+use ds@1.0
+component Card
+  props
+    title: Text
+    title: Text
+  Stack

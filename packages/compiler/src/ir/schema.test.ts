@@ -26,7 +26,8 @@ function mutate(fn: (p: Project) => void): Project {
   return p;
 }
 
-const detail = (p: Project) => p.screens[0]!;
+const detail = (p: Project) =>
+  p.screens.find((screen) => screen.name === 'ListingDetail')!;
 const navBar = (p: Project) => detail(p).elements[0]!;
 const save = (p: Project) => navBar(p).children[0]!;
 const button = (p: Project) => detail(p).elements[3]!.children[3]!;
@@ -191,7 +192,10 @@ describe('fully resolved', () => {
   test('navigation targets exist', () => {
     rejects(
       mutate((p) => {
-        p.screens.pop();
+        p.screens.splice(
+          p.screens.findIndex((screen) => screen.name === 'ContactSheet'),
+          1,
+        );
       }),
       'unknown screen "ContactSheet"',
     );

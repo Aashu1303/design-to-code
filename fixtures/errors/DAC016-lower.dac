@@ -1,0 +1,9 @@
+use ds@1.0
+component Badge
+  props
+    label: Text
+  variant short
+    label: "Tag"
+  variant short
+    label: "New"
+  Stack

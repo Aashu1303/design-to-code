@@ -1,0 +1,6 @@
+use ds@1.0
+profile web/p
+  platform: ios
+  viewport: 1x1
+  density: 1
+  on tap: back

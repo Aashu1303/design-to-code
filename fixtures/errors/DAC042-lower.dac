@@ -1,0 +1,9 @@
+use ds@1.0
+component Text native
+  props
+    text: Text
+screen Home
+  targets: [ios/p]
+  Space
+    Text
+      text: "child"

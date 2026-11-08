@@ -1,0 +1,8 @@
+use ds@1.0
+screen Home
+  targets: [ios/p]
+  Stack
+    id: content
+  state saved
+    missing
+      gap: md

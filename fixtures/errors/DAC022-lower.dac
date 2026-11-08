@@ -1,0 +1,11 @@
+use ds@1.0
+component Text native
+  props
+    text: Text
+component Card
+  Stack
+screen Home
+  targets: [ios/p]
+  Card
+    Text
+      text: "child"
