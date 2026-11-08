@@ -9,10 +9,11 @@ import {
   useRef,
 } from 'react';
 
+import type { Presentation } from './project.js';
 import {
   axisOf,
+  componentSizing,
   primitiveStyle,
-  sizing,
   snaps,
   scrollStyle,
   type Axis,
@@ -145,7 +146,7 @@ function Placeholder({ el, parent, snapChild, proto, run }: NodeProps) {
         font: '11px/1.3 ui-monospace, monospace',
         color: '#4a5568',
         ...(snapChild && { scrollSnapAlign: 'start' }),
-        ...sizing(el, parent),
+        ...componentSizing(el, parent),
         ...scrollStyle(el),
       }}
       {...handlers}
@@ -188,6 +189,41 @@ interface ScreenProps {
   state?: string | undefined;
   proto?: boolean | undefined;
   run?: Run | undefined;
+  /** Drawn as the flow presents it: a bottom sheet or a centred modal, sized to its content. */
+  presented?: Presentation | undefined;
+}
+
+/** A dimmed device-sized backdrop with `content` anchored like a sheet or modal. */
+export function Presenter({
+  presentation,
+  children,
+}: {
+  presentation: Presentation;
+  children: ReactNode;
+}) {
+  return (
+    <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+      <div
+        data-testid="scrim"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'rgba(0, 0, 0, 0.42)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: presentation === 'sheet' ? 'flex-end' : 'center',
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function DeviceFrame({
@@ -200,6 +236,7 @@ export function DeviceFrame({
   zoom = 1,
   inert = false,
   overlay,
+  presented,
 }: ScreenProps & {
   zoom?: number;
   inert?: boolean;
@@ -259,21 +296,38 @@ export function DeviceFrame({
       >
         <div
           style={{
+            position: 'relative',
             width: profile.viewport.width,
             height: profile.viewport.height,
             transform: `scale(${zoom})`,
             transformOrigin: 'top left',
+            background: 'var(--dac-color-background, #fff)',
           }}
-          inert={inert}
         >
-          <Screen
-            screen={screen}
-            profile={profile}
-            theme={theme}
-            state={state}
-            proto={proto}
-            run={run}
-          />
+          <div inert={inert}>
+            {presented ? (
+              <Presenter presentation={presented}>
+                <Screen
+                  screen={screen}
+                  profile={profile}
+                  theme={theme}
+                  state={state}
+                  proto={proto}
+                  run={run}
+                  presented={presented}
+                />
+              </Presenter>
+            ) : (
+              <Screen
+                screen={screen}
+                profile={profile}
+                theme={theme}
+                state={state}
+                proto={proto}
+                run={run}
+              />
+            )}
+          </div>
           {profile.platform !== 'web' && profile.safeArea.top > 0 && (
             <div
               data-testid="status-bar"
@@ -300,8 +354,8 @@ export function DeviceFrame({
               }}
             />
           )}
+          {overlay}
         </div>
-        {overlay}
       </div>
     </div>
   );
@@ -317,20 +371,36 @@ export function Screen({
   state,
   proto,
   run,
+  presented,
 }: ScreenProps) {
   const { viewport, safeArea } = profile;
+  const box: CSSProperties = presented
+    ? {
+        width:
+          presented === 'sheet'
+            ? viewport.width
+            : Math.round(viewport.width * 0.85),
+        maxHeight: Math.round(viewport.height * 0.9),
+        paddingTop: 0,
+        paddingBottom: presented === 'sheet' ? safeArea.bottom : 0,
+        borderRadius: presented === 'sheet' ? '16px 16px 0 0' : 16,
+      }
+    : {
+        width: viewport.width,
+        height: viewport.height,
+        paddingTop: safeArea.top,
+        paddingBottom: safeArea.bottom,
+      };
   return (
     <div
       data-testid="viewport"
       data-profile={profile.name}
       data-screen={screen.name}
       data-state={state}
+      data-presented={presented}
       style={{
         ...theme,
-        width: viewport.width,
-        height: viewport.height,
-        paddingTop: safeArea.top,
-        paddingBottom: safeArea.bottom,
+        ...box,
         paddingLeft: safeArea.leading,
         paddingRight: safeArea.trailing,
         boxSizing: 'border-box',

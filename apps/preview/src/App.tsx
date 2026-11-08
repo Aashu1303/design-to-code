@@ -3,8 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ErrorOverlay } from './ErrorOverlay.js';
 import type { LiveState } from './live.js';
-import { profilesFor } from './project.js';
-import { DeviceFrame, Screen } from './Render.js';
+import { presentationOf, profilesFor } from './project.js';
+import { DeviceFrame, Presenter, Screen } from './Render.js';
 import {
   entryOf,
   parseEntry,
@@ -302,6 +302,11 @@ export function App({ live }: { live: LiveState | undefined }) {
                     run={(x) => run(x, false)}
                     zoom={allDevices && sel.zoom === 1 ? 0.5 : sel.zoom}
                     inert={!!(sel.overlay && overlayScreen)}
+                    presented={
+                      sel.overlay
+                        ? undefined
+                        : presentationOf(project!, screen.name)
+                    }
                     overlay={
                       sel.overlay &&
                       overlayScreen &&
@@ -322,32 +327,8 @@ export function App({ live }: { live: LiveState | undefined }) {
                             role="dialog"
                             aria-modal="true"
                             aria-label={`${overlayScreen.name} on ${deviceProfile.name}`}
-                            style={{
-                              position: 'absolute',
-                              inset: 0,
-                              zIndex: 1,
-                            }}
                           >
-                            <div
-                              data-testid="scrim"
-                              style={{
-                                position: 'absolute',
-                                inset: 0,
-                                background: 'rgba(0, 0, 0, 0.42)',
-                              }}
-                            />
-                            <div
-                              style={{
-                                position: 'absolute',
-                                inset: 0,
-                                display: 'flex',
-                                justifyContent: 'center',
-                                alignItems:
-                                  sel.overlay.presentation === 'sheet'
-                                    ? 'flex-end'
-                                    : 'center',
-                              }}
-                            >
+                            <Presenter presentation={sel.overlay.presentation}>
                               <Screen
                                 screen={overlayScreen}
                                 profile={overlayProfile}
@@ -355,8 +336,9 @@ export function App({ live }: { live: LiveState | undefined }) {
                                 state={overlayState}
                                 proto={sel.proto}
                                 run={(x) => run(x, true)}
+                                presented={sel.overlay.presentation}
                               />
-                            </div>
+                            </Presenter>
                           </div>
                         );
                       })()

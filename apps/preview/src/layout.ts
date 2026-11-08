@@ -47,6 +47,16 @@ function size(
     : { alignSelf: 'stretch' };
 }
 
+// Native and composed components have no layout of their own in the preview
+// (their look comes from Figma, decision 0006). Without an explicit width they
+// span a column parent like most library components; in a Row they hug.
+export function componentSizing(el: ir.Element, parent: Axis): CSSProperties {
+  const base = sizing(el, parent);
+  return el.props.width === undefined && parent === 'column'
+    ? { ...base, width: undefined, alignSelf: 'stretch' }
+    : base;
+}
+
 export function sizing(el: ir.Element, parent: Axis): CSSProperties {
   return {
     ...size(el.props.width?.value, 'width', parent),

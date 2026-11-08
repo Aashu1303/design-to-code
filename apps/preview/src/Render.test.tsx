@@ -139,7 +139,37 @@ test('hug survives the screen root and stretched parents; fill still stretches',
   expect(fill!.style.width).toBe('');
   expect(fill!.style.alignSelf).toBe('stretch');
   expect(card!.dataset.component).toBe('Card');
-  expect(card!.style.width).toBe('fit-content');
+  expect(card!.style.alignSelf).toBe('stretch');
+});
+
+test('components span a column unless sized; in a Row they hug', () => {
+  const s = screen([
+    el('Card'),
+    el('Card', { width: 'hug' }),
+    el('Row', {}, [el('Card')]),
+  ]);
+  render(<Screen screen={s} profile={profile} theme={theme} />);
+  const [spanning, hugged, row] = [
+    ...dom.getByTestId('viewport').children,
+  ] as HTMLElement[];
+  expect(spanning!.style.alignSelf).toBe('stretch');
+  expect(spanning!.style.width).toBe('');
+  expect(hugged!.style.width).toBe('fit-content');
+  const inRow = row!.children[0] as HTMLElement;
+  expect(inRow.style.width).toBe('fit-content');
+  expect(inRow.style.alignSelf).toBe('');
+});
+
+test('a presented sheet is full width, content height, anchored at the bottom', () => {
+  const s = screen([el('Card')]);
+  render(
+    <Screen screen={s} profile={profile} theme={theme} presented="sheet" />,
+  );
+  const vp = dom.getByTestId('viewport');
+  expect(vp.dataset.presented).toBe('sheet');
+  expect(vp.style.width).toBe(`${profile.viewport.width}px`);
+  expect(vp.style.height).toBe('');
+  expect(vp.style.borderRadius).toBe('16px 16px 0px 0px');
 });
 
 test('List dividers span the cross axis with a fixed thickness', () => {
