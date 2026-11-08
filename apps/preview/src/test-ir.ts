@@ -30,6 +30,7 @@ export function el(
   kind: ir.Element['kind'] = ['Stack', 'Row', 'List', 'Space'].includes(type)
     ? 'primitive'
     : 'native',
+  interactions: ir.Interaction[] = [],
 ): ir.Element {
   return {
     id: `Test:${type}[${++n}]`,
@@ -42,7 +43,7 @@ export function el(
         { value: value(v, k), from: 'instance', span },
       ]),
     ),
-    interactions: [],
+    interactions,
     children,
     span,
   };
@@ -57,11 +58,15 @@ export const profile: ir.Profile = {
   span,
 };
 
-export const screen = (elements: ir.Element[]): ir.Screen => ({
-  name: 'Test',
+export const screen = (
+  elements: ir.Element[],
+  name = 'Test',
+  states: ir.State[] = [],
+): ir.Screen => ({
+  name,
   variantOf: null,
   targets: [profile.name],
   elements,
-  states: [],
+  states,
   span,
 });

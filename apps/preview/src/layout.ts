@@ -82,6 +82,8 @@ export function primitiveStyle(el: ir.Element, parent: Axis): CSSProperties {
   }
   const overflow = keyword(p('overflow'));
   if (overflow === 'scroll' && !style.overflowY) style.overflowY = 'auto';
+  if (overflow === 'scroll' && !style.scrollSnapType && snaps(el))
+    style.scrollSnapType = 'y mandatory';
   if (overflow === 'clip') style.overflow = 'hidden';
   return style;
 }
@@ -89,10 +91,25 @@ export function primitiveStyle(el: ir.Element, parent: Axis): CSSProperties {
 export function snaps(el: ir.Element): boolean {
   const snap = el.props.snap?.value;
   const scroll = keyword(el.props.scroll?.value);
-  return (
-    el.kind === 'primitive' &&
-    snap?.kind === 'bool' &&
-    snap.value &&
-    (scroll === 'horizontal' || scroll === 'vertical')
-  );
+  const dir =
+    scroll === 'horizontal' || scroll === 'vertical'
+      ? scroll
+      : keyword(el.props.overflow?.value) === 'scroll'
+        ? 'vertical'
+        : undefined;
+  return snap?.kind === 'bool' && snap.value && !!dir;
+}
+
+// `scroll`/`snap` work on primitives and on native pagers (ImagePager) alike:
+// a `scroll: horizontal|vertical` element scrolls, `snap: true` snaps children.
+export function scrollStyle(el: ir.Element): CSSProperties {
+  const scroll = keyword(el.props.scroll?.value);
+  if (scroll !== 'horizontal' && scroll !== 'vertical') return {};
+  const x = scroll === 'horizontal';
+  const style: CSSProperties = {
+    overflowX: x ? 'auto' : 'hidden',
+    overflowY: x ? 'hidden' : 'auto',
+  };
+  if (snaps(el)) style.scrollSnapType = `${x ? 'x' : 'y'} mandatory`;
+  return style;
 }
