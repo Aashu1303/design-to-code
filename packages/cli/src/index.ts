@@ -4,6 +4,8 @@ import { parseArgs } from 'node:util';
 
 import { format } from '@dac/compiler';
 
+import { check } from './check.js';
+
 export interface Io {
   out: (line: string) => void;
   err: (line: string) => void;
@@ -12,6 +14,7 @@ export interface Io {
 const usage = `Usage: dac <command> [options]
 
 Commands:
+  check [--json] [path]            Compile a project and report diagnostics (exit 1 on errors)
   fmt [--check] <paths|globs>...   Format .dac files (--check lists unformatted files and exits 1)
 `;
 
@@ -65,7 +68,10 @@ function fmt(args: string[], io: Io): number {
   return failed || (values.check && unformatted.length > 0) ? 1 : 0;
 }
 
-const commands: Record<string, (args: string[], io: Io) => number> = { fmt };
+const commands: Record<string, (args: string[], io: Io) => number> = {
+  check,
+  fmt,
+};
 
 export function run(argv: string[], io: Io): number {
   const [command, ...rest] = argv;
