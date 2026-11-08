@@ -491,6 +491,8 @@ class FakeInstance extends FakeNode {
   constructor(public main: FakeComponent) {
     super();
     this.layoutMode = main.autoLayout ? 'HORIZONTAL' : 'NONE';
+    this.horizontal = main.horizontal;
+    this.vertical = main.vertical;
     this.componentProperties = structuredClone(main.properties);
     for (const [key, value] of Object.entries(main.variantProperties))
       this.componentProperties[key] = { type: 'VARIANT', value };
@@ -521,8 +523,8 @@ class FakeInstance extends FakeNode {
         ),
       ),
     };
-    if (this.main.parent) {
-      const next = this.main.parent.children.find((c) =>
+    if (this.main.variantSet) {
+      const next = this.main.variantSet.children.find((c) =>
         Object.entries(variant).every(([k, v]) => c.variantProperties[k] === v),
       );
       if (!next) throw new Error('Invalid variant combination');
@@ -536,6 +538,9 @@ class FakeComponent {
   type = 'COMPONENT' as const;
   id: string;
   parent?: FakeSet;
+  variantSet?: FakeSet;
+  horizontal = 'FIXED';
+  vertical = 'FIXED';
   autoLayout = true;
   textFonts: (FontName | typeof mixedFont)[] = [libraryFont];
   loadedFonts = new Set<string>();
@@ -562,10 +567,14 @@ class FakeSet {
   }
   type = 'COMPONENT_SET' as const;
   constructor(public children: FakeComponent[]) {
-    children.forEach((c) => (c.parent = this));
+    children.forEach((c) => {
+      c.parent = this;
+      c.variantSet = this;
+    });
   }
+  defaultIndex = 0;
   get defaultVariant() {
-    return this.children[0]!;
+    return this.children[this.defaultIndex]!;
   }
 }
 function library(source = bundle) {
@@ -889,4 +898,114 @@ test('font loading failure becomes a source-located fallback', async () => {
   const report = await exportLibrary(target, source);
   expect(report.instances).toBe(0);
   expect(report.fallbacks[0]?.reason).toContain('Font unavailable');
+});
+
+test('partial variants preserve unspecified default properties regardless of set order', async () => {
+  const source = single();
+  const target = library(source);
+  const set = target.entries.get(source.figmaKeys.Button!) as FakeSet;
+  const original = set.defaultVariant;
+  const tone = source.ir.screens[0]!.elements[0]!.props.tone!.value;
+  if (tone.kind !== 'enum') throw new Error('Expected tone');
+  const small = new FakeComponent(
+    'small',
+    { Tone: tone.value, Size: 'small' },
+    original.properties,
+  );
+  const large = new FakeComponent(
+    'large',
+    { Tone: tone.value, Size: 'large' },
+    original.properties,
+  );
+  const defaults = new FakeComponent(
+    'default',
+    { Tone: 'other', Size: 'large' },
+    original.properties,
+  );
+  const replacement = new FakeSet([small, large, defaults]);
+  replacement.defaultIndex = 2;
+  target.entries.set(source.figmaKeys.Button!, replacement);
+  expect((await exportLibrary(target, source)).instances).toBe(1);
+  expect((target.page.children[0]!.children[0] as FakeInstance).main).toBe(
+    large,
+  );
+  replacement.defaultIndex = 1;
+  const again = library(source);
+  again.entries.set(source.figmaKeys.Button!, replacement);
+  expect((await exportLibrary(again, source)).instances).toBe(1);
+  expect((again.page.children[0]!.children[0] as FakeInstance).main).toBe(
+    large,
+  );
+});
+
+test('remote component variants use setProperties without a parent set', async () => {
+  const source = single();
+  const el = source.ir.screens[0]!.elements[0]!;
+  el.variant = 'secondary';
+  el.props.tone!.value = { kind: 'enum', type: 'Tone', value: 'secondary' };
+  const target = library(source);
+  const set = target.entries.get(source.figmaKeys.Button!) as FakeSet;
+  const imported = set.defaultVariant;
+  delete imported.parent;
+  target.entries.set(source.figmaKeys.Button!, imported);
+  set.children.forEach((c) => (c.loadedFonts = imported.loadedFonts));
+  expect((await exportLibrary(target, source)).instances).toBe(1);
+  const instance = target.page.children[0]!.children[0] as FakeInstance;
+  expect(instance.main.variantProperties.Tone).toBe('secondary');
+});
+
+test('IR sizing overrides only requested instance axes and keeps library defaults', async () => {
+  for (const width of [undefined, 'fill', 'token']) {
+    const source = single();
+    const el = source.ir.screens[0]!.elements[0]!;
+    delete el.props.width;
+    if (width)
+      el.props.width = {
+        ...el.props.label!,
+        value:
+          width === 'fill'
+            ? { kind: 'enum', type: 'Sizing', value: 'fill' }
+            : { kind: 'token', category: 'size', name: 'card' },
+      };
+    source.ir.tokens ??= [];
+    source.ir.tokens.push({
+      path: 'size.card',
+      type: 'number',
+      values: { light: 240, dark: 240 },
+    });
+    const target = library(source);
+    const set = target.entries.get(source.figmaKeys.Button!) as FakeSet;
+    set.children.forEach((c) => {
+      c.horizontal = 'FIXED';
+      c.vertical = 'HUG';
+    });
+    expect((await exportLibrary(target, source)).instances).toBe(1);
+    const instance = target.page.children[0]!.children[0] as FakeInstance;
+    expect(instance.horizontal).toBe(width === 'fill' ? 'FILL' : 'FIXED');
+    expect(instance.vertical).toBe('HUG');
+    if (width === 'token') expect(instance.width).toBe(240);
+  }
+});
+
+test('slot parents skip imports while their visible children still become instances', async () => {
+  const source = single();
+  const el = source.ir.screens[0]!.elements[0]!;
+  source.ir.screens[0]!.elements = [
+    {
+      ...structuredClone(el),
+      type: 'Sheet',
+      variant: null,
+      props: {},
+      children: [el],
+    },
+  ];
+  const target = library(source);
+  const report = await exportLibrary(target, source);
+  expect(report).toMatchObject({ instances: 1, placeholders: 1 });
+  expect(
+    target.importComponentByKeyAsync.mock.calls.map(([key]) => key),
+  ).not.toContain(source.figmaKeys.Sheet);
+  expect(
+    target.importComponentSetByKeyAsync.mock.calls.map(([key]) => key),
+  ).not.toContain(source.figmaKeys.Sheet);
 });

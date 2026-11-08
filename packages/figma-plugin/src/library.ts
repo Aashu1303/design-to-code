@@ -58,7 +58,7 @@ export async function prepareLibrary(
   };
   const visit = (el: ir.Element) => {
     const mapping = bundle.figmaMapping?.components[el.type];
-    if (el.kind === 'native' && mapping) {
+    if (el.kind === 'native' && mapping && !el.children.length) {
       void load(mapping.key);
       for (const [name, prop] of Object.entries(mapping.props)) {
         const v = el.props[name]?.value;
@@ -90,23 +90,24 @@ export async function prepareLibrary(
   };
   const component = (key: string, values: Record<string, string>) => {
     const node = imported(key);
-    const candidates =
-      node.type === 'COMPONENT_SET'
-        ? node.children.filter(
-            (child): child is ComponentNode => child.type === 'COMPONENT',
-          )
-        : node.parent?.type === 'COMPONENT_SET'
-          ? node.parent.children.filter(
-              (child): child is ComponentNode => child.type === 'COMPONENT',
-            )
-          : [node];
-    if (!Object.keys(values).length)
-      return node.type === 'COMPONENT_SET' ? node.defaultVariant : node;
-    const found = candidates.find((candidate) =>
-      Object.entries(values).every(
-        ([name, value]) => candidate.variantProperties?.[name] === value,
-      ),
+    // Remote component nodes need not expose their set parent. Let Figma
+    // switch those instances through setProperties instead of finding siblings.
+    if (node.type !== 'COMPONENT_SET') return node;
+    const candidates = node.children.filter(
+      (child): child is ComponentNode => child.type === 'COMPONENT',
     );
+    const matches = (
+      candidate: ComponentNode,
+      wanted: Record<string, string>,
+    ) =>
+      Object.entries(wanted).every(
+        ([name, value]) => candidate.variantProperties?.[name] === value,
+      );
+    const defaults = { ...node.defaultVariant.variantProperties, ...values };
+    const found = matches(node.defaultVariant, values)
+      ? node.defaultVariant
+      : (candidates.find((candidate) => matches(candidate, defaults)) ??
+        candidates.find((candidate) => matches(candidate, values)));
     if (!found)
       throw new Error(`No variant for ${key}: ${JSON.stringify(values)}`);
     return found;
@@ -169,6 +170,14 @@ export async function prepareLibrary(
           else if (v.kind === 'component') {
             const nested = variantValues(v.element);
             target = component(nested.mapping.key, nested.values);
+            if (
+              Object.entries(nested.values).some(
+                ([name, value]) => target.variantProperties?.[name] !== value,
+              )
+            )
+              throw new Error(
+                `Instance swap ${name} needs a component-set key to resolve its variant`,
+              );
             if (
               v.element.children.length ||
               Object.entries(nested.mapping.props).some(

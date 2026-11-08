@@ -189,10 +189,6 @@ export function buildFrames(
         try {
           parent.appendChild(instance);
           identify(instance, el);
-          instance.layoutSizingHorizontal =
-            instance.layoutMode === 'NONE' ? 'FIXED' : 'HUG';
-          instance.layoutSizingVertical =
-            instance.layoutMode === 'NONE' ? 'FIXED' : 'HUG';
           size(instance, el);
         } catch (error) {
           instance.remove();
