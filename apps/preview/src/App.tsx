@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ErrorOverlay } from './ErrorOverlay.js';
 import type { LiveState } from './live.js';
 import { profilesFor } from './project.js';
-import { DeviceFrame } from './Render.js';
+import { DeviceFrame, Screen } from './Render.js';
 import {
   entryOf,
   parseEntry,
@@ -57,7 +57,7 @@ export function App({ live }: { live: LiveState | undefined }) {
   const screen: ir.Screen | undefined =
     project?.screens.find((s) => s.name === sel.screen) ?? project?.screens[0];
   const profiles = project && screen ? profilesFor(project, screen) : [];
-  const allDevices = sel.profile === 'all';
+  const allDevices = sel.profile === 'all' && profiles.length > 1;
   const profile = profiles.find((p) => p.name === sel.profile) ?? profiles[0];
   const state = screen?.states.some((s) => s.name === sel.state)
     ? sel.state
@@ -72,12 +72,14 @@ export function App({ live }: { live: LiveState | undefined }) {
   )
     ? sel.overlay!.state
     : undefined;
-  const overlayProfiles =
-    project && overlayScreen ? profilesFor(project, overlayScreen) : [];
-  const overlayProfile =
-    overlayProfiles.find((p) => p.name === sel.profile) ??
-    overlayProfiles[0] ??
-    profile;
+  const baseScreenName = screen?.variantOf?.base ?? screen?.name;
+  const screenChoices = project?.screens.filter(
+    (candidate) =>
+      (candidate.variantOf?.base ?? candidate.name) === baseScreenName,
+  );
+  const hasScreenChoices = (screenChoices?.length ?? 0) > 1;
+  const viewValue =
+    state ?? (screen?.variantOf ? `screen:${screen.name}` : 'default');
 
   const run = (x: ir.Interaction, inOverlay: boolean) => {
     if (!screen) return;
@@ -198,11 +200,11 @@ export function App({ live }: { live: LiveState | undefined }) {
             </ul>
           </nav>
         )}
-        {screen && screen.states.length > 0 && (
+        {screen && (screen.states.length > 0 || hasScreenChoices) && (
           <label>
             State
             <select
-              value={state ?? 'default'}
+              value={viewValue}
               onChange={(e) => {
                 const value = e.target.value;
                 if (value.startsWith('screen:')) {
@@ -224,16 +226,11 @@ export function App({ live }: { live: LiveState | undefined }) {
                   {st.name}
                 </option>
               ))}
-              {project?.screens
-                .filter((candidate) => candidate.variantOf)
-                .map((candidate) => (
-                  <option
-                    key={candidate.name}
-                    value={`screen:${candidate.name}`}
-                  >
-                    {candidate.name}
-                  </option>
-                ))}
+              {screenChoices?.map((candidate) => (
+                <option key={candidate.name} value={`screen:${candidate.name}`}>
+                  {candidate.name}
+                </option>
+              ))}
             </select>
           </label>
         )}
@@ -241,7 +238,7 @@ export function App({ live }: { live: LiveState | undefined }) {
           <label>
             Profile
             <select
-              value={sel.profile ?? profile?.name}
+              value={allDevices ? 'all' : profile?.name}
               onChange={(e) => update({ profile: e.target.value })}
               style={{ width: '100%' }}
             >
@@ -303,50 +300,69 @@ export function App({ live }: { live: LiveState | undefined }) {
                     state={state}
                     proto={sel.proto}
                     run={(x) => run(x, false)}
-                    zoom={sel.zoom}
+                    zoom={allDevices && sel.zoom === 1 ? 0.5 : sel.zoom}
                     inert={!!(sel.overlay && overlayScreen)}
+                    overlay={
+                      sel.overlay &&
+                      overlayScreen &&
+                      (() => {
+                        const overlayProfiles = profilesFor(
+                          project!,
+                          overlayScreen,
+                        );
+                        const overlayProfile =
+                          overlayProfiles.find(
+                            (candidate) =>
+                              candidate.name === deviceProfile.name,
+                          ) ??
+                          overlayProfiles[0] ??
+                          deviceProfile;
+                        return (
+                          <div
+                            role="dialog"
+                            aria-modal="true"
+                            aria-label={`${overlayScreen.name} on ${deviceProfile.name}`}
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              zIndex: 1,
+                            }}
+                          >
+                            <div
+                              data-testid="scrim"
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                background: 'rgba(0, 0, 0, 0.42)',
+                              }}
+                            />
+                            <div
+                              style={{
+                                position: 'absolute',
+                                inset: 0,
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems:
+                                  sel.overlay.presentation === 'sheet'
+                                    ? 'flex-end'
+                                    : 'center',
+                              }}
+                            >
+                              <Screen
+                                screen={overlayScreen}
+                                profile={overlayProfile}
+                                theme={theme}
+                                state={overlayState}
+                                proto={sel.proto}
+                                run={(x) => run(x, true)}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })()
+                    }
                   />
                 </div>
-                {sel.overlay && overlayScreen && (
-                  <>
-                    <div
-                      data-testid="scrim"
-                      style={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: 'rgba(0, 0, 0, 0.42)',
-                      }}
-                    />
-                    <div
-                      role="dialog"
-                      aria-modal="true"
-                      aria-label={overlayScreen.name}
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        display: 'flex',
-                        justifyContent: 'center',
-                        width: '100%',
-                        ...(sel.overlay.presentation === 'sheet'
-                          ? { bottom: 0 }
-                          : {
-                              top: '50%',
-                              transform: 'translateY(-50%)',
-                            }),
-                      }}
-                    >
-                      <DeviceFrame
-                        screen={overlayScreen}
-                        profile={overlayProfile!}
-                        theme={theme}
-                        state={overlayState}
-                        proto={sel.proto}
-                        run={(x) => run(x, true)}
-                        zoom={sel.zoom}
-                      />
-                    </div>
-                  </>
-                )}
               </div>
             ))}
           </div>

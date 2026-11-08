@@ -3,6 +3,7 @@ import {
   Fragment,
   type CSSProperties,
   type KeyboardEvent,
+  type ReactNode,
   type SyntheticEvent,
   useEffect,
   useRef,
@@ -198,36 +199,109 @@ export function DeviceFrame({
   run,
   zoom = 1,
   inert = false,
-}: ScreenProps & { zoom?: number; inert?: boolean }) {
+  overlay,
+}: ScreenProps & {
+  zoom?: number;
+  inert?: boolean;
+  overlay?: ReactNode;
+}) {
   const rounded = profile.platform !== 'web';
+  const chrome = profile.platform === 'web' ? 28 : 0;
+  const frameWidth = profile.viewport.width * zoom;
+  const frameHeight = profile.viewport.height * zoom;
+  const framePadding = profile.platform === 'web' ? 8 : 10;
   return (
     <div
       data-testid="device-frame"
       data-platform={profile.platform}
       data-profile={profile.name}
+      role="group"
+      aria-label={`${profile.name} preview`}
+      tabIndex={0}
       style={{
-        width: profile.viewport.width * zoom,
-        maxWidth: '100%',
+        width: frameWidth + framePadding * 2 + 2,
         overflow: 'auto',
-        padding: profile.platform === 'web' ? 8 : 10,
+        padding: framePadding,
         border: '1px solid #9aa3b2',
         borderRadius: rounded ? 24 : 4,
         background: profile.platform === 'web' ? '#d9dde5' : '#202631',
         boxSizing: 'border-box',
       }}
     >
+      {profile.platform === 'web' && (
+        <div
+          data-testid="browser-chrome"
+          style={{
+            height: chrome,
+            boxSizing: 'border-box',
+            padding: '6px 10px',
+            marginBottom: 6,
+            borderRadius: 4,
+            background: '#f7f8fa',
+            color: '#667085',
+            fontSize: 11,
+          }}
+        >
+          dac://preview/{screen.name}
+        </div>
+      )}
       <div
+        data-testid="screen-scale"
         inert={inert}
-        style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }}
+        tabIndex={0}
+        aria-label={`${screen.name} scroll region`}
+        style={{
+          position: 'relative',
+          width: frameWidth,
+          height: frameHeight,
+          overflow: 'hidden',
+        }}
       >
-        <Screen
-          screen={screen}
-          profile={profile}
-          theme={theme}
-          state={state}
-          proto={proto}
-          run={run}
-        />
+        <div
+          style={{
+            width: profile.viewport.width,
+            height: profile.viewport.height,
+            transform: `scale(${zoom})`,
+            transformOrigin: 'top left',
+          }}
+          inert={inert}
+        >
+          <Screen
+            screen={screen}
+            profile={profile}
+            theme={theme}
+            state={state}
+            proto={proto}
+            run={run}
+          />
+          {profile.platform !== 'web' && profile.safeArea.top > 0 && (
+            <div
+              data-testid="status-bar"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: '0 0 auto',
+                height: profile.safeArea.top,
+                width: profile.viewport.width,
+                background: 'rgba(0, 0, 0, 0.06)',
+              }}
+            />
+          )}
+          {profile.platform !== 'web' && profile.safeArea.bottom > 0 && (
+            <div
+              data-testid="home-indicator"
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: `auto 0 ${profile.safeArea.bottom}px`,
+                height: profile.safeArea.bottom,
+                width: profile.viewport.width,
+                background: 'rgba(0, 0, 0, 0.06)',
+              }}
+            />
+          )}
+        </div>
+        {overlay}
       </div>
     </div>
   );
@@ -264,6 +338,7 @@ export function Screen({
         flexDirection: 'column',
         alignItems: 'flex-start',
         overflow: 'auto',
+        position: 'relative',
         background: 'var(--dac-color-background, #fff)',
         font: 'var(--dac-type-body, 16px/1.5 system-ui, sans-serif)',
       }}

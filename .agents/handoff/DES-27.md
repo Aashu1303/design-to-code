@@ -52,3 +52,13 @@ Verified: `pnpm test`, `lint`, `typecheck`, `format:check` all pass (preview: 39
 - Handoff claims "safe-area-aware viewport content" but that predates this ticket (`Screen` already did it); the actual new work is the frame.
 
 Verdict: changes requested (items 1-5).
+
+## Fixes
+
+- Scoped the state/view picker to the current screen family and retained the active variant selection.
+- Added safe-area status/home bars, web browser chrome, accessible frame names, and keyboard-focusable frame/scroll regions.
+- Reworked zoom layout to reserve scaled width and height without clipping large web profiles.
+- Moved overlays into each device's viewport as a bare `Screen`, using the corresponding target profile and distinct dialog labels.
+- Expanded preview tests for variants, all-device state/theme consistency, chrome, safe areas, zoom sizing, overlays, malformed hashes, and single-target profile limits.
+
+Verification after fixes: `pnpm test`, `pnpm lint`, `pnpm typecheck`, and `pnpm format:check` all pass; preview tests: 43 passed.
