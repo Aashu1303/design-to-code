@@ -39,7 +39,6 @@ preserves the mapping as `figmaMapping` for variant/property application by futu
 The listing sample uses deliberately fake `placeholder-*` keys; replace them with published
 library keys before importing instances. No real Figma library or API access is required.
 
-
 Optional component-level `slot: "Content"` names a unique descendant layer that receives
 DAC children. It requires a declared slot prop (otherwise DAC052); omission emits no
 warning and the exporter preserves children in a marked placeholder. Editable Figma

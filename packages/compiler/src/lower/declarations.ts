@@ -9,6 +9,7 @@ import type {
 import type { Diagnostic, SourceRange } from '../diagnostics.js';
 import type { CompileFile, SymbolEntry } from './types.js';
 import { diagnostic } from './diagnostics.js';
+import { slotAccepts } from '../metadata/index.js';
 import {
   blocks,
   kids,
@@ -525,7 +526,7 @@ export function resolveDeclarations(
           );
         if (slot?.accepts)
           for (const child of childElements)
-            if (name(child.name) !== slot.accepts)
+            if (!slotAccepts(slot.accepts, name(child.name)))
               report(
                 file,
                 child.name?.range ?? child.range,
