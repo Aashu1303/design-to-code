@@ -64,3 +64,20 @@ Verdict: **engine is sound; no correctness blockers. One text-output bug (B1) sh
 - N11. Tests: `state removed` for a screen with a variant subclass needs both files edited (my probe error, not a bug).
 
 Designer verdict on text output: structure (one line per change, grouped by screen) is right and labels are good, but N1 and N4 make many lines hard to read. Fix B1 + N1 + N4 before shipping `dac diff`.
+
+## Fixes
+
+Codex, 2026-11-08. Implemented requested review follow-up in `a1e6898`:
+
+- B1: added `token-added` / `token-removed` kinds; missing values render as `none`, never `undefined`.
+- N1: human value renderer for quoted text, icons, token paths, enum values, hex colors (including sRGB conversion), dimensions, component references and bracketed lists. Text output now has fixture snapshots.
+- N2: LIS selects the minimum sibling move set; text gives one-based positions or old/new readable parent paths. Parent matching handles renumbered path ids. Four-element rotation reports one move.
+- N3: element additions/removals read `added AttributeRow[Pets] in List[attributes]`.
+- N4: suppress variant/default-derived prop noise on variant changes (including expanded descendants), swapped component variant/property-set noise, and absent-to-none changes. Explicit instance/override changes remain visible.
+- N5: inherited state changes carry `inheritedFrom` and read `(inherited from ListingDetail)`.
+- N6: all records have `elementId` (null for non-element changes); matched elements whose ids changed also have `beforeElementId`.
+- N8: element output follows resolved after-tree document order, falling back to before order for removals. States retain declaration order. Screens remain grouped by name.
+- N10: composed-slot fixture edits a nested body element and asserts both nested component-body and `children/` IR ids.
+- N7: README explicitly documents no screen/component rename detection. Updated JSON v1 contract covers new kinds/identity/inheritance fields, move payloads and ordering.
+
+Verification: `pnpm test` (480 workspace tests; 325 compiler tests including 44 diff tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` passed. Compiler suite ran after each implementation step. There are now 33 compiled before/after fixture pairs. Original machine Node mismatch remains as noted above. Ready for lead review; no other agents started.
