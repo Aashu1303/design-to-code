@@ -239,4 +239,42 @@ describe('compile', () => {
     ]);
     expect(result.diagnostics.map((d) => d.code)).toContain('DAC031');
   });
+
+  it('expands component references with owner property ids', () => {
+    const result = compile([
+      {
+        path: 'components.dac',
+        source:
+          'use ds@1.0\ncomponent EmptyState native\n  props\n    title: Text = "Empty"\n  variant noItems\n    title: "No items"\n',
+      },
+      {
+        path: 'screen.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  List\n    empty: [EmptyState.noItems, EmptyState.noItems]\n',
+      },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    const empty = result.project!.screens[0]!.elements[0]!.props.empty!.value;
+    expect(empty.kind).toBe('list');
+    if (empty.kind === 'list') {
+      expect(
+        empty.items.map((item) =>
+          item.kind === 'component' ? item.element.id : '',
+        ),
+      ).toEqual(['Home:List[1]#empty[1]', 'Home:List[1]#empty[2]']);
+      const first = empty.items[0]!;
+      if (first.kind === 'component') {
+        expect(first.element.props.title?.value).toEqual({
+          kind: 'string',
+          value: 'No items',
+        });
+        expect(first.element.props.title?.from).toBe('variant');
+      }
+    }
+  });
 });

@@ -4,7 +4,7 @@ Author: Codex, 2026-11-08. Branch: `codex/DES-14`.
 
 ## Status
 
-Work is continuing. Steps 1–4 are complete. The lowerer resolves names, expands effective components and slots, assigns pinned/path ids, and emits state overrides/effects plus screen variant trees with inherited targets and states. Replacement variants report DAC031 when an inherited state pin is absent. Steps 5–7 remain.
+Work is continuing. Steps 1–5 are complete. In addition to declarations, component/slot expansion, stable ids and states/variants, component-reference values now expand to IR elements. List references include positional ids (`#prop[1]`, etc.) and receive effective defaults/variant values. Steps 6–7 remain.
 
 ## Known gaps
 
@@ -16,8 +16,8 @@ Work is continuing. Steps 1–4 are complete. The lowerer resolves names, expand
 
 ## Verification
 
-After step 4: `pnpm test` (179 workspace tests; 147 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+After step 5: `pnpm test` (180 workspace tests; 148 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
 
 ## Next work
 
-Continue in the requested order: component-reference values; complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.
+Continue in the requested order: complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.

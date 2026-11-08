@@ -22,6 +22,7 @@ import {
   type LiteralValue,
   type Override,
   type State as IRState,
+  type Value as IRValue,
   type Profile,
   type Project as ProjectIR,
   type Screen,
@@ -873,6 +874,128 @@ function lower(files: CompileFile[]): CompileResult {
         span: state.span,
       };
     });
+  }
+  const hydrateValue = (
+    value: TemplateValue | IRValue,
+    ownerId: string,
+    propName: string,
+    span: SourceRange,
+    suffix = '',
+    active: string[] = [],
+  ): IRValue => {
+    if (value.kind === 'list')
+      return {
+        kind: 'list',
+        items: value.items.map((item, index) =>
+          hydrateValue(
+            item,
+            ownerId,
+            propName,
+            span,
+            `${suffix}[${index + 1}]`,
+            active,
+          ),
+        ),
+      } as IRValue;
+    if (value.kind === 'prop') return { kind: 'none' };
+    if (value.kind !== 'component' || 'element' in value)
+      return value as IRValue;
+    const referenceKey = `${value.component}.${value.variant ?? ''}`;
+    if (active.includes(referenceKey) || active.length > 32) {
+      const file = files.find((candidate) => candidate.path === span.file);
+      if (file)
+        diagnostics.push(
+          diagnostic(
+            file,
+            span,
+            'DAC036',
+            `Component reference ${referenceKey} recursively includes itself.`,
+            'Remove the recursive component reference.',
+          ),
+        );
+      return { kind: 'none' };
+    }
+    const referenced = components.find(
+      (candidate) => candidate.name === value.component,
+    );
+    if (!referenced) return { kind: 'none' };
+    const id = `${ownerId}#${propName}${suffix}`;
+    const template: TemplateElement = {
+      localId: `${value.component}[1]`,
+      kind: referenced.native ? 'native' : 'composed',
+      type: value.component,
+      variant: value.variant,
+      props: {},
+      interactions: [],
+      children: [],
+      span,
+    };
+    const element = materialize(
+      template,
+      id,
+      components,
+      componentRoots,
+      undefined,
+      {},
+      ownerId.split(':')[0] ?? '',
+      false,
+    );
+    return {
+      kind: 'component',
+      component: value.component,
+      variant: value.variant,
+      element: hydrateElement(element, [...active, referenceKey]),
+    };
+  };
+  const hydrateElement = (
+    element: Element,
+    active: string[] = [],
+  ): Element => ({
+    ...element,
+    props: Object.fromEntries(
+      Object.entries(element.props).map(([key, property]) => [
+        key,
+        {
+          ...property,
+          value: hydrateValue(
+            property.value,
+            element.id,
+            key,
+            property.span,
+            '',
+            active,
+          ),
+        },
+      ]),
+    ),
+    children: element.children.map((child) => hydrateElement(child, active)),
+  });
+  for (const screen of screens) {
+    screen.elements = screen.elements.map((element) => hydrateElement(element));
+    screen.states = screen.states.map((state) => ({
+      ...state,
+      overrides: state.overrides.map((override) => ({
+        ...override,
+        props: Object.fromEntries(
+          Object.entries(override.props).map(([key, property]) => [
+            key,
+            {
+              ...property,
+              value: hydrateValue(
+                property.value,
+                override.target,
+                key,
+                property.span,
+              ),
+            },
+          ]),
+        ),
+      })),
+      effects: state.effects.map((effect) => ({
+        ...effect,
+        element: hydrateElement(effect.element),
+      })),
+    }));
   }
   if (!inheritanceResolved) {
     resolveComponentInheritance(components, diagnostics, files);
