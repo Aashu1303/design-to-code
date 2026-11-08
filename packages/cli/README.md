@@ -48,3 +48,13 @@ Consumed by the language server (DES-42) and MCP. Stdout is exactly one JSON lin
 ## `dac preview [--port n] [path]`
 
 Starts the live preview for a project folder (same file collection as `dac check`) and prints the URL. It watches `ds/` and `screens/`, recompiles on save and pushes the IR over Vite's websocket. Compile errors show as an overlay while the last good render stays. Screen, state, profile and theme live in the URL hash, so they survive recompiles and reloads.
+
+## `dac export figma [path] [-o file]`
+
+Compiles with the same file collection as `dac check`, then writes a validated Figma plugin bundle containing IR, all profiles, resolved tokens and DS mapping keys. The path defaults to `.`; output defaults to `figma.bundle.json` (`--output` also works). Compiler errors print diagnostics to stderr, exit 1 and leave any existing output untouched; usage, missing native mappings and filesystem failures exit 2. Warnings permit export.
+
+```sh
+pnpm exec dac export figma fixtures/listing -o listing.bundle.json
+```
+
+Load the file in the [Figma plugin](../figma-plugin/README.md), select screens and build auto layout frames. Native component visuals are placeholders until DES-38.

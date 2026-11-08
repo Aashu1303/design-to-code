@@ -18,6 +18,12 @@ function showBundle() {
   heading.textContent = `${screens.length} screens`;
   output.append(heading);
   for (const screen of screens) {
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = screen.profiles.length > 0;
+    checkbox.disabled = !screen.profiles.length;
+    checkbox.value = screen.name;
+    checkbox.name = 'screen';
     const item = document.createElement('section');
     const title = document.createElement('h3');
     title.textContent = screen.name;
@@ -32,7 +38,7 @@ function showBundle() {
           )
           .join('; ')
       : 'No selected export profiles match this screen.';
-    item.append(title, targets, profiles);
+    item.append(checkbox, title, targets, profiles);
     output.append(item);
   }
   if (!screens.length) output.append('This bundle has no screens.');
@@ -49,3 +55,36 @@ file.addEventListener('change', async () => {
     output.textContent = 'Could not read the selected file.';
   }
 });
+
+const status = document.querySelector<HTMLPreElement>('#status')!;
+document.querySelector('#build')!.addEventListener('click', () => {
+  const result = parseBundle(source.value);
+  if (!result.success) {
+    status.textContent = result.errors.join('\n');
+    return;
+  }
+  const screens = [
+    ...output.querySelectorAll<HTMLInputElement>(
+      'input[name="screen"]:checked',
+    ),
+  ].map((input) => input.value);
+  const page = document.querySelector<HTMLInputElement>('#page')!.value;
+  status.textContent = 'Building…';
+  parent.postMessage(
+    { pluginMessage: { type: 'build', bundle: result.bundle, screens, page } },
+    '*',
+  );
+});
+window.onmessage = (event: MessageEvent) => {
+  if (event.source !== parent) return;
+  const message: unknown = event.data?.pluginMessage;
+  if (
+    message &&
+    typeof message === 'object' &&
+    'type' in message &&
+    message.type === 'result' &&
+    'message' in message &&
+    typeof message.message === 'string'
+  )
+    status.textContent = message.message;
+};

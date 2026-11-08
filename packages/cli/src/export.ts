@@ -1,6 +1,6 @@
 import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { compile, loadFigmaMapping } from '@dac/compiler';
+import { compile } from '@dac/compiler';
 import { buildBundle } from '@dac/figma-plugin';
 import { readProject } from './files.js';
 import type { Io } from './index.js';
@@ -27,10 +27,9 @@ export function exportFigma(args: string[], io: Io): number {
     );
   if (!result.project || result.diagnostics.some((d) => d.severity === 'error'))
     return 1;
-  const { mapping } = loadFigmaMapping(files, result.project.components);
   const bundle = buildBundle(
     result.project,
-    mapping ?? { version: '1', components: {} },
+    result.figmaMapping ?? { version: '1', components: {} },
   );
   const output = values.output ?? 'figma.bundle.json';
   writeFileSync(output, `${JSON.stringify(bundle, null, 2)}\n`);
