@@ -9,15 +9,13 @@ import {
   type ServerOptions,
   State,
 } from 'vscode-languageclient/node';
-import { resolveServer } from './server-path.js';
+import { resolveServer, type ServerResolution } from './server-path.js';
 
 let client: LanguageClient | undefined;
 let intentionalStop = false;
 let restartCount = 0;
 
-function serverOptions(
-  extensionPath: string,
-): ServerOptions & { label: string } {
+function serverOptions(extensionPath: string): ServerResolution {
   const configured = vscode.workspace
     .getConfiguration('dac')
     .get<string>('serverPath', '');
@@ -35,6 +33,16 @@ function serverOptions(
 
 function start(extensionPath: string): void {
   const resolution = serverOptions(extensionPath);
+  const launch: ServerOptions =
+    resolution.command === process.execPath
+      ? {
+          command: resolution.command,
+          args: resolution.args,
+          options: {
+            env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+          },
+        }
+      : resolution;
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ language: 'dac' }],
     initializationOptions: {
@@ -57,7 +65,7 @@ function start(extensionPath: string): void {
   const next = new LanguageClient(
     'dac',
     'dac language server',
-    resolution,
+    launch,
     clientOptions,
   );
   next.onDidChangeState((event) => {
@@ -65,6 +73,7 @@ function start(extensionPath: string): void {
       intentionalStop = false;
   });
   client = next;
+  next.outputChannel.appendLine(`dac server: ${resolution.label}`);
   void next.start().catch((error: unknown) => {
     void vscode.window.showErrorMessage(
       `Unable to start dac language server (${resolution.label}): ${String(error)}. Set dac.serverPath.`,

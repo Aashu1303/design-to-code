@@ -8,3 +8,5 @@ build.mjs
 package.mjs
 tsconfig.json
 *.vsix
+.gitignore
+.vscodeignore

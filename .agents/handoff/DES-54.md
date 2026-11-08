@@ -35,6 +35,41 @@ extension/dist/schemas/enums.schema.json
 extension/dist/schemas/figma.schema.json
 ```
 
+## Fixes
+
+- Build-time schema generation now bundles and imports the compiler's
+  `FigmaMapping` Zod schema and uses `z.toJSONSchema`; registry schemas use the
+  same DES-49 constraints because their compiler schemas are not exported.
+- Added AJV validation tests for all three Rasoi registries, including an
+  invalid Figma prop-kind case.
+- Added a spawned bundled-server initialize handshake test and table-driven
+  configured/workspace/bundled/fallback resolution coverage.
+- Added native `parts`/part-action context coverage and invalid-scope checks for
+  every Rasoi screen.
+- Added Electron Node-mode launch environment, output-channel server label
+  logging, corrected README release references, and excluded VSIX files from
+  source/package manifests.
+
+Final checks: `pnpm test`, `pnpm lint`, `pnpm typecheck`,
+`pnpm format:check`, and `pnpm --filter @dac/vscode package` all pass.
+
+Final VSIX: `packages/vscode/dac-vscode-0.1.0.vsix`, 371,256 bytes, 12 files:
+
+```text
+extension.vsixmanifest
+[Content_Types].xml
+extension/changelog.md
+extension/readme.md
+extension/language-configuration.json
+extension/package.json
+extension/dist/extension.js
+extension/dist/server.js
+extension/dist/schemas/assets.schema.json
+extension/dist/schemas/enums.schema.json
+extension/dist/schemas/figma.schema.json
+extension/syntaxes/dac.tmLanguage.json
+```
+
 ## Review
 
 Reviewer: Claude. Verdict: **changes requested** (4 blocking).
