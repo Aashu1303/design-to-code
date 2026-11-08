@@ -19,6 +19,7 @@ Compile a project (all its `.dac` files) from the parser's AST (`parse()` in `pa
 - packages/compiler/src/lower/** (new): lowering, id assignment, state resolution, symbol index, tests, snapshots
 - packages/compiler/src/ir/schema.ts, ir/check.ts, ir/README.md and packages/compiler/schema/ir.schema.json (regenerate): only to add the v0.2.1 `children/` id segment and `#prop[n]` ids, and what lowering genuinely needs (justify each change in the handoff; keep `version: 0.2`)
 - fixtures/listing/ir/ListingDetail.ir.json (update to v0.2.1 ids; make it match real compiler output where the hand-written file was wrong)
+- packages/figma-plugin/fixtures/listing.bundle.json (regenerate only, via `pnpm --filter @dac/figma-plugin sample`)
 - fixtures/errors/** (new fixtures for codes you emit; do not change existing parser fixtures)
 - .agents/handoff/DES-14.md (new)
 
