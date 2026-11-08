@@ -89,6 +89,7 @@ function identify(
   files: Map<string, ParsedFile>,
 ): Entry[] {
   const out: Entry[] = [];
+  const families = inheritance(files);
   const perFile = new Map<string, SymbolEntry[]>();
   for (const s of symbols)
     perFile.set(s.file, [...(perFile.get(s.file) ?? []), s]);
@@ -120,7 +121,8 @@ function identify(
             b.range.start.line <= e.range.start.line &&
             e.range.start.line <= b.range.end.line,
         );
-        key = `${e.kind}:${file}:${block?.range.start.line ?? 0}:${e.name}`;
+        const family = block ? families.get(block) : undefined;
+        key = `${e.kind}:${family ?? `${file}:${block?.range.start.line ?? 0}`}:${e.name}`;
       }
       if (e.declaration && nameKinds.has(e.kind)) declaredOwner = e.name;
       previous = e;
@@ -145,4 +147,37 @@ export function entryAt(
   );
   // On a `Button.primary` seam prefer the part the cursor is inside.
   return hits.find((e) => column < e.range.end.column) ?? hits[hits.length - 1];
+}
+
+const identify1 = (kind: string, name?: ast.Name, variant?: ast.Name) =>
+  `${kind}:${name?.text ?? ''}${variant ? `.${variant.text}` : ''}`;
+const identity = (b: ast.Block) => identify1(b.kind, b.name, b.variant);
+
+/**
+ * Top-level blocks that extend one another share ids and states: maps each
+ * block to the identity of the root of its `extends` chain, from the AST.
+ */
+function inheritance(files: Map<string, ParsedFile>): Map<ast.Block, string> {
+  const blocks = [...files.values()].flatMap((f) =>
+    (f.ast?.body ?? []).filter(
+      (n): n is ast.Block =>
+        'body' in n && (n.kind === 'screen' || n.kind === 'component'),
+    ),
+  );
+  const byIdentity = new Map(blocks.map((b) => [identity(b), b] as const));
+  const out = new Map<ast.Block, string>();
+  for (const block of blocks) {
+    const seen = new Set<ast.Block>();
+    let root = block;
+    while (!seen.has(root) && root.base?.name) {
+      seen.add(root);
+      const next = byIdentity.get(
+        identify1(root.kind, root.base.name, root.base.variant),
+      );
+      if (!next) break;
+      root = next;
+    }
+    out.set(block, identity(root));
+  }
+  return out;
 }

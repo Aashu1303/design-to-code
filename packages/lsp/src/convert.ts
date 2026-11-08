@@ -14,7 +14,15 @@ export const toRange = (r: SourceRange): Range => ({
 });
 
 export const toUri = (path: string): string => pathToFileURL(path).href;
-export const toPath = (uri: string): string => fileURLToPath(uri);
+/** Undefined for anything that is not a local file (untitled buffers, remote schemes). */
+export function toPath(uri: string): string | undefined {
+  if (!uri.startsWith('file:')) return undefined;
+  try {
+    return fileURLToPath(uri);
+  } catch {
+    return undefined;
+  }
+}
 
 /** Inclusive of the end so a cursor right after a name still hits it. */
 export function covers(r: SourceRange, p: Position): boolean {

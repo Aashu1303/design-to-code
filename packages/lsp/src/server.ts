@@ -26,6 +26,7 @@ import { toPath, toRange, toUri } from './convert.js';
 import {
   checkNewName,
   definitions,
+  dryRun,
   references,
   renameBlocker,
   renameEdits,
@@ -41,6 +42,7 @@ export interface ServerOptions {
 }
 
 const isDac = (path: string) => path.endsWith('.dac');
+const supported = (path: string) => /\.(dac|json)$/.test(path);
 
 function lspDiagnostic(d: DacDiagnostic): Diagnostic {
   return {
@@ -69,13 +71,14 @@ export function startServer(
 
   function projectFor(path: string): Project | undefined {
     for (const p of projects.values()) if (p.owns(path)) return p;
-    if (!isDac(path)) return undefined;
+    if (!supported(path)) return undefined;
     const root = findRoot(path);
     if (root) {
       const project = new Project(root);
       projects.set(root, project);
       return project;
     }
+    if (!isDac(path)) return undefined;
     const loose = new Loose(path, documents.get(toUri(path))?.getText() ?? '');
     projects.set(`loose:${path}`, loose);
     return loose;
@@ -114,14 +117,18 @@ export function startServer(
       project,
       setTimeout(() => {
         timers.delete(project);
-        publish(project);
+        try {
+          publish(project);
+        } catch (e) {
+          connection.console.error(`dac-lsp: diagnostics failed: ${e}`);
+        }
       }, debounceMs),
     );
   }
 
   function locate(uri: string) {
     const path = toPath(uri);
-    const project = projectFor(path);
+    const project = path && projectFor(path);
     if (!project) return undefined;
     return {
       project,
@@ -143,8 +150,11 @@ export function startServer(
     watchesFiles =
       !!params.capabilities.workspace?.didChangeWatchedFiles
         ?.dynamicRegistration;
-    const folders = (params.workspaceFolders ?? []).map((f) => toPath(f.uri));
-    if (!folders.length && params.rootUri) folders.push(toPath(params.rootUri));
+    const folders = (params.workspaceFolders ?? []).flatMap(
+      (f) => toPath(f.uri) ?? [],
+    );
+    const rootPath = params.rootUri ? toPath(params.rootUri) : undefined;
+    if (!folders.length && rootPath) folders.push(rootPath);
     for (const dir of folders)
       if (hasProjectDirs(dir)) projects.set(dir, new Project(dir));
     return {
@@ -179,7 +189,8 @@ export function startServer(
 
   connection.onDidChangeWatchedFiles(({ changes }) => {
     for (const { uri } of changes) {
-      const project = projectFor(toPath(uri));
+      const path = toPath(uri);
+      const project = path && projectFor(path);
       if (!project) continue;
       project.reload();
       schedule(project);
@@ -188,18 +199,20 @@ export function startServer(
 
   documents.onDidChangeContent(({ document }) => {
     const path = toPath(document.uri);
-    if (!isDac(path)) return;
-    const project = projectFor(path);
-    if (!project) return;
+    const project = path && projectFor(path);
+    if (!path || !project) return;
     project.setOpen(path, document.getText());
     schedule(project);
   });
 
   documents.onDidClose(({ document }) => {
     const path = toPath(document.uri);
-    const project = projectFor(path);
-    if (!project) return;
+    const project = path && projectFor(path);
+    if (!path || !project) return;
     if (project instanceof Loose) {
+      clearTimeout(timers.get(project));
+      timers.delete(project);
+      published.delete(project);
       projects.delete(`loose:${path}`);
       send(document.uri, []);
       return;
@@ -246,8 +259,12 @@ export function startServer(
     const taken = at.analysis.byKey.get(entry.key.replace(/[^:.]*$/, newName));
     if (newName !== entry.name && taken?.some((e) => e.declaration))
       refuse(`${newName} is already declared.`);
+    const places = renameEdits(at.analysis, entry);
+    const broken =
+      newName === entry.name ? undefined : dryRun(at.analysis, places, newName);
+    if (broken) refuse(broken);
     const changes: Record<string, TextEdit[]> = {};
-    for (const p of renameEdits(at.analysis, entry)) {
+    for (const p of places) {
       const l = location(at.project)(p);
       (changes[l.uri] ??= []).push(TextEdit.replace(l.range, newName));
     }

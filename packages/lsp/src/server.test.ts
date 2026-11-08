@@ -231,7 +231,7 @@ describe('references and rename', () => {
   });
 
   test.each([
-    ['a keyword', 'screen', /keyword/],
+    ['a keyword', 'screen', /not a valid/],
     ['an invalid name', 'Bad Name', /not a valid/],
     ['the wrong case', 'Bookmark', /not a valid/],
   ])('refuses %s', async (_name, newName, message) => {
