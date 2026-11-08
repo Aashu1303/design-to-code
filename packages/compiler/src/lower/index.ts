@@ -185,7 +185,7 @@ function lower(files: CompileFile[]): CompileResult {
             value: astValue(
               p.value,
               propTypeCache.get(name(b.name))?.get(p.name.text)?.name.text,
-            ) as unknown as LiteralValue,
+            ) as LiteralValue,
             span: p.range,
           };
         return {
@@ -208,7 +208,7 @@ function lower(files: CompileFile[]): CompileResult {
             ? (astValue(
                 p.default,
                 p.type?.name.text,
-              ) as unknown as LiteralValue)
+              ) as LiteralValue)
             : null,
           inheritedFrom: null,
           span: p.range,
@@ -329,6 +329,12 @@ function lower(files: CompileFile[]): CompileResult {
         span: b.range,
       });
     }
+  }
+  if (!inheritanceResolved) {
+    resolveComponentInheritance(components, diagnostics, files);
+    componentRoots.clear();
+    for (const component of components)
+      if (component.root) componentRoots.set(component.name, component.root);
   }
   for (const variant of screens.filter((screen) => screen.variantOf)) {
     const base = screens.find(
@@ -571,12 +577,6 @@ function lower(files: CompileFile[]): CompileResult {
         element: hydrateElement(effect.element),
       })),
     }));
-  }
-  if (!inheritanceResolved) {
-    resolveComponentInheritance(components, diagnostics, files);
-    componentRoots.clear();
-    for (const component of components)
-      if (component.root) componentRoots.set(component.name, component.root);
   }
   for (const component of components) {
     if (!component.root) continue;
