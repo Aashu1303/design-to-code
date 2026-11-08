@@ -23,4 +23,20 @@ No language or architecture decisions changed. Edits are limited to the files al
 
 ## Review
 
-Pending reviewer review.
+Verdict: changes requested (one blocking acceptance-criteria gap).
+
+### Blocking
+
+- `packages/compiler/src/ir/presentation.test.ts:64`: the mixed push + sheet test replaces the only incoming `ContactSheet` interaction with push. The fixture contains exactly one incoming `go` to that screen, so this tests push-only and would pass an implementation that incorrectly returns the first incoming presentation. Fix: retain the sheet interaction and add a second incoming push interaction; assert `undefined` (ideally exercise both encounter orders). This is the brief's explicit mixed-navigation coverage requirement.
+
+### Non-blocking
+
+None.
+
+### Verification
+
+- Reviewed `git diff main...HEAD`: all eight changed files are allowed; compiler index change is limited to the helper export.
+- One `presentationOf` implementation remains in the compiler. Preview and plugin aliases delegate to it; nested children, state effects, and unanimous-presentation behavior are unchanged.
+- Single-screen sheet/modal tests meaningfully assert fills, padding, and sizing. The re-export test checks the original frame is updated and regains white fill, safe-area padding, and FIXED vertical sizing.
+- Full `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` passed independently during review. Environment: Node v26.12.0 (repository requests v26.13.0), pnpm 12.16.1.
+- No code modified; only this review section was edited.
