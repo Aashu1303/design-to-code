@@ -4,6 +4,8 @@ export { parse } from './parser/index.js';
 export type { ParseResult } from './parser/index.js';
 export { format } from './format/index.js';
 export type { FormatOptions, FormatResult } from './format/index.js';
+export { compile } from './lower/index.js';
+export type { CompileFile, CompileResult, SymbolEntry } from './lower/index.js';
 export type * as ast from './parser/ast.js';
 export type { Diagnostic, SourcePosition, SourceRange } from './diagnostics.js';
 export * as ir from './ir/index.js';

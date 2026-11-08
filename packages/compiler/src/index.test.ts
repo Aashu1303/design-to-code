@@ -1,12 +1,13 @@
 import { expect, expectTypeOf, test } from 'vitest';
 import type { z } from 'zod';
 
-import { ir, lex, parse, type SourceRange } from './index.js';
+import { compile, ir, lex, parse, type SourceRange } from './index.js';
 
 test('public API exposes the lexer, parser and IR', () => {
   expect(typeof lex).toBe('function');
   expect(parse('screen Home\n  Stack\n', 'a.dac').diagnostics).toEqual([]);
   expect(typeof ir.Project.safeParse).toBe('function');
+  expect(compile([]).diagnostics).toEqual([]);
 });
 
 test('lexer ranges are valid IR spans', () => {
