@@ -67,3 +67,18 @@ pnpm exec dac export figma fixtures/listing -o listing.bundle.json
 ```
 
 Load the file in the [Figma plugin](../figma-plugin/README.md), select screens and build auto layout frames. Native component visuals are placeholders until DES-38.
+
+## `dac diff [<a> [<b>]] [--json] [path]`
+
+Semantic design diff (the DES-31 engine) between compiled revisions of a project. Revisions are read with plain git (`git ls-tree` / `git cat-file`) from the object store; the working tree is never checked out or modified. The project folder may be a subfolder of the repository.
+
+- `dac diff [path]`: HEAD vs the working tree (uncommitted and untracked files included).
+- `dac diff <rev> [path]`: `<rev>` vs the working tree (a lone argument that is a directory is the path).
+- `dac diff <a> <b> [path]`: two revisions. A revision where the project folder doesn't exist counts as an empty project.
+- `--json`: the `formatDiffJson` v1 object plus `revisions: { before, after }` (full commit hashes; `after` is `null` for the working tree).
+
+Exit 0 with or without changes (`No design changes.`), 1 if a side doesn't compile (stderr names the side, then its diagnostics), 2 on usage or git errors.
+
+## `dac log <Screen> [path] [-n N] [--json]`
+
+Commits (newest first, default 10) that changed a screen. Each commit's tree is compared with its first parent by semantic diff, so a design-system change that alters the screen counts and a rename or a docs-only commit does not. Output per commit: short hash, date, author, subject, then 1-3 summary lines (`+N more changes` when longer). The first commit diffs against an empty project. A commit that, or whose parent, doesn't compile is listed with `compiles: false` and no diff. Compiled revisions are cached by tree hash, so 50 commits take well under a second. `--json` prints `{ screen, entries }`.
