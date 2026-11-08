@@ -1,6 +1,6 @@
-# Compiler error catalog v0.2
+# Compiler error catalog v0.3
 
-Status: DES-41 catalog for the draft [language spec v0.2](spec.md); no compiler implementation is included. These codes cover the initial cases and v0.2 additions, not every possible language error. Open spec questions remain in [spec §13, Still open](spec.md#still-open); this catalog does not resolve them or change decisions.
+Status: DES-41 catalog for [language spec v0.2](spec.md), plus DAC038-DAC050 from the DES-14 compiler (v0.3). Each code has a failing fixture in `fixtures/errors/`. These codes cover the initial cases and later additions, not every possible language error. Open spec questions remain in [spec §13, Still open](spec.md#still-open); this catalog does not resolve them or change decisions.
 
 ## Diagnostic format
 
@@ -928,93 +928,9 @@ example.dac:3:5: warning DAC100: Prop md has the same name as the spacing token 
   Hint: Rename the prop to spacing and change gap: md to gap: spacing.
 ```
 
-## Scope notes for fixture authors
-
-- DAC001 also covers jumping more than one nesting level, an unmatched dedent, and a missing required indented body; describe the actual indentation and the required enclosing level in the one-sentence message rather than calling every case an odd space count.
-- DAC002 applies outside strings and comments only; tabs inside either are accepted by spec §2.1.
-- DAC003 also applies to screen properties written after screen elements; name the containing screen and move the property before its first element.
-- DAC005 covers unknown properties on component instances and in state/screen-variant id override groups. Variant default lines use DAC018 for unknown props. DAC006 covers wrong value types in all of these contexts, using the resolved declaration's names and types.
-- DAC011 also applies to screen-variant override groups; name the variant and its base screen, and offer only ids written with id: on screen elements, never generated paths or pins inside component bodies.
-- DAC012 checks screen pins within one screen and component-body pins within one component body; for a body collision, name that component instead of a screen, and do not flag separate instances' expanded ids as duplicates.
-- DAC013 covers component inheritance only; DAC033 covers a screen variant extending another variant.
-- DAC019 also covers a root supplied by a component extending a native base. DAC020 is a header syntax error; native identity is inherited without writing native again.
-- DAC027 also covers a children marker in a screen, under an instance, or in a native component, even if a slot exists there. Name the containing screen, instance or native component in the message, explain that the marker belongs only inside a non-native component definition with a slot, and hint to remove the marker (write child elements under an instance instead).
-- DAC028 covers a lone wrongly named slot; if multiple slot props exist, report DAC029 at the second slot declaration before secondary slot-name or marker failures.
-- DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
-- DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
-- DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
-
-## Lowering diagnostics added in DES-14 review
-
-These codes cover semantic failures identified during lowering. DAC036 remains reserved for unexpected characters from lexing/parsing.
-
 ### DAC038 — Duplicate declaration
 
 Rule: a declaration name must be unique in its declaration scope. Severity: `error`.
-
-Bad input: two `component Card` declarations, two screens named `Home`, two profiles named `ios/phone`, or duplicate state names on one screen. The diagnostic points at the second name and names the first declaration location in its hint. Duplicate component variant names continue to use DAC016.
-
-### DAC039 — Invalid design-system selection
-
-Rule: a file has at most one `use`, and a file declaring a component or screen must select its design system. Severity: `error`.
-
-Bad input: a file with two `use` declarations, or a screen/component file without one. The diagnostic points at the extra `use` or the first declaration requiring a design system.
-
-### DAC040 — Interaction outside an element
-
-Rule: interactions belong on elements, not on profiles or screen properties. Severity: `error`.
-
-Bad input: an `on tap: go Home` line directly under a profile or screen. The diagnostic points at the interaction.
-
-### DAC041 — Unknown state action target
-
-Rule: `state name` must name a state declared on the current screen or its base screen; `default` is always valid. Severity: `error`.
-
-Bad input: `on tap: state missing` when neither the screen nor its base declares `state missing`. The diagnostic points at `missing`.
-
-### DAC042 — Children on Space
-
-Rule: `Space` is a leaf layout primitive. Severity: `error`.
-
-Bad input: a `Space` instance with an indented child element. The diagnostic points at the first child.
-
-### DAC043 — Duplicate override target
-
-Rule: an id appears at most once in a state or screen-variant override block. Severity: `error`.
-
-Bad input: two groups targeting `content` in the same block. The diagnostic points at the second group name.
-
-### DAC044 — Id changed in an override
-
-Rule: an override cannot change the target element's explicit id. Severity: `error`.
-
-Bad input: an `id:` property inside a state or screen-variant override group. The diagnostic points at the property name.
-
-### DAC045 — Recursive component expansion
-
-Rule: a component body or component-reference value cannot recursively include itself, directly or through another component. Severity: `error`.
-
-Bad input: `component Card` whose root contains `Card`, or components `A` and `B` whose bodies include each other. The diagnostic points at the recursive use, even if the component is not used by a screen.
-
-### DAC046 — Unknown screen base
-
-Rule: a screen variant must extend a declared base screen. Severity: `error`.
-
-Bad input: `screen Home.empty extends Missing`. The diagnostic points at `Missing`.
-
-### DAC047 — Lowering failed unexpectedly
-
-Rule: compiler implementation failures must be returned as diagnostics instead of escaping `compile()`. Severity: `error`.
-
-This is a final defensive diagnostic. Ordinary source mistakes must be reported with their specific semantic or parser code and must not reach this fallback.
-
-### DES-14 review examples
-
-The following examples use the actual lowerer fixtures and their rendered diagnostics. Locations are relative to each fixture excerpt.
-
-#### DAC038 — Duplicate prop declaration
-
-Rule: component prop names are unique. Severity: `error`.
 
 Bad input:
 
@@ -1036,9 +952,11 @@ DAC038-lower.dac:5:5: error DAC038: Card declares prop title more than once.
   Hint: Keep one declaration for this prop.
 ```
 
-#### DAC039 — Invalid design-system selection
+Covers: two `component Card` declarations, two screens named `Home`, two profiles named `ios/phone`, or duplicate state names on one screen. The diagnostic points at the second name and names the first declaration location in its hint. Duplicate component variant names continue to use DAC016.
 
-Rule: one file may declare only one design system; files declaring screens or components require a selection. Severity: `error`.
+### DAC039 — Invalid design-system selection
+
+Rule: a file has at most one `use`, and a file declaring a component or screen must select its design system. Severity: `error`.
 
 Bad input:
 
@@ -1058,9 +976,11 @@ DAC039-lower.dac:2:1: error DAC039: A file may declare only one design system.
   Hint: Remove the extra use line.
 ```
 
-#### DAC040 — Interaction outside an element
+Covers: a file with two `use` declarations, or a screen/component file without one. The diagnostic points at the extra `use` or the first declaration requiring a design system.
 
-Rule: interactions may appear on elements only. Severity: `error`.
+### DAC040 — Interaction outside an element
+
+Rule: interactions belong on elements, not on profiles or screen properties. Severity: `error`.
 
 Bad input:
 
@@ -1082,9 +1002,11 @@ DAC040-lower.dac:6:3: error DAC040: Profiles cannot have interactions.
   Hint: Remove the interaction from this profile.
 ```
 
-#### DAC041 — Unknown state action target
+Covers: an `on tap: go Home` line directly under a profile or screen. The diagnostic points at the interaction.
 
-Rule: a state action must name a state declared on the current screen or base. `default` is always valid. Severity: `error`.
+### DAC041 — Unknown state action target
+
+Rule: `state name` must name a state declared on the current screen or its base screen; `default` is always valid. Severity: `error`.
 
 Bad input:
 
@@ -1105,7 +1027,9 @@ DAC041-lower.dac:5:19: error DAC041: Unknown state "missing" on screen Home.
   Hint: Use a state declared on this screen or its base, or use default.
 ```
 
-#### DAC042 — Children on Space
+Covers: `on tap: state missing` when neither the screen nor its base declares `state missing`. The diagnostic points at `missing`.
+
+### DAC042 — Children on Space
 
 Rule: `Space` is a leaf layout primitive. Severity: `error`.
 
@@ -1132,9 +1056,11 @@ DAC042-lower.dac:8:5: error DAC042: Space cannot contain child elements.
   Hint: Remove its children.
 ```
 
-#### DAC043 — Duplicate override target
+Covers: a `Space` instance with an indented child element. The diagnostic points at the first child.
 
-Rule: an id may appear once per state or screen-variant override block. Severity: `error`.
+### DAC043 — Duplicate override target
+
+Rule: an id appears at most once in a state or screen-variant override block. Severity: `error`.
 
 Bad input:
 
@@ -1160,9 +1086,11 @@ DAC043-lower.dac:9:5: error DAC043: The id content is targeted more than once in
   Hint: Keep one override group for this id.
 ```
 
-#### DAC044 — Id changed in an override
+Covers: two groups targeting `content` in the same block. The diagnostic points at the second group name.
 
-Rule: overrides cannot change their target's id. Severity: `error`.
+### DAC044 — Id changed in an override
+
+Rule: an override cannot change the target element's explicit id. Severity: `error`.
 
 Bad input:
 
@@ -1186,9 +1114,11 @@ DAC044-lower.dac:8:7: error DAC044: An id cannot be changed in a state or screen
   Hint: Remove id from this override group.
 ```
 
-#### DAC045 — Recursive component expansion
+Covers: an `id:` property inside a state or screen-variant override group. The diagnostic points at the property name.
 
-Rule: component bodies and component-reference values cannot recursively include themselves. Severity: `error`.
+### DAC045 — Recursive component expansion
+
+Rule: a component body or component-reference value cannot recursively include itself, directly or through another component. Severity: `error`.
 
 Bad input:
 
@@ -1208,7 +1138,9 @@ DAC045-lower.dac:4:5: error DAC045: Component Card is recursively included by Ca
   Hint: Remove the recursive component use.
 ```
 
-#### DAC046 — Unknown screen base
+Covers: `component Card` whose root contains `Card`, or components `A` and `B` whose bodies include each other. The diagnostic points at the recursive use, even if the component is not used by a screen.
+
+### DAC046 — Unknown screen base
 
 Rule: a screen variant must extend a declared base screen. Severity: `error`.
 
@@ -1229,13 +1161,15 @@ DAC046-lower.dac:2:27: error DAC046: Unknown base screen "Missing".
   Hint: Use a declared base screen.
 ```
 
-#### DAC047 — Lowering failed unexpectedly
+Covers: `screen Home.empty extends Missing`. The diagnostic points at `Missing`.
 
-Rule: an internal compiler failure is converted to a diagnostic rather than escaping `compile()`. Severity: `error`.
+### DAC047 — Lowering failed unexpectedly
 
-This defensive fallback has no source fixture. Its message is generic and points at the best available declaration range; normal invalid source must receive a specific code instead.
+Rule: compiler implementation failures must be returned as diagnostics instead of escaping `compile()`. Severity: `error`.
 
-#### DAC048 — Duplicate interaction trigger
+This is a final defensive diagnostic. Ordinary source mistakes must be reported with their specific semantic or parser code and must not reach this fallback.
+
+### DAC048 — Duplicate interaction trigger
 
 Rule: an element may declare at most one interaction for a trigger. Severity: `error`.
 
@@ -1259,7 +1193,7 @@ DAC048-lower.dac:6:8: error DAC048: Stack has more than one tap interaction.
   Hint: Keep one interaction for this trigger.
 ```
 
-#### DAC049 — Missing required profile field
+### DAC049 — Missing required profile field
 
 Rule: profiles require `platform`, `viewport`, and `density`. Severity: `error`.
 
@@ -1279,7 +1213,7 @@ DAC049-lower.dac:1:9: error DAC049: Profile android/missing is missing viewport.
   Hint: Add viewport with a valid profile value.
 ```
 
-#### DAC050 — Empty screen targets
+### DAC050 — Empty screen targets
 
 Rule: a base screen must target at least one declared profile. Severity: `error`.
 
@@ -1299,3 +1233,19 @@ DAC050-lower.dac:3:12: error DAC050: Screen Home must target at least one profil
     |            ^~
   Hint: Add one or more declared profiles to targets.
 ```
+
+## Scope notes for fixture authors
+
+- DAC001 also covers jumping more than one nesting level, an unmatched dedent, and a missing required indented body; describe the actual indentation and the required enclosing level in the one-sentence message rather than calling every case an odd space count.
+- DAC002 applies outside strings and comments only; tabs inside either are accepted by spec §2.1.
+- DAC003 also applies to screen properties written after screen elements; name the containing screen and move the property before its first element.
+- DAC005 covers unknown properties on component instances and in state/screen-variant id override groups. Variant default lines use DAC018 for unknown props. DAC006 covers wrong value types in all of these contexts, using the resolved declaration's names and types.
+- DAC011 also applies to screen-variant override groups; name the variant and its base screen, and offer only ids written with id: on screen elements, never generated paths or pins inside component bodies.
+- DAC012 checks screen pins within one screen and component-body pins within one component body; for a body collision, name that component instead of a screen, and do not flag separate instances' expanded ids as duplicates.
+- DAC013 covers component inheritance only; DAC033 covers a screen variant extending another variant.
+- DAC019 also covers a root supplied by a component extending a native base. DAC020 is a header syntax error; native identity is inherited without writing native again.
+- DAC027 also covers a children marker in a screen, under an instance, or in a native component, even if a slot exists there. Name the containing screen, instance or native component in the message, explain that the marker belongs only inside a non-native component definition with a slot, and hint to remove the marker (write child elements under an instance instead).
+- DAC028 covers a lone wrongly named slot; if multiple slot props exist, report DAC029 at the second slot declaration before secondary slot-name or marker failures.
+- DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
+- DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
+- DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
