@@ -6,6 +6,7 @@ import {
   readFileSync,
   readdirSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -204,4 +205,64 @@ test('a symlinked screen file is not replaced', async () => {
   });
   expect(r.isError).toBe(true);
   expect(readFileSync(target, 'utf8')).toBe('x');
+});
+
+const okScreen =
+  'use acme-ds@3.2\n\nscreen Z\n  targets: [ios/iphone-15]\n\n  Space\n    size: md\n';
+
+test('symlinked directories inside the root are rejected, including above a new nested file', async () => {
+  const root = copy();
+  mkdirSync(join(root, 'hidden'));
+  symlinkSync('../hidden', join(root, 'screens/internal'));
+  const call = await connect(root);
+  for (const f of [
+    'screens/internal/Hidden.dac',
+    'screens/internal/deeper/New.dac',
+  ]) {
+    const r = await call('update_screen', { file: f, source: okScreen });
+    expect(r.isError, f).toBe(true);
+    expect(r.json.error).toContain('symbolic link');
+  }
+  expect(readdirSync(join(root, 'hidden'))).toEqual([]);
+});
+
+test('stale temp files are removed before a write, fresh ones are kept', async () => {
+  const root = copy();
+  const id = '123e4567-e89b-12d3-a456-426614174000';
+  const stale = join(root, `screens/.ListingDetail.dac-tmp-${id}`);
+  const fresh = join(root, `screens/.Other.dac-tmp-${id}`);
+  writeFileSync(stale, 'partial');
+  writeFileSync(fresh, 'partial');
+  const old = new Date(Date.now() - 120_000);
+  utimesSync(stale, old, old);
+  const call = await connect(root);
+  const r = await call('update_screen', {
+    file: 'screens/Z.dac',
+    source: okScreen,
+  });
+  expect(r.isError).toBe(false);
+  expect(existsSync(stale)).toBe(false);
+  expect(existsSync(fresh)).toBe(true);
+  expect(
+    readdirSync(join(root, 'screens')).filter((n) => n.includes('-tmp-'))
+      .length,
+  ).toBe(1);
+});
+
+test('update_screen creates an extending variant', async () => {
+  const root = copy();
+  const call = await connect(root);
+  const source = readFileSync(
+    join(root, 'screens/ListingDetail.empty.dac'),
+    'utf8',
+  ).replace('ListingDetail.empty', 'ListingDetail.review');
+  const r = await call('update_screen', {
+    file: 'screens/ListingDetailReview.dac',
+    source,
+  });
+  expect(r.json.error).toBeUndefined();
+  expect(r.isError).toBe(false);
+  expect(r.json.summary).toBe(
+    'Saved screens/ListingDetailReview.dac: changed ListingDetail.',
+  );
 });

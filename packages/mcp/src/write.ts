@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   existsSync,
+  readdirSync,
+  statSync,
   lstatSync,
   mkdirSync,
   readFileSync,
@@ -8,7 +10,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { format } from '@dac/compiler';
 import type { Diagnostic } from '@dac/compiler';
@@ -60,6 +62,35 @@ function summarize(before: Snapshot, after: Snapshot, file: string) {
   return `Saved ${file}: ${parts.length > 0 ? parts.join(', ') : 'no screen changes'}.`;
 }
 
+/** First existing path segment (project-relative) that is a symlink, so writes never land where the compiler's file walk won't look. */
+function symlinkIn(root: string, path: string): string | undefined {
+  const parts = path.split('/');
+  for (let i = 1; i <= parts.length; i++) {
+    const sub = parts.slice(0, i).join('/');
+    try {
+      if (lstatSync(join(root, sub)).isSymbolicLink()) return sub;
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+const tempName = /^\..+\.dac-tmp-[0-9a-f-]{36}$/;
+
+/** Temp files left by a killed server; the age floor keeps a concurrent writer's file safe. */
+function removeStaleTemps(dir: string) {
+  for (const name of readdirSync(dir)) {
+    if (!tempName.test(name)) continue;
+    try {
+      if (Date.now() - statSync(join(dir, name)).mtimeMs > 60_000)
+        rmSync(join(dir, name), { force: true });
+    } catch {
+      /* gone already */
+    }
+  }
+}
+
 /** Validates the whole project with `proposed` as `file`, then saves it formatted and atomically; any error leaves disk untouched. */
 export function saveSource(
   workspace: Workspace,
@@ -73,8 +104,9 @@ export function saveSource(
       `${file} must be a .dac file under screens/ or ds/ inside the project.`,
     );
   const abs = join(workspace.root, path);
-  if (existsSync(abs) && lstatSync(abs).isSymbolicLink())
-    return reject(`${path} is a symbolic link; refusing to replace it.`);
+  const link = symlinkIn(workspace.root, path);
+  if (link)
+    return reject(`${link} is a symbolic link; refusing to write through it.`);
 
   const current = existsSync(abs) ? readFileSync(abs, 'utf8') : undefined;
   if (
@@ -109,7 +141,8 @@ export function saveSource(
     });
 
   mkdirSync(dirname(abs), { recursive: true });
-  const tmp = join(dirname(abs), `.${randomUUID()}.tmp`);
+  removeStaleTemps(dirname(abs));
+  const tmp = join(dirname(abs), `.${basename(abs)}-tmp-${randomUUID()}`);
   try {
     writeFileSync(tmp, source);
     renameSync(tmp, abs);

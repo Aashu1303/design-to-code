@@ -30,12 +30,12 @@ Safety rules:
 
 - The whole project is compiled with the proposed text, formatted with the compiler's `format()`, and saved only with zero errors. Otherwise the tool returns an error with `{ error, diagnostics: { diagnostics, summary } }` (the `dac check --json` shape) and the file is left byte for byte unchanged.
 - Only `.dac` files under `screens/` or `ds/`. No token or mapping JSON, no deletes.
-- Paths must stay inside the project's real path (traversal, absolute paths and symlinks out are rejected; an existing symlinked file is never replaced).
-- Writes go to a temp file in the same folder, then rename, so readers never see a partial file. Saved files are on disk, so `dac preview` and git see them.
+- Paths must stay inside the project's real path. Traversal, absolute paths, and any symlink in the path (a linked folder, in or out of the project, or a linked file) are rejected, since the compiler's file walk ignores them.
+- Writes go to a temp file in the same folder, then rename (`.<name>.dac-tmp-<uuid>`), so readers never see a partial file. Temp files left by a killed server are removed on the next write in that folder once older than a minute. Saved files are on disk, so `dac preview` and git see them.
 
 Sample prompt, creating a screen variant:
 
-> Using the dac tools, read `ListingDetail` with `get_screen`. Create a variant as a new file `screens/ListingDetailB.dac` (screen `ListingDetailB`) where the host card sits above the attributes and the primary button says "Message host". Use only components from `list_components`. If the write returns diagnostics, fix them and retry.
+> Using the dac tools, read `ListingDetail` with `get_screen`. Create a variant as a new file `screens/ListingDetail.review.dac` that starts with `use acme-ds@3.2` and declares `screen ListingDetail.review extends ListingDetail`, where the host card sits above the attributes and the primary button says "Message host". Use only components from `list_components`. If the write returns diagnostics, fix them and retry.
 
 `get_history` (DES-31/32) is not registered yet; add it at the marked seam in `src/server.ts`.
 
