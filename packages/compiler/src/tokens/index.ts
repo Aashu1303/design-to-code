@@ -50,7 +50,7 @@ function load(files: CompileFile[]) {
       continue;
     let data: unknown;
     try {
-      data = JSON.parse(file.source);
+      data = JSON.parse(file.source.replace(/^\uFEFF/, ''));
     } catch {
       const offset = syntaxErrorOffset(file.source);
       report(file, range(file, offset), 'Malformed JSON token file.');
@@ -120,6 +120,7 @@ function load(files: CompileFile[]) {
     light: new Map<string, { type: ResolvedToken['type']; value: unknown }>(),
     dark: new Map<string, { type: ResolvedToken['type']; value: unknown }>(),
   };
+  const lightFailures = new Map<string, string>();
   for (const theme of ['light', 'dark'] as const) {
     const table = new Map([
       ...tables.light,
@@ -135,8 +136,15 @@ function load(files: CompileFile[]) {
       const raw = table.get(path);
       if (!raw) return;
       failed.add(path);
-      const fail = (message: string) =>
-        report(raw.file, raw.range, `${theme}: ${message}`);
+      const fail = (message: string) => {
+        if (theme === 'light') lightFailures.set(path, message);
+        if (
+          theme === 'light' ||
+          tables.dark.has(path) ||
+          lightFailures.get(path) !== message
+        )
+          report(raw.file, raw.range, `${theme}: ${message}`);
+      };
       if (active.has(path)) {
         fail(`Alias cycle at ${path}.`);
         return;
@@ -151,12 +159,19 @@ function load(files: CompileFile[]) {
         }
         referenced = resolve(target, next);
         if (!referenced) {
-          fail(`Cannot resolve alias ${target}.`);
+          if (!table.has(target)) fail(`Cannot resolve alias ${target}.`);
           return;
         }
       }
       const type = TokenType.safeParse(
-        raw.type ?? referenced?.type ?? raw.inherited,
+        raw.type ??
+          referenced?.type ??
+          raw.inherited ??
+          (theme === 'dark'
+            ? (resolved.light.get(path)?.type ??
+              tables.light.get(path)?.type ??
+              tables.light.get(path)?.inherited)
+            : undefined),
       );
       if (!type.success) {
         fail(`Token ${path} needs a supported $type.`);
@@ -170,8 +185,14 @@ function load(files: CompileFile[]) {
       const expand = (value: unknown): unknown => {
         const ref = alias(value);
         if (ref) {
-          const token = next.has(ref) ? undefined : resolve(ref, next);
+          if (next.has(ref)) {
+            fail(`Alias cycle from ${path} to ${ref}.`);
+            invalid = true;
+            return null;
+          }
+          const token = resolve(ref, next);
           if (!token) {
+            if (!table.has(ref)) fail(`Cannot resolve alias ${ref}.`);
             invalid = true;
             return null;
           }
@@ -185,7 +206,8 @@ function load(files: CompileFile[]) {
         return value;
       };
       const value = referenced?.value ?? expand(raw.value);
-      if (invalid || !TokenSchemas[type.data].safeParse(value).success) {
+      if (invalid) return;
+      if (!TokenSchemas[type.data].safeParse(value).success) {
         fail(`Invalid ${type.data} value or alias in ${path}.`);
         return;
       }
@@ -202,7 +224,7 @@ function load(files: CompileFile[]) {
       dark = resolved.dark.get(path);
     if (!light || !dark) continue;
     if (light.type !== dark.type) {
-      const raw = tables.dark.get(path)!;
+      const raw = tables.dark.get(path) ?? tables.light.get(path)!;
       report(raw.file, raw.range, `Dark token ${path} changes its type.`);
       continue;
     }

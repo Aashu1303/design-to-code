@@ -187,3 +187,93 @@ describe('DTCG tokens', () => {
     ).toContain('changes its type');
   });
 });
+
+describe('review regressions', () => {
+  it('reports one cycle without dependent or unchanged-dark cascades', () => {
+    const result = loadTokens([
+      file({
+        a: { $value: '{b}' },
+        b: { $value: '{c}' },
+        c: { $value: '{a}' },
+        dependent: { $value: '{a}' },
+        composite: { $type: 'typography', $value: { fontSize: '{a}' } },
+      }),
+    ]);
+    expect(result.diagnostics.map((d) => d.message)).toEqual([
+      'light: Alias cycle from c to a.',
+    ]);
+  });
+
+  it('skips dependents of invalid values while reporting independent failures', () => {
+    const result = loadTokens([
+      file({
+        a: { $type: 'dimension', $value: 16 },
+        b: { $value: '{a}' },
+        c: { $value: '{missing}' },
+      }),
+    ]);
+    expect(result.diagnostics.map((d) => d.message)).toEqual([
+      'light: Invalid dimension value or alias in a.',
+      'light: Cannot resolve alias missing.',
+    ]);
+  });
+
+  it('reports new dark failures including changed results in inherited definitions', () => {
+    const result = loadTokens([
+      file({
+        a: { $type: 'number', $value: 1 },
+        b: { $type: 'number', $value: '{a}' },
+      }),
+      file(
+        { a: { $type: 'dimension', $value: dimension(8) } },
+        'base.dark.json',
+      ),
+    ]);
+    expect(
+      result.diagnostics.some(
+        (d) => d.message === 'dark: Alias b has incompatible type dimension.',
+      ),
+    ).toBe(true);
+  });
+
+  it('reports a dark-file failure even when its message matches light', () => {
+    const bad = { a: { $type: 'number', $value: 'bad' } };
+    const result = loadTokens([file(bad), file(bad, 'base.dark.json')]);
+    expect(result.diagnostics.map((d) => d.message)).toEqual([
+      'light: Invalid number value or alias in a.',
+      'dark: Invalid number value or alias in a.',
+    ]);
+  });
+
+  it('lets dark overrides inherit explicit and group types from light', () => {
+    const result = loadTokens([
+      file({
+        spacing: { $type: 'dimension', md: { $value: dimension(8) } },
+        n: { $type: 'number', $value: 1 },
+      }),
+      file(
+        { spacing: { md: { $value: dimension(12) } }, n: { $value: 2 } },
+        'base.dark.json',
+      ),
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    expect(
+      result.tokens.find((t) => t.path === 'spacing.md')?.values.dark,
+    ).toEqual(dimension(12));
+    expect(result.tokens.find((t) => t.path === 'n')?.values.dark).toBe(2);
+  });
+
+  it('accepts a leading BOM while retaining original JSON symbol offsets', () => {
+    const input = file({ n: { $type: 'number', $value: 1 } });
+    input.source = '\uFEFF' + input.source;
+    const result = loadTokens([input]);
+    expect(result.diagnostics).toEqual([]);
+    const span = result.symbols[0]!.range;
+    expect(input.source.slice(span.start.offset, span.end.offset)).toBe('n');
+    expect(span.start.offset).toBe(input.source.indexOf('"n"') + 1);
+    const malformed = loadTokens([
+      { path: 'tokens/bad.json', source: '\uFEFF{\n "n": !\n}' },
+    ]);
+    expect(malformed.diagnostics[0]?.range.start.offset).toBe(9);
+  });
+});
