@@ -92,6 +92,19 @@ describe('format', () => {
     );
   });
 
+  test('nested EOF comment keeps its block indent', () => {
+    const src =
+      'screen A\n  targets: [ios/iphone-15]\n  Stack\n    Row\n      Text\n        text: "a"\n      # in row\n    # in stack\n# top\n';
+    expect(format(src).text).toBe(src);
+    expect(
+      format(
+        'screen A\n  targets: [ios/iphone-15]\n  Text\n    text: "a"\n          # deep\n',
+      ).text,
+    ).toBe(
+      'screen A\n  targets: [ios/iphone-15]\n  Text\n    text: "a"\n    # deep\n',
+    );
+  });
+
   test('empty source stays empty', () => {
     expect(format('').text).toBe('');
   });

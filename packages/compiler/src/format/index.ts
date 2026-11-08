@@ -82,6 +82,8 @@ export function format(
   return { text: print(ast, source, options), diagnostics };
 }
 
+const bom = (l = '') => (l.startsWith('\uFEFF') ? 1 : 0);
+
 function print(ast: File, source: string, options: FormatOptions): string {
   const lines = source.split('\n').map((l) => l.replace(/\r$/, ''));
   const trailing = new Map<number, string>();
@@ -102,11 +104,13 @@ function print(ast: File, source: string, options: FormatOptions): string {
     }
     return out;
   };
-  const collect = (nodes: Node[]) => {
+  let tailDepth = 0;
+  const collect = (nodes: Node[], depth = 0) => {
     for (const n of nodes) {
+      tailDepth = depth + ('body' in n && n.body.length > 0 ? 1 : 0);
       trivia.set(n, gather(n.range.start.line));
       prev = n.range.start.line;
-      if ('body' in n) collect(n.body);
+      if ('body' in n) collect(n.body, depth + 1);
     }
   };
   collect(ast.body);
@@ -185,7 +189,21 @@ function print(ast: File, source: string, options: FormatOptions): string {
     }
   };
   emit(ast.body, 0);
-  emitTrivia(tail, '', false);
+  let blank = false;
+  let l = prev + 1;
+  for (const t of tail) {
+    if ('blank' in t) blank = out.length > 0;
+    else {
+      const level = Math.min(
+        Math.floor(((lines[l - 1] ?? '').search(/\S/) - bom(lines[l - 1])) / 2),
+        tailDepth,
+      );
+      if (blank && out[out.length - 1] !== '') out.push('');
+      blank = false;
+      out.push(`${'  '.repeat(Math.max(level, 0))}${t.comment}`);
+    }
+    l++;
+  }
   while (out[out.length - 1] === '') out.pop();
   return out.length ? `${out.join('\n')}\n` : '';
 }

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -58,4 +59,18 @@ test('usage errors', () => {
   expect(run(['fmt'], io)).toBe(2);
   expect(run(['fmt', join(dir, 'none*.dac')], io)).toBe(2);
   expect(run(['nope'], io)).toBe(2);
+});
+
+test('dac bin runs through the declared dependencies', () => {
+  const cli = new URL('..', import.meta.url).pathname;
+  const listing = new URL('../../../fixtures/listing', import.meta.url)
+    .pathname;
+  const output = execFileSync(
+    join(cli, 'node_modules/.bin/dac'),
+    ['fmt', '--check', listing],
+    {
+      encoding: 'utf8',
+    },
+  );
+  expect(output).toBe('');
 });

@@ -224,7 +224,13 @@ importers:
       '@dac/compiler':
         specifier: workspace:*
         version: link:../compiler
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
     devDependencies:
+      '@dac/cli':
+        specifier: workspace:*
+        version: 'link:'
       '@types/node':
         specifier: ^26.6.6
         version: 26.6.6

@@ -44,3 +44,8 @@ Checks: `pnpm test` (164 compiler, 6 CLI, all workspace tests pass), `pnpm lint`
 
 - Probed CRLF with escapes and trailing comments, nested blocks/comments, component props/variants/typed slots and slot children, state actions, screen replacement variants, profile groups, BOM handling, idempotence, and parse round-trip. The first ad hoc comparison found the expected AST property-order change (`id` is moved first); the committed tests already call this out as “sorted properties aside.” The combined first probe incorrectly put a BOM after a comment; no finding is based on that malformed BOM setup.
 - Tested command availability: the declared CLI bin cannot currently be invoked from the workspace because its `tsx` interpreter is undeclared/unavailable.
+
+## Fixes
+
+- Blocking: `@dac/cli` now depends on `tsx` and lists itself as a workspace devDependency, which makes pnpm link `node_modules/.bin/dac`. `pnpm --filter @dac/cli exec dac fmt --check ../../fixtures/listing` exits 0; a CLI test runs the linked bin on `fixtures/listing`.
+- Non-blocking: trailing comments after the last node keep their source indent, capped at the last node's block depth (idempotent). Test added for nested EOF comments.
