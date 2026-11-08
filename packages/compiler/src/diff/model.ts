@@ -17,6 +17,8 @@ export type ChangeKind =
   | 'component-added'
   | 'component-removed'
   | 'component-changed'
+  | 'token-added'
+  | 'token-removed'
   | 'token-changed';
 export type Json =
   null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -24,6 +26,9 @@ export interface Change {
   kind: ChangeKind;
   screen: string | null;
   path: string;
+  elementId: string | null;
+  beforeElementId?: string;
+  inheritedFrom?: string;
   before?: Json;
   after?: Json;
   beforeRange?: Span;

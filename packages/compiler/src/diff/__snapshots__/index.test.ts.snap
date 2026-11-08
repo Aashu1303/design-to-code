@@ -1,5 +1,201 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`semantic diff compiled fixtures > composed-slot > text 1`] = `
+"Design system: component changed Card
+ListingDetail: prop changed Card/Stack/Row/AttributeRow[Changed].label ("Inner" → "Changed")"
+`;
+
+exports[`semantic diff compiled fixtures > composed-slot 1`] = `
+[
+  {
+    "after": {
+      "extends": null,
+      "name": "Card",
+      "native": false,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "children",
+          "type": {
+            "kind": "ds",
+            "name": "Slot",
+          },
+        },
+      ],
+      "root": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [],
+                "interactions": [],
+                "kind": "native",
+                "props": {
+                  "label": {
+                    "value": {
+                      "kind": "string",
+                      "value": "Changed",
+                    },
+                  },
+                },
+                "type": "AttributeRow",
+                "variant": null,
+              },
+            ],
+            "interactions": [],
+            "kind": "primitive",
+            "props": {},
+            "type": "Row",
+            "variant": null,
+          },
+          {
+            "kind": "slot",
+          },
+        ],
+        "interactions": [],
+        "kind": "primitive",
+        "props": {},
+        "type": "Stack",
+        "variant": null,
+      },
+      "slot": {
+        "accepts": null,
+      },
+      "variants": [],
+    },
+    "afterRange": {
+      "end": {
+        "column": 13,
+        "line": 30,
+        "offset": 473,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 23,
+        "offset": 359,
+      },
+    },
+    "before": {
+      "extends": null,
+      "name": "Card",
+      "native": false,
+      "props": [
+        {
+          "default": null,
+          "inheritedFrom": null,
+          "name": "children",
+          "type": {
+            "kind": "ds",
+            "name": "Slot",
+          },
+        },
+      ],
+      "root": {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [],
+                "interactions": [],
+                "kind": "native",
+                "props": {
+                  "label": {
+                    "value": {
+                      "kind": "string",
+                      "value": "Inner",
+                    },
+                  },
+                },
+                "type": "AttributeRow",
+                "variant": null,
+              },
+            ],
+            "interactions": [],
+            "kind": "primitive",
+            "props": {},
+            "type": "Row",
+            "variant": null,
+          },
+          {
+            "kind": "slot",
+          },
+        ],
+        "interactions": [],
+        "kind": "primitive",
+        "props": {},
+        "type": "Stack",
+        "variant": null,
+      },
+      "slot": {
+        "accepts": null,
+      },
+      "variants": [],
+    },
+    "beforeRange": {
+      "end": {
+        "column": 13,
+        "line": 30,
+        "offset": 471,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 1,
+        "line": 23,
+        "offset": 359,
+      },
+    },
+    "elementId": null,
+    "kind": "component-changed",
+    "path": "Card",
+    "screen": null,
+  },
+  {
+    "after": {
+      "kind": "string",
+      "value": "Changed",
+    },
+    "afterRange": {
+      "end": {
+        "column": 25,
+        "line": 29,
+        "offset": 460,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 9,
+        "line": 29,
+        "offset": 444,
+      },
+    },
+    "before": {
+      "kind": "string",
+      "value": "Inner",
+    },
+    "beforeRange": {
+      "end": {
+        "column": 23,
+        "line": 29,
+        "offset": 458,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 9,
+        "line": 29,
+        "offset": 444,
+      },
+    },
+    "elementId": "ListingDetail:Card[1]/Stack[1]/Row[1]/AttributeRow[1]",
+    "kind": "prop-changed",
+    "path": "Card/Stack/Row/AttributeRow[Changed].label",
+    "screen": "ListingDetail",
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > definition-default > text 1`] = `"Design system: component changed Button"`;
+
 exports[`semantic diff compiled fixtures > definition-default 1`] = `
 [
   {
@@ -115,12 +311,15 @@ exports[`semantic diff compiled fixtures > definition-default 1`] = `
         "offset": 241,
       },
     },
+    "elementId": null,
     "kind": "component-changed",
     "path": "Button",
     "screen": null,
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > definition-prop > text 1`] = `"Design system: component changed HostCard"`;
 
 exports[`semantic diff compiled fixtures > definition-prop 1`] = `
 [
@@ -195,12 +394,15 @@ exports[`semantic diff compiled fixtures > definition-prop 1`] = `
         "offset": 192,
       },
     },
+    "elementId": null,
     "kind": "component-changed",
     "path": "HostCard",
     "screen": null,
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > definition-variant > text 1`] = `"Design system: component changed Button"`;
 
 exports[`semantic diff compiled fixtures > definition-variant 1`] = `
 [
@@ -329,12 +531,105 @@ exports[`semantic diff compiled fixtures > definition-variant 1`] = `
         "offset": 241,
       },
     },
+    "elementId": null,
     "kind": "component-changed",
     "path": "Button",
     "screen": null,
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > document-order > text 1`] = `
+"ListingDetail: prop changed AttributeRow[Zed].label ("Zebra" → "Zed")
+ListingDetail: prop changed AttributeRow[Aardvark].label ("Ant" → "Aardvark")"
+`;
+
+exports[`semantic diff compiled fixtures > document-order 1`] = `
+[
+  {
+    "after": {
+      "kind": "string",
+      "value": "Zed",
+    },
+    "afterRange": {
+      "end": {
+        "column": 17,
+        "line": 26,
+        "offset": 430,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 5,
+        "line": 26,
+        "offset": 418,
+      },
+    },
+    "before": {
+      "kind": "string",
+      "value": "Zebra",
+    },
+    "beforeRange": {
+      "end": {
+        "column": 19,
+        "line": 26,
+        "offset": 432,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 5,
+        "line": 26,
+        "offset": 418,
+      },
+    },
+    "elementId": "ListingDetail:AttributeRow[1]",
+    "kind": "prop-changed",
+    "path": "AttributeRow[Zed].label",
+    "screen": "ListingDetail",
+  },
+  {
+    "after": {
+      "kind": "string",
+      "value": "Aardvark",
+    },
+    "afterRange": {
+      "end": {
+        "column": 22,
+        "line": 28,
+        "offset": 467,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 5,
+        "line": 28,
+        "offset": 450,
+      },
+    },
+    "before": {
+      "kind": "string",
+      "value": "Ant",
+    },
+    "beforeRange": {
+      "end": {
+        "column": 17,
+        "line": 28,
+        "offset": 464,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 5,
+        "line": 28,
+        "offset": 452,
+      },
+    },
+    "elementId": "ListingDetail:AttributeRow[2]",
+    "kind": "prop-changed",
+    "path": "AttributeRow[Aardvark].label",
+    "screen": "ListingDetail",
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > host-add > text 1`] = `"ListingDetail: added HostCard[Meera]"`;
 
 exports[`semantic diff compiled fixtures > host-add 1`] = `
 [
@@ -367,12 +662,242 @@ exports[`semantic diff compiled fixtures > host-add 1`] = `
         "offset": 438,
       },
     },
+    "elementId": "ListingDetail:HostCard[1]",
     "kind": "element-added",
     "path": "HostCard[Meera]",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > inherited-state > text 1`] = `
+"ListingDetail: state changed busy
+ListingDetail.empty: state changed busy (inherited from ListingDetail)"
+`;
+
+exports[`semantic diff compiled fixtures > inherited-state 1`] = `
+[
+  {
+    "after": {
+      "effects": [
+        {
+          "element": {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "label": {
+                "value": {
+                  "kind": "string",
+                  "value": "Waiting",
+                },
+              },
+            },
+            "type": "Button",
+            "variant": null,
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+      "inheritedFrom": null,
+      "name": "busy",
+      "overrides": [
+        {
+          "interactions": [],
+          "props": {
+            "label": {
+              "value": {
+                "kind": "string",
+                "value": "Waiting",
+              },
+            },
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+    },
+    "afterRange": {
+      "end": {
+        "column": 23,
+        "line": 29,
+        "offset": 469,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 27,
+        "offset": 425,
+      },
+    },
+    "before": {
+      "effects": [
+        {
+          "element": {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "label": {
+                "value": {
+                  "kind": "string",
+                  "value": "Wait",
+                },
+              },
+            },
+            "type": "Button",
+            "variant": null,
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+      "inheritedFrom": null,
+      "name": "busy",
+      "overrides": [
+        {
+          "interactions": [],
+          "props": {
+            "label": {
+              "value": {
+                "kind": "string",
+                "value": "Wait",
+              },
+            },
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+    },
+    "beforeRange": {
+      "end": {
+        "column": 20,
+        "line": 29,
+        "offset": 466,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 27,
+        "offset": 425,
+      },
+    },
+    "elementId": null,
+    "kind": "state-changed",
+    "path": "busy",
+    "screen": "ListingDetail",
+  },
+  {
+    "after": {
+      "effects": [
+        {
+          "element": {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "label": {
+                "value": {
+                  "kind": "string",
+                  "value": "Waiting",
+                },
+              },
+            },
+            "type": "Button",
+            "variant": null,
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+      "inheritedFrom": "ListingDetail",
+      "name": "busy",
+      "overrides": [
+        {
+          "interactions": [],
+          "props": {
+            "label": {
+              "value": {
+                "kind": "string",
+                "value": "Waiting",
+              },
+            },
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+    },
+    "afterRange": {
+      "end": {
+        "column": 23,
+        "line": 29,
+        "offset": 469,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 27,
+        "offset": 425,
+      },
+    },
+    "before": {
+      "effects": [
+        {
+          "element": {
+            "children": [],
+            "interactions": [],
+            "kind": "native",
+            "props": {
+              "label": {
+                "value": {
+                  "kind": "string",
+                  "value": "Wait",
+                },
+              },
+            },
+            "type": "Button",
+            "variant": null,
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+      "inheritedFrom": "ListingDetail",
+      "name": "busy",
+      "overrides": [
+        {
+          "interactions": [],
+          "props": {
+            "label": {
+              "value": {
+                "kind": "string",
+                "value": "Wait",
+              },
+            },
+          },
+          "target": "ListingDetail:action",
+        },
+      ],
+    },
+    "beforeRange": {
+      "end": {
+        "column": 20,
+        "line": 29,
+        "offset": 466,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 27,
+        "offset": 425,
+      },
+    },
+    "elementId": null,
+    "inheritedFrom": "ListingDetail",
+    "kind": "state-changed",
+    "path": "busy",
+    "screen": "ListingDetail.empty",
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > insert > text 1`] = `"ListingDetail: added AttributeRow[New]"`;
 
 exports[`semantic diff compiled fixtures > insert 1`] = `
 [
@@ -405,12 +930,15 @@ exports[`semantic diff compiled fixtures > insert 1`] = `
         "offset": 401,
       },
     },
+    "elementId": "ListingDetail:AttributeRow[1]",
     "kind": "element-added",
     "path": "AttributeRow[New]",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > navigation-add > text 1`] = `"ListingDetail: navigation changed Button (none → tap: go ListingDetail as push)"`;
 
 exports[`semantic diff compiled fixtures > navigation-add 1`] = `
 [
@@ -452,12 +980,15 @@ exports[`semantic diff compiled fixtures > navigation-add 1`] = `
         "offset": 401,
       },
     },
+    "elementId": "ListingDetail:Button[1]",
     "kind": "navigation-changed",
     "path": "Button",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > navigation-target > text 1`] = `"ListingDetail: navigation changed Button (tap: go ListingDetail as push → tap: go Checkout as push)"`;
 
 exports[`semantic diff compiled fixtures > navigation-target 1`] = `
 [
@@ -508,6 +1039,7 @@ exports[`semantic diff compiled fixtures > navigation-target 1`] = `
         "offset": 401,
       },
     },
+    "elementId": "ListingDetail:Button[1]",
     "kind": "navigation-changed",
     "path": "Button",
     "screen": "ListingDetail",
@@ -515,12 +1047,57 @@ exports[`semantic diff compiled fixtures > navigation-target 1`] = `
 ]
 `;
 
+exports[`semantic diff compiled fixtures > nested-add > text 1`] = `"ListingDetail: added AttributeRow[Pets] in List[attributes]"`;
+
+exports[`semantic diff compiled fixtures > nested-add 1`] = `
+[
+  {
+    "after": {
+      "children": [],
+      "interactions": [],
+      "kind": "native",
+      "props": {
+        "label": {
+          "value": {
+            "kind": "string",
+            "value": "Pets",
+          },
+        },
+      },
+      "type": "AttributeRow",
+      "variant": null,
+    },
+    "afterRange": {
+      "end": {
+        "column": 20,
+        "line": 28,
+        "offset": 461,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 5,
+        "line": 27,
+        "offset": 429,
+      },
+    },
+    "elementId": "ListingDetail:attributes/AttributeRow[1]",
+    "kind": "element-added",
+    "path": "List[attributes]/AttributeRow[Pets]",
+    "screen": "ListingDetail",
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > parent-move > text 1`] = `"ListingDetail: element moved Row[footer]/Button[action] (from Stack[attributes] to Row[footer])"`;
+
 exports[`semantic diff compiled fixtures > parent-move 1`] = `
 [
   {
     "after": {
       "order": 0,
       "parent": "ListingDetail:footer",
+      "parentChanged": true,
+      "parentPath": "Row[footer]",
     },
     "afterRange": {
       "end": {
@@ -538,6 +1115,7 @@ exports[`semantic diff compiled fixtures > parent-move 1`] = `
     "before": {
       "order": 0,
       "parent": "ListingDetail:attributes",
+      "parentPath": "Stack[attributes]",
     },
     "beforeRange": {
       "end": {
@@ -552,12 +1130,15 @@ exports[`semantic diff compiled fixtures > parent-move 1`] = `
         "offset": 430,
       },
     },
+    "elementId": "ListingDetail:action",
     "kind": "element-moved",
     "path": "Row[footer]/Button[action]",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > path-swap > text 1`] = `"ListingDetail: component swapped Button[Go] (AttributeRow → Button)"`;
 
 exports[`semantic diff compiled fixtures > path-swap 1`] = `
 [
@@ -577,6 +1158,7 @@ exports[`semantic diff compiled fixtures > path-swap 1`] = `
       },
     },
     "before": "AttributeRow",
+    "beforeElementId": "ListingDetail:AttributeRow[1]",
     "beforeRange": {
       "end": {
         "column": 16,
@@ -590,12 +1172,15 @@ exports[`semantic diff compiled fixtures > path-swap 1`] = `
         "offset": 401,
       },
     },
+    "elementId": "ListingDetail:Button[1]",
     "kind": "component-swapped",
     "path": "Button[Go]",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > presentation > text 1`] = `"ListingDetail: navigation changed Button (tap: go ListingDetail as push → tap: go ListingDetail as sheet)"`;
 
 exports[`semantic diff compiled fixtures > presentation 1`] = `
 [
@@ -646,12 +1231,15 @@ exports[`semantic diff compiled fixtures > presentation 1`] = `
         "offset": 401,
       },
     },
+    "elementId": "ListingDetail:Button[1]",
     "kind": "navigation-changed",
     "path": "Button",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > prop > text 1`] = `"ListingDetail: prop changed AttributeRow[Rooms].label ("Bedrooms" → "Rooms")"`;
 
 exports[`semantic diff compiled fixtures > prop 1`] = `
 [
@@ -690,12 +1278,15 @@ exports[`semantic diff compiled fixtures > prop 1`] = `
         "offset": 418,
       },
     },
+    "elementId": "ListingDetail:AttributeRow[1]",
     "kind": "prop-changed",
     "path": "AttributeRow[Rooms].label",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > remove > text 1`] = `"ListingDetail: removed AttributeRow[Area]"`;
 
 exports[`semantic diff compiled fixtures > remove 1`] = `
 [
@@ -728,6 +1319,7 @@ exports[`semantic diff compiled fixtures > remove 1`] = `
         "offset": 438,
       },
     },
+    "elementId": "ListingDetail:AttributeRow[2]",
     "kind": "element-removed",
     "path": "AttributeRow[Area]",
     "screen": "ListingDetail",
@@ -735,51 +1327,16 @@ exports[`semantic diff compiled fixtures > remove 1`] = `
 ]
 `;
 
+exports[`semantic diff compiled fixtures > reorder > text 1`] = `"ListingDetail: element moved Stack[footer] (position 2 → 1)"`;
+
 exports[`semantic diff compiled fixtures > reorder 1`] = `
 [
   {
     "after": {
-      "order": 1,
-      "parent": null,
-    },
-    "afterRange": {
-      "end": {
-        "column": 19,
-        "line": 28,
-        "offset": 448,
-      },
-      "file": "design.dac",
-      "start": {
-        "column": 3,
-        "line": 27,
-        "offset": 424,
-      },
-    },
-    "before": {
       "order": 0,
       "parent": null,
-    },
-    "beforeRange": {
-      "end": {
-        "column": 19,
-        "line": 26,
-        "offset": 425,
-      },
-      "file": "design.dac",
-      "start": {
-        "column": 3,
-        "line": 25,
-        "offset": 401,
-      },
-    },
-    "kind": "element-moved",
-    "path": "Stack[attributes]",
-    "screen": "ListingDetail",
-  },
-  {
-    "after": {
-      "order": 0,
-      "parent": null,
+      "parentChanged": false,
+      "parentPath": "ListingDetail",
     },
     "afterRange": {
       "end": {
@@ -797,6 +1354,7 @@ exports[`semantic diff compiled fixtures > reorder 1`] = `
     "before": {
       "order": 1,
       "parent": null,
+      "parentPath": "ListingDetail",
     },
     "beforeRange": {
       "end": {
@@ -811,12 +1369,65 @@ exports[`semantic diff compiled fixtures > reorder 1`] = `
         "offset": 428,
       },
     },
+    "elementId": "ListingDetail:footer",
     "kind": "element-moved",
     "path": "Stack[footer]",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > rotation > text 1`] = `"ListingDetail: element moved Stack[a] (position 1 → 4)"`;
+
+exports[`semantic diff compiled fixtures > rotation 1`] = `
+[
+  {
+    "after": {
+      "order": 3,
+      "parent": null,
+      "parentChanged": false,
+      "parentPath": "ListingDetail",
+    },
+    "afterRange": {
+      "end": {
+        "column": 10,
+        "line": 32,
+        "offset": 470,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 31,
+        "offset": 455,
+      },
+    },
+    "before": {
+      "order": 0,
+      "parent": null,
+      "parentPath": "ListingDetail",
+    },
+    "beforeRange": {
+      "end": {
+        "column": 10,
+        "line": 26,
+        "offset": 416,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 25,
+        "offset": 401,
+      },
+    },
+    "elementId": "ListingDetail:a",
+    "kind": "element-moved",
+    "path": "Stack[a]",
+    "screen": "ListingDetail",
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > screen-add > text 1`] = `"ListingDetail: screen added ListingDetail"`;
 
 exports[`semantic diff compiled fixtures > screen-add 1`] = `
 [
@@ -859,12 +1470,15 @@ exports[`semantic diff compiled fixtures > screen-add 1`] = `
         "offset": 359,
       },
     },
+    "elementId": null,
     "kind": "screen-added",
     "path": "ListingDetail",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > screen-remove > text 1`] = `"ListingDetail: screen removed ListingDetail"`;
 
 exports[`semantic diff compiled fixtures > screen-remove 1`] = `
 [
@@ -907,6 +1521,7 @@ exports[`semantic diff compiled fixtures > screen-remove 1`] = `
         "offset": 359,
       },
     },
+    "elementId": null,
     "kind": "screen-removed",
     "path": "ListingDetail",
     "screen": "ListingDetail",
@@ -914,7 +1529,11 @@ exports[`semantic diff compiled fixtures > screen-remove 1`] = `
 ]
 `;
 
+exports[`semantic diff compiled fixtures > source-relocation > text 1`] = `""`;
+
 exports[`semantic diff compiled fixtures > source-relocation 1`] = `[]`;
+
+exports[`semantic diff compiled fixtures > state-add > text 1`] = `"ListingDetail: state added saved"`;
 
 exports[`semantic diff compiled fixtures > state-add 1`] = `
 [
@@ -970,12 +1589,15 @@ exports[`semantic diff compiled fixtures > state-add 1`] = `
         "offset": 425,
       },
     },
+    "elementId": null,
     "kind": "state-added",
     "path": "saved",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > state-change > text 1`] = `"ListingDetail: state changed saved"`;
 
 exports[`semantic diff compiled fixtures > state-change 1`] = `
 [
@@ -1082,12 +1704,15 @@ exports[`semantic diff compiled fixtures > state-change 1`] = `
         "offset": 425,
       },
     },
+    "elementId": null,
     "kind": "state-changed",
     "path": "saved",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > state-remove > text 1`] = `"ListingDetail: state removed saved"`;
 
 exports[`semantic diff compiled fixtures > state-remove 1`] = `
 [
@@ -1143,12 +1768,15 @@ exports[`semantic diff compiled fixtures > state-remove 1`] = `
         "offset": 425,
       },
     },
+    "elementId": null,
     "kind": "state-removed",
     "path": "saved",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > swap > text 1`] = `"ListingDetail: component swapped Button[Go] (AttributeRow → Button)"`;
 
 exports[`semantic diff compiled fixtures > swap 1`] = `
 [
@@ -1181,12 +1809,15 @@ exports[`semantic diff compiled fixtures > swap 1`] = `
         "offset": 401,
       },
     },
+    "elementId": "ListingDetail:item",
     "kind": "component-swapped",
     "path": "Button[Go]",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > targets > text 1`] = `"ListingDetail: screen targets changed ListingDetail ([ios/p] → [web/p])"`;
 
 exports[`semantic diff compiled fixtures > targets 1`] = `
 [
@@ -1223,12 +1854,51 @@ exports[`semantic diff compiled fixtures > targets 1`] = `
         "offset": 359,
       },
     },
+    "elementId": null,
     "kind": "screen-targets-changed",
     "path": "ListingDetail",
     "screen": "ListingDetail",
   },
 ]
 `;
+
+exports[`semantic diff compiled fixtures > token-add > text 1`] = `
+"Design system: token added spacing.md.light (16px)
+Design system: token added spacing.md.dark (16px)"
+`;
+
+exports[`semantic diff compiled fixtures > token-add 1`] = `
+[
+  {
+    "after": {
+      "type": "dimension",
+      "value": {
+        "unit": "px",
+        "value": 16,
+      },
+    },
+    "elementId": null,
+    "kind": "token-added",
+    "path": "spacing.md.light",
+    "screen": null,
+  },
+  {
+    "after": {
+      "type": "dimension",
+      "value": {
+        "unit": "px",
+        "value": 16,
+      },
+    },
+    "elementId": null,
+    "kind": "token-added",
+    "path": "spacing.md.dark",
+    "screen": null,
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > token-dark > text 1`] = `"Design system: token changed spacing.md.dark (8px → 16px)"`;
 
 exports[`semantic diff compiled fixtures > token-dark 1`] = `
 [
@@ -1247,11 +1917,17 @@ exports[`semantic diff compiled fixtures > token-dark 1`] = `
         "value": 8,
       },
     },
+    "elementId": null,
     "kind": "token-changed",
     "path": "spacing.md.dark",
     "screen": null,
   },
 ]
+`;
+
+exports[`semantic diff compiled fixtures > token-light > text 1`] = `
+"Design system: token changed spacing.md.light (8px → 16px)
+Design system: token changed spacing.md.dark (8px → 16px)"
 `;
 
 exports[`semantic diff compiled fixtures > token-light 1`] = `
@@ -1271,8 +1947,9 @@ exports[`semantic diff compiled fixtures > token-light 1`] = `
         "value": 8,
       },
     },
+    "elementId": null,
     "kind": "token-changed",
-    "path": "spacing.md.dark",
+    "path": "spacing.md.light",
     "screen": null,
   },
   {
@@ -1290,14 +1967,55 @@ exports[`semantic diff compiled fixtures > token-light 1`] = `
         "value": 8,
       },
     },
+    "elementId": null,
     "kind": "token-changed",
-    "path": "spacing.md.light",
+    "path": "spacing.md.dark",
     "screen": null,
   },
 ]
 `;
 
+exports[`semantic diff compiled fixtures > token-remove > text 1`] = `
+"Design system: token removed spacing.md.light (16px)
+Design system: token removed spacing.md.dark (16px)"
+`;
+
+exports[`semantic diff compiled fixtures > token-remove 1`] = `
+[
+  {
+    "before": {
+      "type": "dimension",
+      "value": {
+        "unit": "px",
+        "value": 16,
+      },
+    },
+    "elementId": null,
+    "kind": "token-removed",
+    "path": "spacing.md.light",
+    "screen": null,
+  },
+  {
+    "before": {
+      "type": "dimension",
+      "value": {
+        "unit": "px",
+        "value": 16,
+      },
+    },
+    "elementId": null,
+    "kind": "token-removed",
+    "path": "spacing.md.dark",
+    "screen": null,
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > unchanged > text 1`] = `""`;
+
 exports[`semantic diff compiled fixtures > unchanged 1`] = `[]`;
+
+exports[`semantic diff compiled fixtures > variant > text 1`] = `"ListingDetail: variant changed Button[Go] (primary → secondary)"`;
 
 exports[`semantic diff compiled fixtures > variant 1`] = `
 [
@@ -1330,8 +2048,50 @@ exports[`semantic diff compiled fixtures > variant 1`] = `
         "offset": 401,
       },
     },
+    "elementId": "ListingDetail:Button[1]",
     "kind": "variant-changed",
     "path": "Button[Go]",
+    "screen": "ListingDetail",
+  },
+]
+`;
+
+exports[`semantic diff compiled fixtures > variant-default-noise > text 1`] = `"ListingDetail: variant changed Button[Next] (primary → secondary)"`;
+
+exports[`semantic diff compiled fixtures > variant-default-noise 1`] = `
+[
+  {
+    "after": "secondary",
+    "afterRange": {
+      "end": {
+        "column": 19,
+        "line": 25,
+        "offset": 419,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 25,
+        "offset": 403,
+      },
+    },
+    "before": "primary",
+    "beforeRange": {
+      "end": {
+        "column": 17,
+        "line": 25,
+        "offset": 417,
+      },
+      "file": "design.dac",
+      "start": {
+        "column": 3,
+        "line": 25,
+        "offset": 403,
+      },
+    },
+    "elementId": "ListingDetail:Button[1]",
+    "kind": "variant-changed",
+    "path": "Button[Next]",
     "screen": "ListingDetail",
   },
 ]

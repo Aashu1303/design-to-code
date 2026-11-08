@@ -26,6 +26,7 @@ export function diffProjects(before: Project, after: Project): Change[] {
       kind,
       screen,
       path,
+      elementId: null,
       ...(a !== undefined ? { before: semantic(a) } : {}),
       ...(b !== undefined ? { after: semantic(b) } : {}),
       ...(beforeRange ? { beforeRange } : {}),
@@ -39,7 +40,7 @@ export function diffProjects(before: Project, after: Project): Change[] {
   ) {
     const old = new Map(a.map((x) => [x.name, x])),
       next = new Map(b.map((x) => [x.name, x]));
-    for (const name of [...new Set([...old.keys(), ...next.keys()])].sort())
+    for (const name of [...new Set([...next.keys(), ...old.keys()])])
       visit(name, old.get(name), next.get(name));
   }
   declarations(before.components, after.components, (name, a, b) => {
@@ -64,7 +65,7 @@ export function diffProjects(before: Project, after: Project): Change[] {
     for (const theme of ['light', 'dark'] as const)
       if (!equal(a?.values[theme], b?.values[theme]) || a?.type !== b?.type)
         emit(
-          'token-changed',
+          !a ? 'token-added' : !b ? 'token-removed' : 'token-changed',
           `${path}.${theme}`,
           null,
           a ? { type: a.type, value: a.values[theme] } : undefined,
@@ -106,57 +107,20 @@ export function diffProjects(before: Project, after: Project): Change[] {
           x?.span,
           y?.span,
         );
+      const change = changes.at(-1);
+      if (
+        change &&
+        change.screen === name &&
+        change.path === state &&
+        (y?.inheritedFrom ?? x?.inheritedFrom)
+      )
+        change.inheritedFrom = (y?.inheritedFrom ?? x?.inheritedFrom)!;
     });
   });
-  return changes.sort(
-    (a, b) =>
-      (a.screen ?? '').localeCompare(b.screen ?? '') ||
-      a.path.localeCompare(b.path) ||
-      a.kind.localeCompare(b.kind),
-  );
+  return changes.sort((a, b) => (a.screen ?? '').localeCompare(b.screen ?? ''));
 }
 export function formatDiffJson(changes: Change[]): string {
   const output: DiffOutput = { version: '1', changes };
   return JSON.stringify(output, null, 2) + '\n';
 }
-export function formatDiffText(changes: Change[]): string {
-  const display = (value: unknown): string => {
-    if (typeof value === 'string') return value;
-    if (
-      value &&
-      typeof value === 'object' &&
-      'kind' in value &&
-      'value' in value
-    )
-      return display(value.value);
-    return JSON.stringify(value);
-  };
-  return changes
-    .map((c) => {
-      let detail = '';
-      if (
-        [
-          'prop-changed',
-          'variant-changed',
-          'component-swapped',
-          'token-changed',
-          'screen-targets-changed',
-        ].includes(c.kind)
-      )
-        detail = ` (${display(c.before)} → ${display(c.after)})`;
-      if (c.kind === 'navigation-changed') {
-        const actions = (value: unknown) =>
-          Array.isArray(value)
-            ? value
-                .map((interaction) => {
-                  const action = interaction.action;
-                  return `${interaction.trigger}: ${action.kind}${action.screen ? ` ${action.screen} as ${action.presentation}` : action.state ? ` ${action.state}` : ''}`;
-                })
-                .join(', ') || 'none'
-            : 'none';
-        detail = ` (${actions(c.before)} → ${actions(c.after)})`;
-      }
-      return `${c.screen ?? 'Design system'}: ${c.kind.replaceAll('-', ' ')} ${c.path}${detail}`;
-    })
-    .join('\n');
-}
+export { formatDiffText } from './text.js';

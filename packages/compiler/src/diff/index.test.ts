@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compile } from '../lower/index.js';
 import type { Project } from '../ir/schema.js';
+import { display } from './text.js';
 import { diffProjects, formatDiffJson, formatDiffText } from './index.js';
 
 const root = join(import.meta.dirname, 'fixtures');
@@ -43,6 +44,8 @@ describe('semantic diff compiled fixtures', () => {
     );
     expect(diffProjects(before, after)).toEqual(changes);
     expect(changes).toMatchSnapshot();
+    expect(formatDiffText(changes)).toMatchSnapshot('text');
+    expect(formatDiffText(changes)).not.toContain('undefined');
     expect(JSON.parse(formatDiffJson(changes))).toEqual({
       version: '1',
       changes,
@@ -51,8 +54,31 @@ describe('semantic diff compiled fixtures', () => {
       changes.length,
     );
     for (const c of changes)
-      if (c.kind !== 'token-changed')
+      if (!c.kind.startsWith('token-'))
         expect(c.beforeRange ?? c.afterRange).toBeDefined();
+    if (name === 'nested-add')
+      expect(formatDiffText(changes)).toBe(
+        'ListingDetail: added AttributeRow[Pets] in List[attributes]',
+      );
+    if (name === 'rotation')
+      expect(formatDiffText(changes)).toContain('position 1 → 4');
+    if (name === 'composed-slot') {
+      const json = JSON.stringify(after);
+      expect(json).toContain('Card[1]/Stack[1]/Row[1]/AttributeRow[1]');
+      expect(json).toContain('Card[1]/children/AttributeRow[1]');
+      expect(
+        changes.find((c) => c.kind === 'prop-changed')?.elementId,
+      ).toContain('/Stack[1]/Row[1]/AttributeRow[1]');
+    }
+    if (name === 'inherited-state')
+      expect(
+        changes.find((c) => c.screen === 'ListingDetail.empty')?.inheritedFrom,
+      ).toBe('ListingDetail');
+    if (name === 'document-order')
+      expect(changes.map((c) => c.path)).toEqual([
+        'AttributeRow[Zed].label',
+        'AttributeRow[Aardvark].label',
+      ]);
     if (name === 'prop')
       expect(changes[0]!.path).toContain('AttributeRow[Rooms]');
   });
@@ -98,5 +124,33 @@ describe('semantic diff compiled fixtures', () => {
     expect(diffProjects(before, after).map((c) => [c.kind, c.path])).toEqual([
       ['token-changed', 'spacing.md.dark'],
     ]);
+  });
+});
+
+describe('human value rendering', () => {
+  it.each([
+    [{ kind: 'asset', assetKind: 'icon', name: 'heart' }, 'icon heart'],
+    [{ kind: 'token', category: 'type', name: 'title' }, 'token type.title'],
+    [{ kind: 'string', value: 'Hello' }, '"Hello"'],
+    [
+      {
+        kind: 'list',
+        items: [
+          { kind: 'string', value: 'a' },
+          { kind: 'string', value: 'b' },
+        ],
+      },
+      '["a", "b"]',
+    ],
+    [['ios/p', 'web/p'], '[ios/p, web/p]'],
+    [
+      { type: 'color', value: { colorSpace: 'srgb', components: [1, 0, 0] } },
+      '#ff0000',
+    ],
+    [{ colorSpace: 'srgb', components: [0, 0, 0], hex: '#000000' }, '#000000'],
+    [{ value: 16, unit: 'px' }, '16px'],
+    [undefined, 'none'],
+  ] as const)('renders %j', (value, expected) => {
+    expect(display(value as Parameters<typeof display>[0])).toBe(expected);
   });
 });

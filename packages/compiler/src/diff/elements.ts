@@ -125,34 +125,62 @@ export function diffElements(
     changes.push({
       kind,
       screen,
+      elementId: (b ?? a)!.element.id,
+      ...(a && b && a.element.id !== b.element.id
+        ? { beforeElementId: a.element.id }
+        : {}),
       path: (b ?? a)!.path + suffix,
       ...(a ? { before: semantic(old), beforeRange: a.element.span } : {}),
       ...(b ? { after: semantic(next), afterRange: b.element.span } : {}),
     });
   }
-  // Compare relative ranks of surviving siblings, so insertions do not move every later node.
-  const oldRanks = new Map<Entry, number>(),
-    newRanks = new Map<Entry, number>();
-  const oldCounts = new Map<string | null, number>(),
-    newCounts = new Map<string | null, number>();
-  const stationary = new Set(
-    [...matches]
-      .filter(
-        ([a, b]) =>
-          (a.parent === null ? null : mappedIds.get(a.parent)) === b.parent,
-      )
-      .map(([, b]) => b),
-  );
-  for (const a of left)
-    if (stationary.has(matches.get(a)!)) {
-      oldRanks.set(a, oldCounts.get(a.parent) ?? 0);
-      oldCounts.set(a.parent, (oldCounts.get(a.parent) ?? 0) + 1);
+  const oldEntries = new Map(left.map((a) => [a.element.id, a]));
+  const groups = new Map<string | null, Entry[]>();
+  const reverse = new Map([...matches].map(([a, b]) => [b, a]));
+  for (const b of right) {
+    const a = reverse.get(b);
+    if (!a || (a.parent === null ? null : mappedIds.get(a.parent)) !== b.parent)
+      continue;
+    const group = groups.get(b.parent) ?? [];
+    group.push(b);
+    groups.set(b.parent, group);
+  }
+  const kept = new Set<Entry>();
+  const oldOrder = new Map(left.map((a, index) => [a, index]));
+  // The longest increasing subsequence is the maximum set that can stay in place.
+  for (const group of groups.values()) {
+    const tails: number[] = [],
+      previous = new Map<number, number>();
+    group.forEach((b, index) => {
+      const order = oldOrder.get(reverse.get(b)!)!;
+      let lo = 0,
+        hi = tails.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        if (oldOrder.get(reverse.get(group[tails[mid]!]!)!)! < order)
+          lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo) previous.set(index, tails[lo - 1]!);
+      tails[lo] = index;
+    });
+    let index = tails.at(-1);
+    while (index !== undefined) {
+      kept.add(group[index]!);
+      index = previous.get(index);
     }
-  for (const b of right)
-    if (stationary.has(b)) {
-      newRanks.set(b, newCounts.get(b.parent) ?? 0);
-      newCounts.set(b.parent, (newCounts.get(b.parent) ?? 0) + 1);
-    }
+  }
+  const explained = new Set<string>();
+  for (const a of left) {
+    const b = matches.get(a);
+    if (
+      b &&
+      (a.element.type !== b.element.type ||
+        a.element.variant !== b.element.variant ||
+        (a.parent !== null && explained.has(a.parent)))
+    )
+      explained.add(a.element.id);
+  }
   for (const a of left) {
     const b = matches.get(a);
     if (!b) {
@@ -163,23 +191,42 @@ export function diffElements(
       y = b.element;
     if (
       (a.parent === null ? null : mappedIds.get(a.parent)) !== b.parent ||
-      oldRanks.get(a) !== newRanks.get(b)
+      !kept.has(b)
     )
       emit(
         'element-moved',
         a,
         b,
-        { parent: a.parent, order: a.order },
-        { parent: b.parent, order: b.order },
+        {
+          parent: a.parent,
+          parentPath: a.parent ? oldEntries.get(a.parent)!.path : screen,
+          order: a.order,
+        },
+        {
+          parent: b.parent,
+          parentPath: b.parent ? ids.get(b.parent)!.path : screen,
+          parentChanged:
+            (a.parent === null ? null : mappedIds.get(a.parent)) !== b.parent,
+          order: b.order,
+        },
       );
     if (x.type !== y.type || x.kind !== y.kind)
       emit('component-swapped', a, b, x.type, y.type);
-    if (x.variant !== y.variant)
+    if (x.type === y.type && x.variant !== y.variant)
       emit('variant-changed', a, b, x.variant, y.variant);
     for (const name of [
       ...new Set([...Object.keys(x.props), ...Object.keys(y.props)]),
     ].sort())
       if (name !== 'id' && !equal(x.props[name]?.value, y.props[name]?.value)) {
+        const old = x.props[name],
+          next = y.props[name];
+        const none = (value: Value | undefined) =>
+          !value || value.kind === 'none';
+        if (none(old?.value) && none(next?.value)) continue;
+        const authored = (prop: typeof old) =>
+          prop?.from === 'instance' || prop?.from === 'override';
+        if (explained.has(x.id) && !authored(old) && !authored(next)) continue;
+        if (x.type !== y.type && (!old || !next)) continue;
         emit(
           'prop-changed',
           a,
@@ -197,5 +244,13 @@ export function diffElements(
   }
   for (const b of right)
     if (!used.has(b)) emit('element-added', undefined, b, undefined, b.element);
-  return changes;
+  const afterOrder = new Map(right.map((b, i) => [b.element.id, i]));
+  const beforeOrder = new Map(left.map((a, i) => [a.element.id, i]));
+  const documentOrder = (change: Change) =>
+    change.kind === 'element-removed'
+      ? (beforeOrder.get(change.elementId!) ?? 0)
+      : (afterOrder.get(change.elementId!) ??
+        beforeOrder.get(change.elementId!) ??
+        0);
+  return changes.sort((a, b) => documentOrder(a) - documentOrder(b));
 }
