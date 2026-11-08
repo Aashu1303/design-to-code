@@ -52,3 +52,26 @@ node packages/lsp/bin/dac-lsp.mjs --stdio   # speaks LSP on stdin/stdout
 ## Review
 
 (Codex: add findings here.)
+
+### Codex review (2026-11-08, phase 1)
+
+Reviewed `git diff main...HEAD` against the phase-1 brief and AGENTS.md. **Changes requested.** No implementation edits.
+
+1. **Blocking — rename reimplements name grammar and accepts invalid profile names.** `packages/lsp/src/navigation.ts:6-17,53-60` duplicates compiler rules in regexes and checks keywords only against the whole name. Real stdio rename of `ios/iphone-15` to `screen/phone` returns edits to its declaration and target uses; compiler `parse('profile screen/phone\n', ...)` rejects it with DAC036 (reserved profile segment). Validate candidates through compiler lexer/parser APIs, including contextual restrictions, rather than maintaining another grammar. This violates keyword rejection and the explicit compiler-reuse requirement.
+
+2. **Blocking — inherited symbols are disconnected; successful rename breaks the sample.** `packages/lsp/src/analysis.ts:118-123` keys ids/states by physical file/block without inheritance. Definition of `state saved` in the fixture's `ListingDetail.empty.dac` returns `[]`, despite its inherited base state. Renaming base `save` to `bookmark` returns only two edits in `ListingDetail.dac`; applying exactly those changes turns a clean compiler result into DAC031: `State inherited by ListingDetail.empty needs id bookmark, which its replacement tree lacks.` Connect inherited identity using compiler information; reject renames that cannot safely be expressed by the current index. The documented caveat does not meet phase-1 navigation/rename acceptance.
+
+3. **Blocking — open JSON token text does not override disk.** `packages/lsp/src/server.ts:189-195` ignores updates unless the path ends in `.dac`, although projects compile JSON token sources. Open `ds/tokens/spacing.json` with `md` renamed to `renamed`, without saving: definition for `padding: md` still returns the old spacing.json declaration/range from disk. Apply project JSON open-buffer overrides and invalidate analysis just as for DAC files. This is distinct from the documented equal-leaf-name collision.
+
+4. **Blocking — a non-file URI can crash the server.** `packages/lsp/src/convert.ts:17` unconditionally calls `fileURLToPath`; `server.ts:86` repeats this for every open document during diagnostics. Definition for `untitled:Untitled-1` returns internal error -32603. Opening that URI logs ERR_INVALID_URL_SCHEME; a subsequent file diagnostic publication throws from `uriOf()` in the debounce callback, terminating the real server with exit 1. Guard unsupported schemes in notification, request and open-document scanning paths; ordinary untitled buffers must not throw.
+
+5. **Non-blocking — close leaves a loose document's debounce timer alive.** `packages/lsp/src/server.ts:202-205` removes the project and sends `[]`, but does not cancel its timer. Open a nonexistent loose DAC containing `screen X\n  Unknown\n`, immediately close it, then wait 75 ms: real notifications are first `[]`, then stale `[DAC039, DAC004, DAC050]` for the closed URI. Cancel/delete its timer and published state on close. A rapid bad/good/bad burst in an open project correctly published only the final result.
+
+Verification:
+
+- All requested checks pass: `pnpm test` (351 tests, including 35 LSP tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`. Installed Node 26.12.0 differs from `.nvmrc` 26.13.0; pnpm is pinned 12.16.1.
+- A scratch script spawned `node packages/lsp/bin/dac-lsp.mjs` and drove framed JSON-RPC on actual stdio: initialize/initialized, didOpen/didChange, definition, references, rename, semanticTokens/full, formatting, documentSymbol, codeAction, shutdown/exit. Script and temporary fixture copies were deleted.
+- Passed: `go ContactSheet`; base `save` references/two rename edits; rejection of whole keyword `screen`; truncated-fixture definition/highlighting/outline; semantic legend/data indexes and decoded spans (105 ListingDetail tokens); compiler formatting; screen/state outline; DAC015 quick fix after an astral character; DAC open-buffer target declaration override; two independent roots; URI/path handling with percent-encoded spaces.
+- Three five-change stdio timing runs with default 75 ms debounce observed approximately 83–97 ms from didChange to diagnostics, all under 100 ms. An open-project burst coalesced to the latest text; compilation is synchronous, so no asynchronous compile result can overtake another.
+- UTF-16 checked: `title: "😀", bad: sm` yields LSP comma character 15, matching compiler column 16 (1-based), and quick-fix ranges preserve the emoji. Conversion uses compiler UTF-16 columns; omitted positionEncoding correctly defaults to UTF-16. No encoding mismatch found in these probes.
+- Existing compiler token-leaf/owner limitations remain. No compiler, CLI, decision, or phase-2 files changed.
