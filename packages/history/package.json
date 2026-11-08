@@ -1,0 +1,20 @@
+{
+  "name": "@dac/history",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./files": "./src/files.ts"
+  },
+  "scripts": {
+    "test": "vitest run src",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@dac/compiler": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6"
+  }
+}

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@dac/compiler": "workspace:*",
+    "@dac/history": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "tsx": "^4.23.15",
     "zod": "^4.6.7"

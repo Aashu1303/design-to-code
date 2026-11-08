@@ -233,6 +233,9 @@ importers:
       '@dac/figma-plugin':
         specifier: workspace:*
         version: link:../figma-plugin
+      '@dac/history':
+        specifier: workspace:*
+        version: link:../history
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -279,6 +282,16 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
 
+  packages/history:
+    dependencies:
+      '@dac/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+
   packages/lsp:
     dependencies:
       '@dac/compiler':
@@ -303,6 +316,9 @@ importers:
       '@dac/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@dac/history':
+        specifier: workspace:*
+        version: link:../history
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(supports-color@7.2.0)(zod@4.6.7)

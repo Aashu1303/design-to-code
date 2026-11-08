@@ -5,6 +5,9 @@
       "path": "./packages/compiler"
     },
     {
+      "path": "./packages/history"
+    },
+    {
       "path": "./packages/cli"
     },
     {

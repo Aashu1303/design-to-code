@@ -11,6 +11,9 @@
       "path": "../compiler"
     },
     {
+      "path": "../history"
+    },
+    {
       "path": "../figma-plugin"
     }
   ]

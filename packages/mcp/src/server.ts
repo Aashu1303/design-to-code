@@ -2,6 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 
+import { GitError, Repo, screenHistory } from '@dac/history';
+
 import {
   diagnosticsJson,
   getComponent,
@@ -97,7 +99,11 @@ export function createServer(root: string): McpServer {
       description:
         'A screen as formatted source plus a compact description of only the components it uses.',
       inputSchema: {
-        name: z.string().describe('Screen name, e.g. ListingDetail'),
+        name: z
+          .string()
+          .describe(
+            'Screen name, e.g. ListingDetail or a variant such as ListingDetail.empty',
+          ),
       },
     },
     tool((project, { files }, { name }: { name: string }) => {
@@ -207,7 +213,48 @@ export function createServer(root: string): McpServer {
     },
   );
 
-  // get_history (DES-31/32): register here once the semantic diff and history exist.
+  server.registerTool(
+    'get_history',
+    {
+      description:
+        'Recent design changes to a screen, newest first: commits whose semantic diff touched it (a design-system change that alters the screen counts), each with date, author, subject and up to three summary lines. Reads git history only; the project must be inside a git repository.',
+      inputSchema: {
+        screen: z
+          .string()
+          .regex(/^[A-Z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)?$/)
+          .describe(
+            'Screen name, e.g. ListingDetail or a variant such as ListingDetail.empty',
+          ),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(50)
+          .optional()
+          .describe('Most commits to return (default 10)'),
+      },
+    },
+    ({ screen, limit }: { screen: string; limit?: number | undefined }) => {
+      try {
+        const entries = screenHistory(new Repo(root), screen, limit ?? 10);
+        return text({
+          screen,
+          commits: entries.map((e) => ({
+            commit: e.short,
+            date: e.date,
+            author: e.author,
+            subject: e.subject,
+            ...(e.compiles ? {} : { compiles: false }),
+            changes: e.summary,
+          })),
+        });
+      } catch (error) {
+        return fail({
+          error: error instanceof GitError ? error.message : String(error),
+        });
+      }
+    },
+  );
 
   return server;
 }
