@@ -239,6 +239,7 @@ export const mixedFont = Symbol('mixed');
 export const libraryFont = { family: 'Library Sans', style: 'Medium' };
 export class FakeInstance extends FakeNode {
   override type = 'INSTANCE' as const;
+  exposedInstances: FakeInstance[] = [];
   componentProperties: Record<
     string,
     { type: string; value: string | boolean }

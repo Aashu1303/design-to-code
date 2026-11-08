@@ -202,3 +202,48 @@ test('covers the invalid slot DAC052 fixture', () => {
     { code: 'DAC052', message: 'Mapped slot on Button requires a slot prop.' },
   ]);
 });
+
+test.each([
+  { kind: 'text', values: { ok: 'OK' } },
+  { kind: 'boolean', values: { true: 'True' } },
+  { kind: 'variant', values: { '': 'Option' } },
+  { kind: 'instance swap', values: { add: '' } },
+  { kind: 'text', path: ' ' },
+])('rejects invalid additive mapping fields as DAC052: %j', (prop) => {
+  const result = compile([
+    component,
+    file({
+      ...mapping,
+      components: {
+        Button: { ...entry, props: { label: { name: 'Label', ...prop } } },
+      },
+    }),
+  ]);
+  expect(result.diagnostics.length).toBeGreaterThan(0);
+  expect(result.diagnostics.every((d) => d.code === 'DAC052')).toBe(true);
+});
+
+test('accepts nested paths on all kinds and value maps on swap and variant props', () => {
+  for (const kind of ['text', 'boolean', 'instance swap', 'variant']) {
+    expect(
+      FigmaMapping.safeParse({
+        ...mapping,
+        components: {
+          Button: {
+            ...entry,
+            props: {
+              label: {
+                name: 'Label',
+                kind,
+                path: 'Confirm button',
+                ...(['variant', 'instance swap'].includes(kind)
+                  ? { values: { add: 'published-key' } }
+                  : {}),
+              },
+            },
+          },
+        },
+      }).success,
+    ).toBe(true);
+  }
+});

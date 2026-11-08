@@ -864,3 +864,142 @@ test.each(['duplicate', 'second-child failure'] as const)(
     ).toHaveLength(2);
   },
 );
+
+test.each(['string', 'asset', 'enum'] as const)(
+  'value-mapped %s swaps import the mapped key',
+  async (kind) => {
+    const source = single();
+    const el = source.ir.screens[0]!.elements[0]!;
+    const iconKey = source.figmaMapping!.components.IconButton!.key;
+    source.figmaMapping!.components.Button!.props.icon = {
+      name: 'Icon',
+      kind: 'instance swap',
+      values: { add: iconKey },
+    };
+    el.props.icon = {
+      ...el.props.label!,
+      value:
+        kind === 'asset'
+          ? { kind, assetKind: 'icon', name: 'add' }
+          : kind === 'enum'
+            ? { kind, type: 'Icon', value: 'add' }
+            : { kind, value: 'add' },
+    };
+    const target = library(source);
+    const report = await exportLibrary(target, source);
+    expect(report.instances).toBe(1);
+    expect(target.importComponentByKeyAsync).toHaveBeenCalledWith(iconKey);
+    const instance = target.page.children[0]!.children[0] as FakeInstance;
+    expect(instance.componentProperties['Icon#live:123']?.value).toMatch(
+      /^id:/,
+    );
+  },
+);
+
+test.each([true, false])(
+  'boolean variant %s is stringified and optionally value-mapped',
+  async (value) => {
+    for (const mapped of [false, true]) {
+      const source = single();
+      const el = source.ir.screens[0]!.elements[0]!;
+      const mapping = source.figmaMapping!.components.Button!;
+      el.variant = null;
+      mapping.props = {
+        selected: {
+          name: 'Selected',
+          kind: 'variant',
+          ...(mapped ? { values: { true: 'Yes', false: 'No' } } : {}),
+        },
+      };
+      el.props = {
+        selected: { ...el.props.label!, value: { kind: 'bool', value } },
+      };
+      const target = library(source);
+      const expected = mapped ? (value ? 'Yes' : 'No') : String(value);
+      target.entries.set(
+        mapping.key,
+        new FakeComponent(mapping.key, { Selected: expected }, {}),
+      );
+      expect((await exportLibrary(target, source)).instances).toBe(1);
+      const instance = target.page.children[0]!.children[0] as FakeInstance;
+      expect(instance.componentProperties.Selected?.value).toBe(expected);
+    }
+  },
+);
+
+test.each([0, 1, 2])(
+  'nested exposed properties require exactly one matching instance (%i)',
+  async (count) => {
+    const source = single();
+    const el = source.ir.screens[0]!.elements[0]!;
+    const mapping = source.figmaMapping!.components.Button!;
+    el.variant = null;
+    const template = el.props.label!;
+    el.props = {
+      label: { ...template, value: { kind: 'string', value: 'Confirm' } },
+      enabled: { ...template, value: { kind: 'bool', value: true } },
+      tone: {
+        ...template,
+        value: { kind: 'enum', type: 'Tone', value: 'useSoon' },
+      },
+      icon: {
+        ...template,
+        value: { kind: 'asset', assetKind: 'icon', name: 'add' },
+      },
+    };
+    mapping.props = {
+      label: { name: 'Label#10:0', kind: 'text', path: 'Confirm button' },
+      enabled: { name: 'Enabled', kind: 'boolean', path: 'Confirm button' },
+      tone: {
+        name: 'Tone',
+        kind: 'variant',
+        path: 'Confirm button',
+        values: { useSoon: 'Use soon' },
+      },
+      icon: {
+        name: 'Icon',
+        kind: 'instance swap',
+        path: 'Confirm button',
+        values: { add: source.figmaMapping!.components.IconButton!.key },
+      },
+    };
+    const target = library(source);
+    const nested: FakeInstance[] = [];
+    const main = new FakeComponent(mapping.key, {}, {});
+    main.createInstance = () => {
+      const instance = new FakeInstance(main);
+      for (let i = 0; i < count; i++) {
+        const child = new FakeInstance(
+          new FakeComponent(
+            'nested',
+            { Tone: 'Default' },
+            {
+              'Label#10:0': { type: 'TEXT', value: '' },
+              Enabled: { type: 'BOOLEAN', value: false },
+              Icon: { type: 'INSTANCE_SWAP', value: '' },
+            },
+          ),
+        );
+        child.main.textFonts = [];
+        child.name = 'Confirm button';
+        instance.exposedInstances.push(child);
+        nested.push(child);
+      }
+      return instance;
+    };
+    target.entries.set(mapping.key, main);
+    const report = await exportLibrary(target, source);
+    expect(report.instances).toBe(count === 1 ? 1 : 0);
+    if (count === 1) {
+      expect(nested[0]!.componentProperties).toMatchObject({
+        'Label#10:0': { value: 'Confirm' },
+        Enabled: { value: true },
+        Tone: { value: 'Use soon' },
+        Icon: { value: expect.stringMatching(/^id:/) },
+      });
+    } else
+      expect(report.fallbacks[0]?.reason).toBe(
+        `Exposed instance Confirm button: expected exactly one, found ${count}`,
+      );
+  },
+);

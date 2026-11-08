@@ -10,6 +10,23 @@ export type LibraryApi = Pick<
 >;
 export type InstanceFactory = (element: ir.Element) => InstanceNode;
 type Imported = ComponentNode | ComponentSetNode;
+type MappingProp = NonNullable<
+  Bundle['figmaMapping']
+>['components'][string]['props'][string];
+const scalar = (v: ir.Value): string | undefined => {
+  if (v.kind === 'token' || v.kind === 'asset') return v.name;
+  if (v.kind === 'string' || v.kind === 'enum' || v.kind === 'bool')
+    return String(v.value);
+  return undefined;
+};
+const mappedValue = (prop: MappingProp, v: ir.Value) => {
+  const value = scalar(v);
+  return value === undefined
+    ? undefined
+    : prop.values && Object.hasOwn(prop.values, value)
+      ? prop.values[value]!
+      : value;
+};
 const failure = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
@@ -66,8 +83,10 @@ export async function prepareLibrary(
       void load(mapping.key);
       for (const [name, prop] of Object.entries(mapping.props)) {
         const v = el.props[name]?.value;
-        if (prop.kind === 'instance swap' && v?.kind === 'string')
-          void load(v.value);
+        if (prop.kind === 'instance swap' && v) {
+          const key = mappedValue(prop, v);
+          if (key !== undefined) void load(key);
+        }
       }
     }
     el.children.forEach(visit);
@@ -125,10 +144,11 @@ export async function prepareLibrary(
     const values = { ...variant?.properties };
     for (const [name, prop] of Object.entries(mapping.props)) {
       const v = el.props[name]?.value;
-      if (prop.kind === 'variant' && v && v.kind !== 'none') {
-        if (v.kind !== 'enum' && v.kind !== 'string' && v.kind !== 'token')
+      if (prop.kind === 'variant' && !prop.path && v && v.kind !== 'none') {
+        const value = mappedValue(prop, v);
+        if (value === undefined)
           throw new Error(`Invalid variant prop ${name}`);
-        values[prop.name] = v.kind === 'token' ? v.name : v.value;
+        values[prop.name] = value;
       }
     }
     return { mapping, values };
@@ -140,65 +160,103 @@ export async function prepareLibrary(
     const main = component(mapping.key, values);
     const instance = main.createInstance();
     try {
-      const properties: Record<string, string | boolean> = {};
-      for (const [name, value] of Object.entries(values))
-        properties[name] = value;
-      for (const [name, prop] of Object.entries(mapping.props)) {
-        const v = el.props[name]?.value;
-        if (!v || v.kind === 'none' || prop.kind === 'variant') continue;
-        const expected = {
-          text: 'TEXT',
-          boolean: 'BOOLEAN',
-          'instance swap': 'INSTANCE_SWAP',
-        }[prop.kind];
-        const matches = Object.entries(instance.componentProperties).filter(
-          ([key, value]) =>
-            value.type === expected &&
-            (key === prop.name ||
-              key.split('#')[0] === prop.name.split('#')[0]),
-        );
-        const exact = matches.find(([key]) => key === prop.name);
-        const key =
-          exact?.[0] ?? (matches.length === 1 ? matches[0]![0] : undefined);
-        if (!key)
-          throw new Error(
-            `Cannot resolve ${prop.kind} property ${name} → ${prop.name}`,
+      const apply = (targetInstance: InstanceNode, path?: string) => {
+        const properties: Record<string, string | boolean> = {};
+        if (!path)
+          for (const [name, value] of Object.entries(values))
+            properties[name] = value;
+        for (const [name, prop] of Object.entries(mapping.props)) {
+          const v = el.props[name]?.value;
+          if (
+            !v ||
+            v.kind === 'none' ||
+            prop.path !== path ||
+            (prop.kind === 'variant' && !path)
+          )
+            continue;
+          const expected = {
+            variant: 'VARIANT',
+            text: 'TEXT',
+            boolean: 'BOOLEAN',
+            'instance swap': 'INSTANCE_SWAP',
+          }[prop.kind];
+          const matches = Object.entries(
+            targetInstance.componentProperties,
+          ).filter(
+            ([key, value]) =>
+              value.type === expected &&
+              (key === prop.name ||
+                key.split('#')[0] === prop.name.split('#')[0]),
           );
-        if (prop.kind === 'text' && v.kind === 'string')
-          properties[key] = v.value;
-        else if (prop.kind === 'boolean' && v.kind === 'bool')
-          properties[key] = v.value;
-        else if (prop.kind === 'instance swap') {
-          let target: ComponentNode;
-          if (v.kind === 'string') target = component(v.value, {});
-          else if (v.kind === 'component') {
-            const nested = variantValues(v.element);
-            target = component(nested.mapping.key, nested.values);
-            if (
-              Object.entries(nested.values).some(
-                ([name, value]) => target.variantProperties?.[name] !== value,
+          const exact = matches.find(([key]) => key === prop.name);
+          const key =
+            exact?.[0] ?? (matches.length === 1 ? matches[0]![0] : undefined);
+          if (!key)
+            throw new Error(
+              `Cannot resolve ${prop.kind} property ${name} → ${prop.name}`,
+            );
+          if (prop.kind === 'variant') {
+            const value = mappedValue(prop, v);
+            if (value === undefined)
+              throw new Error(`Invalid variant prop ${name}`);
+            properties[key] = value;
+          } else if (prop.kind === 'text' && v.kind === 'string')
+            properties[key] = v.value;
+          else if (prop.kind === 'boolean' && v.kind === 'bool')
+            properties[key] = v.value;
+          else if (prop.kind === 'instance swap') {
+            let target: ComponentNode;
+            const swapKey = mappedValue(prop, v);
+            if (swapKey !== undefined) target = component(swapKey, {});
+            else if (v.kind === 'component') {
+              const nested = variantValues(v.element);
+              target = component(nested.mapping.key, nested.values);
+              if (
+                Object.entries(nested.values).some(
+                  ([name, value]) => target.variantProperties?.[name] !== value,
+                )
               )
-            )
-              throw new Error(
-                `Instance swap ${name} needs a component-set key to resolve its variant`,
-              );
-            if (
-              v.element.children.length ||
-              Object.entries(nested.mapping.props).some(
-                ([p, m]) =>
-                  m.kind !== 'variant' &&
-                  v.element.props[p]?.value.kind !== 'none' &&
-                  v.element.props[p],
+                throw new Error(
+                  `Instance swap ${name} needs a component-set key to resolve its variant`,
+                );
+              if (
+                v.element.children.length ||
+                Object.entries(nested.mapping.props).some(
+                  ([p, m]) =>
+                    (m.kind !== 'variant' || m.path) &&
+                    v.element.props[p]?.value.kind !== 'none' &&
+                    v.element.props[p],
+                )
               )
-            )
-              throw new Error(
-                `Instance swap ${name} cannot apply nested overrides or slots`,
-              );
-          } else throw new Error(`Invalid instance swap prop ${name}`);
-          properties[key] = target.id;
-        } else throw new Error(`Invalid ${prop.kind} prop ${name}`);
+                throw new Error(
+                  `Instance swap ${name} cannot apply nested overrides or slots`,
+                );
+            } else throw new Error(`Invalid instance swap prop ${name}`);
+            properties[key] = target.id;
+          } else throw new Error(`Invalid ${prop.kind} prop ${name}`);
+        }
+        targetInstance.setProperties(properties);
+      };
+      apply(instance);
+      for (const path of new Set(
+        Object.entries(mapping.props)
+          .filter(
+            ([name, prop]) =>
+              prop.path &&
+              el.props[name] &&
+              el.props[name]!.value.kind !== 'none',
+          )
+          .map(([, prop]) => prop.path!),
+      )) {
+        const matches = instance.exposedInstances.filter(
+          (nested) => nested.name === path,
+        );
+        if (matches.length !== 1)
+          throw new Error(
+            `Exposed instance ${path}: expected exactly one, found ${matches.length}`,
+          );
+        apply(matches[0]!, path);
       }
-      instance.setProperties(properties);
       return instance;
     } catch (error) {
       instance.remove();

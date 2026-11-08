@@ -30,7 +30,9 @@ export function actualFidelity(
       const reasons = mappingGaps(bundle, el);
       if (!instance && el.kind === 'native') {
         const fallback: FidelityReason = {
-          kind: 'blocking',
+          kind: reason?.startsWith('Exposed instance ')
+            ? 'property-gap'
+            : 'blocking',
           reason: reason || 'Exported node is not a library instance',
         };
         if (

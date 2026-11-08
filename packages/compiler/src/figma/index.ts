@@ -19,10 +19,24 @@ export const FigmaMapping = z.strictObject({
       ),
       props: z.record(
         nonempty,
-        z.strictObject({
-          name: nonempty,
-          kind: z.enum(['text', 'boolean', 'instance swap', 'variant']),
-        }),
+        z
+          .strictObject({
+            name: nonempty,
+            path: nonempty.optional(),
+            values: z.record(nonempty, nonempty).optional(),
+            kind: z.enum(['text', 'boolean', 'instance swap', 'variant']),
+          })
+          .refine(
+            (prop) =>
+              !prop.values ||
+              prop.kind === 'variant' ||
+              prop.kind === 'instance swap',
+            {
+              message:
+                'values is only allowed on variant and instance swap props',
+              path: ['values'],
+            },
+          ),
       ),
     }),
   ),
