@@ -1,0 +1,8 @@
+use ds@1.0
+component Button native
+  props
+    label: Text
+screen Home
+  targets: [ios/p]
+  Button
+    label: true

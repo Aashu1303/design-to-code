@@ -1,5 +1,6 @@
+import { builtinProfiles } from '../builtins/profiles.js';
 import { loadFigmaMapping } from '../figma/index.js';
-import { loadTokens } from '../tokens/index.js';
+import { loadTokens, tokenCategories } from '../tokens/index.js';
 import { tokenResolver } from './tokens.js';
 import { collectSymbols } from './symbols.js';
 import { diagnostic } from './diagnostics.js';
@@ -58,6 +59,11 @@ function lower(files: CompileFile[]): CompileResult {
     loadedTokens,
     diagnostics,
     symbols,
+    new Set(
+      topLevelBlocks(parsed)
+        .filter(({ block }) => block.kind === 'component')
+        .map(({ block }) => name(block.name)),
+    ),
   );
   const explicitPinRanges = new Map<string, Name>();
   for (const { file, ast } of parsed)
@@ -70,6 +76,40 @@ function lower(files: CompileFile[]): CompileResult {
           range: pin.range,
         });
     }
+  const requestedProfiles = new Set(
+    parsed.flatMap(({ ast }) =>
+      blocks(ast.body)
+        .filter((block) => block.kind === 'screen')
+        .flatMap((block) =>
+          props(block)
+            .filter((p) => p.name.text === 'targets')
+            .flatMap((p) =>
+              p.value?.kind === 'list'
+                ? p.value.items.flatMap((v) =>
+                    v.kind === 'profileName' ? [v.value] : [],
+                  )
+                : [],
+            ),
+        ),
+    ),
+  );
+  const declaredProfiles = new Set(
+    topLevelBlocks(parsed)
+      .filter(({ block }) => block.kind === 'profile')
+      .map(({ block }) => name(block.name)),
+  );
+  for (const builtin of builtinProfiles) {
+    if (
+      !requestedProfiles.has(builtin.name) ||
+      declaredProfiles.has(builtin.name)
+    )
+      continue;
+    const file = {
+      path: `dac:profiles/${builtin.name}.dac`,
+      source: builtin.source,
+    };
+    parsed.push({ file, ast: parse(file.source, file.path).ast });
+  }
   const decls = topLevelBlocks(parsed);
   const declarationData = diagnostics.some((d) => d.severity === 'error')
     ? undefined
@@ -112,12 +152,73 @@ function lower(files: CompileFile[]): CompileResult {
     componentName: string,
     propertyName: string,
   ): string | undefined => {
-    const componentType = propTypeCache.get(componentName)?.get(propertyName)
-      ?.name.text;
-    if (componentType) return componentType;
+    const componentType = propTypeCache.get(componentName)?.get(propertyName);
+    if (componentType)
+      return `${componentType.name.text}${componentType.list ? '[]' : ''}`;
     if (propertyName === 'width' || propertyName === 'height') return 'Sizing';
     return primitivePropTypes[componentName]?.[propertyName];
   };
+  for (const { file, block } of decls) {
+    if (block.kind !== 'component' || block.native) continue;
+    const declaredProps = declarationData!.propCache.get(name(block.name))!;
+    const warned = new Set<string>();
+    for (const element of blocks(block.body).filter(
+      (b) => b.kind === 'element',
+    ))
+      for (const property of props(element)) {
+        const value = property.value;
+        const receivingType = expectedTypeFor(
+          name(element.name),
+          property.name.text,
+        );
+        if (
+          value?.kind === 'name' &&
+          declaredProps.has(value.value) &&
+          receivingType
+        ) {
+          const sourceType = expectedTypeFor(name(block.name), value.value);
+          if (sourceType && sourceType !== receivingType)
+            diagnostics.push(
+              diagnostic(
+                file,
+                value.range,
+                'DAC006',
+                `Prop ${value.value} has type ${sourceType}, but this property needs ${receivingType}.`,
+                'Pass a prop with the receiving property type.',
+              ),
+            );
+        }
+        const spec = tokenCategories[receivingType ?? ''];
+        if (
+          !spec ||
+          value?.kind !== 'name' ||
+          !declaredProps.has(value.value) ||
+          warned.has(value.value)
+        )
+          continue;
+        const token = loadedTokens.tokens.find(
+          (t) =>
+            t.path.startsWith(`${spec.category}.`) &&
+            t.type === spec.type &&
+            t.path.split('.').at(-1) === value.value,
+        );
+        if (!token) continue;
+        const declaration = blocks(block.body)
+          .flatMap((b) => b.body)
+          .find((n) => n.kind === 'prop' && n.name.text === value.value);
+        diagnostics.push({
+          ...diagnostic(
+            file,
+            declaration?.kind === 'prop' ? declaration.name.range : value.range,
+            'DAC100',
+            `Prop ${value.value} has the same name as the ${spec.category} token ${value.value}, so ${value.value} inside ${name(block.name)} means the prop; rename the prop if you meant the token.`,
+            `Rename the prop to ${spec.category} and change ${property.name.text}: ${value.value} to ${property.name.text}: ${spec.category}.`,
+          ),
+          severity: 'warning',
+        });
+        warned.add(value.value);
+      }
+  }
   const propType = (type?: TypeNode): IRPropType => {
     if (!type) return { kind: 'ds', name: 'Text' };
     let item: IRPropType;
@@ -194,7 +295,7 @@ function lower(files: CompileFile[]): CompileResult {
           vals[p.name.text] = {
             value: resolveValue(
               p.value,
-              propTypeCache.get(name(b.name))?.get(p.name.text)?.name.text,
+              expectedTypeFor(name(b.name), p.name.text),
             ) as LiteralValue,
             span: p.range,
           };
@@ -215,7 +316,12 @@ function lower(files: CompileFile[]): CompileResult {
           name: name(p.name),
           type: propType(p.type),
           default: p.default
-            ? (resolveValue(p.default, p.type?.name.text) as LiteralValue)
+            ? (resolveValue(
+                p.default,
+                p.type
+                  ? `${p.type.name.text}${p.type.list ? '[]' : ''}`
+                  : undefined,
+              ) as LiteralValue)
             : null,
           inheritedFrom: null,
           span: p.range,
@@ -225,7 +331,11 @@ function lower(files: CompileFile[]): CompileResult {
           ? { accepts: slot.type?.item?.text ?? null, span: slot.range }
           : null,
         root: root
-          ? template(root, '', new Set(ps.map((p) => name(p.name))))
+          ? template(
+              root,
+              '',
+              declarationData!.propCache.get(name(b.name)) ?? new Set(),
+            )
           : null,
         span: b.range,
       };

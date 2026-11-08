@@ -909,6 +909,17 @@ example.dac:1:1: error DAC037: This numeric literal is malformed; use a number, 
 
 Rule: spec §3.2, §13 item 4. Severity: `warning`.
 
+Emitted when a bare name in a composed component body resolves to a declared
+prop and hides a token of the same leaf name in the receiving property's token
+category. Point at the prop declaration, once per shadowing prop. Native
+components have no body and never emit DAC100; unused names or names matching a
+token in a different category do not warn. This keeps the native listing sample
+clean. Lead clarification: 2026-11-08 (DES-21).
+
+Executable fixtures: `fixtures/errors/DAC100/composed.dac` emits a warning and
+usable IR; `DAC100/native.dac` compiles without warnings. Both use the spacing
+`sm` and `md` tokens supplied by the compiler enforcement test.
+
 Input (valid, with a warning):
 
 ```dac
@@ -1319,3 +1330,5 @@ valid for non-Figma consumers. See `packages/compiler/src/figma/README.md` for t
 - DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
 - DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
 - DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
+
+DES-21 enforcement notes (2026-11-08): DAC039 also rejects conflicting design-system names or pinned versions across files; the compilation has one DS identity in its IR. DAC006 covers built-in value kinds, list shape and item types, component-reference types, and enum value kinds across defaults, variants, instances and overrides. Enum membership and asset registries remain DS-format phase 2 work. Built-in target profiles are available without source declarations; an explicit profile with that name takes precedence. Unknown targets still report DAC014.

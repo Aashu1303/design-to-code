@@ -111,6 +111,22 @@ export function lowerOverrides(
             );
           continue;
         }
+        if (
+          node.name.text !== 'empty' &&
+          !expectedTypeFor(original.type, node.name.text)
+        ) {
+          if (source)
+            diagnostics.push(
+              diagnostic(
+                source,
+                node.name.range,
+                'DAC005',
+                `${original.type} has no property named ${node.name.text}.`,
+                'Use a property declared for this element.',
+              ),
+            );
+          continue;
+        }
         overrideProps[node.name.text] = {
           value: resolveValue(
             node.value,
