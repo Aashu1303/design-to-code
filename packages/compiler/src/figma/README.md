@@ -1,0 +1,40 @@
+# Figma mapping v1
+
+A project may include one `figma.json` beside its DS declarations. Compilation validates
+it with the exported `FigmaMapping` Zod schema and exposes it as `CompileResult.figmaMapping`.
+Projects without a mapping can still compile for consumers other than Figma. Once a mapping
+is present, every native component (including native specialisations) needs an entry.
+Malformed JSON, schema failures, duplicate mapping files, unknown component/variant/prop
+names and missing native entries produce DAC052. Missing entries point at the native
+component declaration; other errors point at the offending JSON key or syntax failure.
+
+```json
+{
+  "version": "1",
+  "components": {
+    "Button": {
+      "key": "published-component-or-component-set-key",
+      "variants": {
+        "primary": { "properties": { "Tone": "Primary" } }
+      },
+      "props": {
+        "label": { "name": "Label#12:3", "kind": "text" },
+        "tone": { "name": "Tone", "kind": "variant" }
+      }
+    }
+  }
+}
+```
+
+`key` is the published Figma component or component set key. Each DAC variant maps to
+Figma variant property names and string values. Each mapped DAC prop uses Figma's exact
+component property name (including its generated suffix where applicable) and one of
+`text`, `boolean`, `instance swap`, or `variant`. Prop and variant mappings may be partial:
+slots, asset collections and renderer-only properties need no invented Figma property.
+The loader checks names against resolved declarations, including inherited props and variants;
+it does not contact Figma to validate remote keys, property names or property types.
+
+`buildBundle(project, mapping)` derives `figmaKeys` from these entries. The bundle also
+preserves the mapping as `figmaMapping` for variant/property application by future exporters.
+The listing sample uses deliberately fake `placeholder-*` keys; replace them with published
+library keys before importing instances. No real Figma library or API access is required.
