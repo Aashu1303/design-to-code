@@ -17,6 +17,7 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - DES-14 merged: `compile(files)` → `{ project?, diagnostics, symbols }` (`packages/compiler/src/lower/`, 9 modules). Resolves names across files, expands components and slots, assigns stable path/pinned ids (v0.2.1 `children/`, `#prop[n]`), lowers states and screen variants with re-materialized effects, emits a cross-file symbol index, output independent of file order, never throws. Catalog v0.3 adds DAC038-DAC050; every code has a fixture. ListingDetail compiles to exactly `fixtures/listing/ir/ListingDetail.ir.json`. Deferred (handoff N1-N4, non-blocking): token symbols keyed by leaf name, `children` prop shown on instances, lower/index.ts still a large closure.
 - **Wave 5 (2026-11-08):** DES-14 lowering (codex gpt-6-luna, hc `codex-des14`, `codex/DES-14`), DES-15 formatter + `dac fmt` (claude sonnet, `claude-des15`, `claude/DES-15`). Token values in IR moved to DES-17.
 - DES-15 merged: `format(source, file, options?)` (id first, `on` last, source order otherwise; `propertyOrder` hook for DS order later), comments kept, idempotent, round-trips. `pnpm exec dac fmt [--check] <paths|globs>` from the repo root (bin shim `packages/cli/bin/dac.mjs` loads sources through tsx).
+- DES-16 merged: `pnpm exec dac check [path] [--json]` compiles `ds/` + `screens/` (fallback: all `.dac`/`.json`), prints catalog-format diagnostics, exit 0/1/2, warnings don't fail. `--json` shape documented in `packages/cli/README.md` (contract for DES-42/MCP). Listing checks in ~0.2s. No DAC1xx emitted by the compiler yet (DES-18).
 - **Wave 6 in progress (2026-11-08):** DES-16 `dac check` (claude sonnet, `claude-des16`, `claude/DES-16`), DES-17 tokens (codex gpt-6.1-sol, `codex-des17`, `codex/DES-17`).
 - **Wave 5 done.** Next: DES-16 `dac check`, DES-17 tokens (token values/location in IR), DES-18 component defs, DES-20 profiles, DES-42 LSP. Lesson: DES-14 was too big for one ticket and for gpt-6-luna; keep tickets to one subsystem.
 - **Wave 4 done.** Was next: DES-14 lowering (fold in `children/` id segment, token source in IR), DES-15 formatter (needs DES-13 only), DES-42 LSP.
@@ -24,7 +25,7 @@ The lead keeps this file current. Newest state at the top. Any agent starting wo
 - Deferred non-blocking, DES-10 review: `engines.node` too strict, package `exports` point at `src`.
 - Worker models (human, 2026-11-08): Claude workers/reviewers `claude --model sonnet`; Codex workers/reviewers `codex --no-daemon -m gpt-6.1-sol --approve-for-me --add-dir <repo>/.git` (switched from gpt-6-luna after DES-14).
 - Tooling notes: Codex workers can't write git metadata from a worktree (sandbox); the lead commits for them after checking the diff. Workers' permission prompts need the human (the lead can't press keys in their panes). Machine Node is 26.12.0 vs `.nvmrc` 26.13.0.
-- Linear: DES-5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 23, 36, 41 Done.
+- Linear: DES-5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 23, 36, 41 Done.
 
 ## First session (lead, run once)
 
