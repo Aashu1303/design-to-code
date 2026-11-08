@@ -305,6 +305,30 @@ function checkElement(
 }
 
 export function checkProject(project: ProjectIR, report: Report) {
+  if (project.tokens) {
+    const table = new Map(project.tokens.map((token) => [token.path, token]));
+    checkUnique(
+      project.tokens.map((token) => token.path),
+      'token',
+      ['tokens'],
+      report,
+    );
+    const visit = (value: unknown, path: Path) => {
+      if (!value || typeof value !== 'object') return;
+      if (Array.isArray(value)) {
+        value.forEach((item, i) => visit(item, [...path, i]));
+        return;
+      }
+      const record = value as Record<string, unknown>;
+      if (record.kind === 'token') {
+        const key = `${String(record.category)}.${String(record.name)}`;
+        if (!table.has(key)) report(`unknown token "${key}"`, path);
+      }
+      for (const [key, child] of Object.entries(record))
+        if (path.length !== 0 || key !== 'tokens') visit(child, [...path, key]);
+    };
+    visit(project, []);
+  }
   const components = new Map(project.components.map((c) => [c.name, c]));
   const screens = new Map(project.screens.map((s) => [s.name, s]));
   const profiles = new Set(project.profiles.map((p) => p.name));
