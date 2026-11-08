@@ -46,18 +46,15 @@ class FakeNode {
   vertical = 'FIXED';
   appendChild(child: FakeNode) {
     if (this.failAppend) throw new Error('Rejected placement');
-    let ancestor: FakeNode | undefined = this;
-    let editable = false;
-    while (ancestor) {
-      if (
-        ancestor.type === 'SLOT' ||
-        ancestor.componentPropertyReferences?.slotContentId
-      )
-        editable = true;
-      if (ancestor.type === 'INSTANCE' && !editable)
+    const check = (node: FakeNode, editable = false): void => {
+      editable ||=
+        node.type === 'SLOT' ||
+        !!node.componentPropertyReferences?.slotContentId;
+      if (node.type === 'INSTANCE' && !editable)
         throw new Error('Cannot append inside instance');
-      ancestor = ancestor.parent;
-    }
+      if (node.parent) check(node.parent, editable);
+    };
+    check(this);
     if (child.parent)
       child.parent.children = child.parent.children.filter(
         (node) => node !== child,
