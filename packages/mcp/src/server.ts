@@ -12,6 +12,8 @@ import {
 } from './describe.js';
 import { projectPath, Workspace } from './project.js';
 import type { Snapshot } from './project.js';
+import { applyEdit, saveSource } from './write.js';
+import type { WriteResult } from './write.js';
 
 const text = (value: unknown): CallToolResult => ({
   content: [
@@ -25,6 +27,11 @@ const fail = (value: unknown): CallToolResult => ({
   ...text(value),
   isError: true,
 });
+
+const written = (r: WriteResult): CallToolResult =>
+  r.ok
+    ? text({ file: r.file, source: r.source, hash: r.hash, summary: r.summary })
+    : fail({ error: r.error, diagnostics: r.diagnostics });
 
 export function createServer(root: string): McpServer {
   const workspace = new Workspace(root);
@@ -142,6 +149,58 @@ export function createServer(root: string): McpServer {
           });
         const { files, result } = workspace.with({ path, source });
         return text(diagnosticsJson(result.diagnostics, files.length));
+      } catch (error) {
+        return fail({ error: String(error) });
+      }
+    },
+  );
+
+  const expectedHash = z
+    .string()
+    .optional()
+    .describe(
+      'sha256 of the file you last read (returned by a previous write). The write is rejected if the file has changed since.',
+    );
+
+  server.registerTool(
+    'update_screen',
+    {
+      description:
+        'Replace a whole .dac file (or create a new one, e.g. a screen variant) under screens/ or ds/. The whole project is compiled with your text first; the file is formatted and saved only if there are no errors, otherwise diagnostics are returned and nothing changes.',
+      inputSchema: {
+        file: z
+          .string()
+          .describe('Project-relative path, e.g. screens/ListingDetailB.dac'),
+        source: z.string().describe('Full new file contents'),
+        expectedHash,
+      },
+    },
+    ({ file, source, expectedHash }): CallToolResult => {
+      try {
+        return written(saveSource(workspace, file, source, expectedHash));
+      } catch (error) {
+        return fail({ error: String(error) });
+      }
+    },
+  );
+
+  server.registerTool(
+    'apply_edit',
+    {
+      description:
+        'Replace exact text in an existing .dac file. oldText must match exactly once (include indentation). Same validate-before-save rules as update_screen.',
+      inputSchema: {
+        file: z.string().describe('Project-relative path of an existing file'),
+        oldText: z.string().describe('Exact text to replace; must occur once'),
+        newText: z.string().describe('Replacement text'),
+        expectedHash,
+      },
+    },
+    ({ file, oldText, newText, expectedHash }): CallToolResult => {
+      try {
+        return written(
+          applyEdit(workspace, file, oldText, newText, expectedHash),
+        );
       } catch (error) {
         return fail({ error: String(error) });
       }
