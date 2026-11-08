@@ -3,11 +3,3 @@ use rasoi-ds@1.0
 component AppBottomBar native
   props
     selected: Destination = pantry
-  variant kitchen
-    selected: kitchen
-  variant pantry
-    selected: pantry
-  variant bills
-    selected: bills
-  variant balances
-    selected: balances

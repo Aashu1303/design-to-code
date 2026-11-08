@@ -31,3 +31,6 @@ export {
   universalProps,
 } from './metadata/index.js';
 export type { PrimitiveProp, TokenIndex } from './metadata/index.js';
+
+export { loadRegistries } from './metadata/registries.js';
+export type { Registries } from './metadata/registries.js';

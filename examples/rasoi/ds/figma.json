@@ -38,14 +38,27 @@
           "name": "Icon#124:99",
           "kind": "instance swap",
           "values": {
-            "add": "2ccf62ed817a466db7321977471eb4cc1e632199"
+            "kitchen": "19249fd6191a72e5d24b534fb26c043b960196d0",
+            "pantry": "e54d89095e9ed883eed8800ce0cbb6587bbed955",
+            "bills": "a2a80109bcecbacd25cb042cfb9505437f93e0b3",
+            "balances": "01f7643f00ae35b0e8b02a19bf0f70a883d0916c",
+            "add": "2ccf62ed817a466db7321977471eb4cc1e632199",
+            "remove": "0e1587f056628242363128a9e78110b3d85f1e69",
+            "check": "7bb91767bb4c04ff0d2071f785c5537396666fa7",
+            "close": "209abfe09054f584483dd450c3986fbd61799fd1",
+            "back": "9ab6627ab880402f33a9906d784bcd98eb888320",
+            "warning": "5a55422f29206d5cca9b9a432a474b6a825031f1",
+            "info": "7d1aca1f0e136fe197805bc0b8d8da2b3fdba0d7",
+            "clock": "0649c00eb8d8554e0f8d8defe61dd3b6f819d4d9"
           }
         },
         "status": {
           "name": "State",
           "kind": "variant",
           "values": {
-            "enabled": "Enabled"
+            "enabled": "Enabled",
+            "disabled": "Disabled",
+            "loading": "Loading"
           }
         }
       }
@@ -140,18 +153,7 @@
     },
     "MemberAvatar": {
       "key": "e44810d06955c8135418d406fb6b15e8fb55df05",
-      "variants": {
-        "small": {
-          "properties": {
-            "Size": "Small"
-          }
-        },
-        "medium": {
-          "properties": {
-            "Size": "Medium"
-          }
-        }
-      },
+      "variants": {},
       "props": {
         "initials": {
           "name": "Initials#10:23",
@@ -338,23 +340,7 @@
     },
     "SplitSelector": {
       "key": "33d7a00fba62259e9876f48b0627edbd29165e4c",
-      "variants": {
-        "onePerson": {
-          "properties": {
-            "Selected": "One person"
-          }
-        },
-        "equal": {
-          "properties": {
-            "Selected": "Equal"
-          }
-        },
-        "byQuantity": {
-          "properties": {
-            "Selected": "By quantity"
-          }
-        }
-      },
+      "variants": {},
       "props": {
         "selected": {
           "name": "Selected",
@@ -487,28 +473,7 @@
     },
     "AppBottomBar": {
       "key": "9c3f13f9d0f724883a15aa0bd1a0865bb37a4cf3",
-      "variants": {
-        "kitchen": {
-          "properties": {
-            "Selected": "Kitchen"
-          }
-        },
-        "pantry": {
-          "properties": {
-            "Selected": "Pantry"
-          }
-        },
-        "bills": {
-          "properties": {
-            "Selected": "Bills"
-          }
-        },
-        "balances": {
-          "properties": {
-            "Selected": "Balances"
-          }
-        }
-      },
+      "variants": {},
       "props": {
         "selected": {
           "name": "Selected",

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { loadTokens } from '../tokens/index.js';
-import { enumValues, tokenIndex } from '../metadata/index.js';
+import { enumValues, loadRegistries, tokenIndex } from '../metadata/index.js';
 import type { Diagnostic, SourceRange } from '../diagnostics.js';
 import type { Component } from '../ir/index.js';
 import type { CompileFile, SymbolEntry } from '../lower/types.js';
@@ -50,6 +50,7 @@ export function loadFigmaMapping(
   components: Component[],
 ) {
   const diagnostics: Diagnostic[] = [];
+  const { registries } = loadRegistries(files);
   const tokens = tokenIndex(loadTokens(files).tokens);
   const symbols: SymbolEntry[] = [];
   let mapping: FigmaMapping | undefined;
@@ -153,10 +154,14 @@ export function loadFigmaMapping(
           if (type.kind === 'bool') return key === 'true' || key === 'false';
           if (type.kind === 'ds')
             return (
-              enumValues(type.name, components).includes(key) ||
+              enumValues(type.name, components, registries).includes(key) ||
               tokens.matches(type.name, key).length === 1
             );
-          if (type.kind === 'icon' || type.kind === 'image')
+          if (type.kind === 'icon' || type.kind === 'image') {
+            if (registries.assets)
+              return registries.assets[
+                type.kind === 'icon' ? 'icons' : 'images'
+              ].includes(key);
             return components.some(
               (c) =>
                 c.props.some(
@@ -174,6 +179,7 @@ export function loadFigmaMapping(
                   ),
                 ),
             );
+          }
           return false;
         };
         for (const key of Object.keys(mapped.values ?? {}))

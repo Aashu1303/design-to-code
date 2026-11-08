@@ -1,3 +1,6 @@
+export { loadRegistries } from './registries.js';
+export type { Registries } from './registries.js';
+import type { Registries } from './registries.js';
 import { PRIMITIVES, UNIVERSAL_PROPS } from '../ir/schema.js';
 import type { Component, LiteralValue } from '../ir/schema.js';
 import { tokenCategories } from '../tokens/index.js';
@@ -56,7 +59,7 @@ export const primitiveAcceptsChildren = (name: string) => name !== 'Space';
 export const primitiveAcceptsInteractions = (name: string) =>
   name !== 'List' && name !== 'Space';
 
-/** Enum types the language itself defines. DS enums are not declared anywhere yet. */
+/** Enum types the language itself defines. */
 export const builtinEnums: Readonly<Record<string, readonly string[]>> = {
   Align: ['start', 'center', 'end', 'stretch'],
   Justify: ['start', 'center', 'end', 'between'],
@@ -64,8 +67,14 @@ export const builtinEnums: Readonly<Record<string, readonly string[]>> = {
   Overflow: ['scroll', 'clip'],
 };
 
-/** Built-in values plus the ones the design system's defaults and variants use. */
-export function enumValues(type: string, components: Component[]): string[] {
+/** Declared values when available, otherwise built-ins and DS defaults/variants. */
+export function enumValues(
+  type: string,
+  components: Component[],
+  registries?: Registries,
+): string[] {
+  if (registries?.enums && Object.hasOwn(registries.enums, type))
+    return registries.enums[type]!;
   const out = new Set(builtinEnums[type] ?? []);
   const take = (v: LiteralValue | null | undefined) => {
     if (v?.kind === 'enum' && v.type === type) out.add(v.value);

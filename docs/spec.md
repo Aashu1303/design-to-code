@@ -1,6 +1,6 @@
 # Design-as-Code language spec v0.2
 
-Status: **frozen v0.2** (DES-9, 2026-11-07), with v0.2.1 id fixes and v0.2.2 built-in profiles (section 13, items 20-21). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
+Status: **frozen v0.2** (DES-9, 2026-11-07), with v0.2.3 DS registries, v0.2.1 id fixes and v0.2.2 built-in profiles (section 13, items 20-21). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
 
 Changes from v0.1: comma rule (RFC 0001); `variant`, `native` and `Slot` (decision 0005); screen variants may replace the tree; `state default` as a return action; type vocabulary; multi-file resolution; Q1-Q19 answered in section 13.
 
@@ -490,3 +490,9 @@ DES-9 answered the questions v0.1 left open. "Decided" items are recorded in `do
 2. **Subtype acceptance for typed slots** (does `Slot<IconButton>` accept a derived component?): v0.2 says exact component and its variants only.
 3. **DS format** (tokens, enums, asset registry, native component registry, package manifest) is phase 2.
 4. **Optional element rendering**: rejected by decision 0005. The `AttributeRow.badge` prop stays unused in the fixtures; fix with a composed component if it is needed.
+
+### DS registries (v0.2.3)
+
+Optional `ds/enums.json` declares enum types and their values: `{ "ButtonState": ["enabled", "disabled", "loading"] }`. Once present, all DS enum prop types must be declared, and defaults, variants, screen props and state overrides must use declared values. Built-in types, token types and component references retain their existing meaning.
+
+Optional `ds/assets.json` declares `{ "icons": ["add", "back"], "images": [] }`. When present, Icon/Image values (including defaults and lists) must belong to the corresponding registry. Names are lower-case-leading identifiers (camelCase and kebab-case allowed); enum type names start uppercase. Duplicate list entries, malformed files or multiple registries of the same kind are errors. Figma value-map keys use declared values/assets. Without each registry, that category retains its permissive behavior and inferred completion candidates. Registries are compiler metadata; they do not change the IR.

@@ -27,6 +27,7 @@ function readMapping(files: CompileFile[]): FigmaMapping | undefined {
 
 /** What the design system declares, taken from the IR of the last project that compiled. */
 export interface Catalog {
+  registries?: CompileResult['registries'];
   project: ir.Project;
   figma: FigmaMapping | undefined;
   components: Map<string, ir.Component>;
@@ -35,12 +36,13 @@ export interface Catalog {
 }
 
 export function makeCatalog(
-  result: Pick<CompileResult, 'project' | 'figmaMapping'>,
+  result: Pick<CompileResult, 'project' | 'figmaMapping' | 'registries'>,
 ): Catalog | undefined {
   const { project } = result;
   if (!project) return undefined;
   return {
     project,
+    registries: result.registries,
     figma: result.figmaMapping,
     components: new Map(project.components.map((c) => [c.name, c])),
     tokens: new Map((project.tokens ?? []).map((t) => [t.path, t])),
@@ -104,12 +106,26 @@ function shapeOfName(type: string, catalog: Catalog | undefined): Shape {
   return {
     k: 'enum',
     type,
-    values: enumValues(type, [...(catalog?.components.values() ?? [])]),
+    values: enumValues(
+      type,
+      [...(catalog?.components.values() ?? [])],
+      catalog?.registries,
+    ),
   };
 }
 
 function shapeOf(t: ir.PropType, catalog: Catalog | undefined): Shape {
   switch (t.kind) {
+    case 'icon':
+    case 'image':
+      return {
+        k: 'enum',
+        type: t.kind === 'icon' ? 'Icon' : 'Image',
+        values:
+          catalog?.registries?.assets?.[
+            t.kind === 'icon' ? 'icons' : 'images'
+          ] ?? [],
+      };
     case 'bool':
       return { k: 'bool' };
     case 'ds':

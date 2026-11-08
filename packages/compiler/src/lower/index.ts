@@ -13,7 +13,11 @@ import {
   resolveComponentInheritance,
 } from './materialize.js';
 import { lowerOverrides } from './states.js';
-import { universalProps } from '../metadata/index.js';
+import {
+  loadRegistries,
+  builtinEnums,
+  universalProps,
+} from '../metadata/index.js';
 import { blocks, kids, name, primitivePropTypes, props } from './syntax.js';
 import type { CompileFile, CompileResult } from './types.js';
 export type { CompileFile, CompileResult, SymbolEntry } from './types.js';
@@ -52,6 +56,9 @@ function lower(files: CompileFile[]): CompileResult {
     diagnostics.push(...p.diagnostics);
     parsed.push({ file, ast: p.ast });
   }
+  const { registries, diagnostics: registryDiagnostics } =
+    loadRegistries(sortedFiles);
+  diagnostics.push(...registryDiagnostics);
   const loadedTokens = loadTokens(sortedFiles);
   diagnostics.push(...loadedTokens.diagnostics);
   const symbols = [...collectSymbols(parsed), ...loadedTokens.symbols];
@@ -65,6 +72,7 @@ function lower(files: CompileFile[]): CompileResult {
         .filter(({ block }) => block.kind === 'component')
         .map(({ block }) => name(block.name)),
     ),
+    registries,
   );
   const explicitPinRanges = new Map<string, Name>();
   for (const { file, ast } of parsed)
@@ -149,6 +157,37 @@ function lower(files: CompileFile[]): CompileResult {
       .map(({ block }) => [name(block.name), block]),
   );
   const propTypeCache = declarationData!.propTypeCache;
+  if (registries.enums)
+    for (const { file, block } of decls) {
+      if (block.kind !== 'component') continue;
+      for (const type of propTypeCache.get(name(block.name))?.values() ?? []) {
+        const t = type.name.text;
+        if (
+          ![
+            'Text',
+            'Number',
+            'Bool',
+            'Ratio',
+            'Icon',
+            'Image',
+            'Slot',
+          ].includes(t) &&
+          !tokenCategories[t] &&
+          !builtinEnums[t] &&
+          !componentSource.has(t) &&
+          !Object.hasOwn(registries.enums, t)
+        )
+          diagnostics.push(
+            diagnostic(
+              files.find((f) => f.path === type.name.range.file) ?? file,
+              type.name.range,
+              'DAC054',
+              `Unknown enum type ${t}.`,
+              'Declare the type in ds/enums.json.',
+            ),
+          );
+      }
+    }
   const expectedTypeFor = (
     componentName: string,
     propertyName: string,
@@ -680,6 +719,7 @@ function lower(files: CompileFile[]): CompileResult {
   try {
     return {
       project: Project.parse(project),
+      registries,
       diagnostics,
       symbols,
       ...(figma.mapping ? { figmaMapping: figma.mapping } : {}),
