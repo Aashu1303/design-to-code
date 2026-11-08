@@ -28,7 +28,7 @@ test('loads a checked mapping with the project, independently of file order', ()
   expect(result.diagnostics).toEqual([]);
   expect(result.project?.components[0]?.native).toBe(true);
   expect(result.figmaMapping).toEqual(mapping);
-  expect(compile(files.toReversed())).toEqual(result);
+  expect(compile([...files].reverse())).toEqual(result);
   expect(compile([component]).diagnostics).toEqual([]);
 });
 

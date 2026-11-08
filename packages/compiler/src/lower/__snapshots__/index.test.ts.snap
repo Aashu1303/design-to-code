@@ -6,7 +6,7 @@ exports[`compile > compiles the listing project 1`] = `
     {
       "extends": null,
       "name": "AttributeRow",
-      "native": false,
+      "native": true,
       "props": [
         {
           "default": null,
@@ -16,13 +16,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 15,
               "line": 5,
-              "offset": 62,
+              "offset": 69,
             },
             "file": "ds/components/AttributeRow.dac",
             "start": {
               "column": 5,
               "line": 5,
-              "offset": 52,
+              "offset": 59,
             },
           },
           "type": {
@@ -37,13 +37,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 16,
               "line": 6,
-              "offset": 78,
+              "offset": 85,
             },
             "file": "ds/components/AttributeRow.dac",
             "start": {
               "column": 5,
               "line": 6,
-              "offset": 67,
+              "offset": 74,
             },
           },
           "type": {
@@ -58,13 +58,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 16,
               "line": 7,
-              "offset": 94,
+              "offset": 101,
             },
             "file": "ds/components/AttributeRow.dac",
             "start": {
               "column": 5,
               "line": 7,
-              "offset": 83,
+              "offset": 90,
             },
           },
           "type": {
@@ -81,13 +81,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 23,
               "line": 8,
-              "offset": 117,
+              "offset": 124,
             },
             "file": "ds/components/AttributeRow.dac",
             "start": {
               "column": 5,
               "line": 8,
-              "offset": 99,
+              "offset": 106,
             },
           },
           "type": {
@@ -95,199 +95,13 @@ exports[`compile > compiles the listing project 1`] = `
           },
         },
       ],
-      "root": {
-        "children": [
-          {
-            "children": [],
-            "interactions": [],
-            "kind": "native",
-            "localId": "Row[1]/Label[1]",
-            "props": {
-              "icon": {
-                "span": {
-                  "end": {
-                    "column": 17,
-                    "line": 13,
-                    "offset": 187,
-                  },
-                  "file": "ds/components/AttributeRow.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 13,
-                    "offset": 177,
-                  },
-                },
-                "value": {
-                  "kind": "prop",
-                  "name": "icon",
-                },
-              },
-              "text": {
-                "span": {
-                  "end": {
-                    "column": 18,
-                    "line": 14,
-                    "offset": 205,
-                  },
-                  "file": "ds/components/AttributeRow.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 14,
-                    "offset": 194,
-                  },
-                },
-                "value": {
-                  "kind": "prop",
-                  "name": "label",
-                },
-              },
-              "tone": {
-                "span": {
-                  "end": {
-                    "column": 22,
-                    "line": 15,
-                    "offset": 227,
-                  },
-                  "file": "ds/components/AttributeRow.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 15,
-                    "offset": 212,
-                  },
-                },
-                "value": {
-                  "kind": "enum",
-                  "type": "Tone",
-                  "value": "secondary",
-                },
-              },
-            },
-            "span": {
-              "end": {
-                "column": 22,
-                "line": 15,
-                "offset": 227,
-              },
-              "file": "ds/components/AttributeRow.dac",
-              "start": {
-                "column": 5,
-                "line": 12,
-                "offset": 165,
-              },
-            },
-            "type": "Label",
-            "variant": null,
-          },
-          {
-            "children": [],
-            "interactions": [],
-            "kind": "native",
-            "localId": "Row[1]/Text[1]",
-            "props": {
-              "text": {
-                "span": {
-                  "end": {
-                    "column": 18,
-                    "line": 17,
-                    "offset": 259,
-                  },
-                  "file": "ds/components/AttributeRow.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 17,
-                    "offset": 248,
-                  },
-                },
-                "value": {
-                  "kind": "prop",
-                  "name": "value",
-                },
-              },
-            },
-            "span": {
-              "end": {
-                "column": 18,
-                "line": 17,
-                "offset": 259,
-              },
-              "file": "ds/components/AttributeRow.dac",
-              "start": {
-                "column": 5,
-                "line": 16,
-                "offset": 232,
-              },
-            },
-            "type": "Text",
-            "variant": "body",
-          },
-        ],
-        "interactions": [],
-        "kind": "primitive",
-        "localId": "Row[1]",
-        "props": {
-          "justify": {
-            "span": {
-              "end": {
-                "column": 21,
-                "line": 10,
-                "offset": 144,
-              },
-              "file": "ds/components/AttributeRow.dac",
-              "start": {
-                "column": 5,
-                "line": 10,
-                "offset": 128,
-              },
-            },
-            "value": {
-              "kind": "enum",
-              "type": "Justify",
-              "value": "between",
-            },
-          },
-          "padding": {
-            "span": {
-              "end": {
-                "column": 16,
-                "line": 11,
-                "offset": 160,
-              },
-              "file": "ds/components/AttributeRow.dac",
-              "start": {
-                "column": 5,
-                "line": 11,
-                "offset": 149,
-              },
-            },
-            "value": {
-              "category": "spacing",
-              "kind": "token",
-              "name": "xs",
-            },
-          },
-        },
-        "span": {
-          "end": {
-            "column": 18,
-            "line": 17,
-            "offset": 259,
-          },
-          "file": "ds/components/AttributeRow.dac",
-          "start": {
-            "column": 3,
-            "line": 9,
-            "offset": 120,
-          },
-        },
-        "type": "Row",
-        "variant": null,
-      },
+      "root": null,
       "slot": null,
       "span": {
         "end": {
-          "column": 18,
-          "line": 17,
-          "offset": 259,
+          "column": 23,
+          "line": 8,
+          "offset": 124,
         },
         "file": "ds/components/AttributeRow.dac",
         "start": {
@@ -489,7 +303,7 @@ exports[`compile > compiles the listing project 1`] = `
     {
       "extends": null,
       "name": "EmptyState",
-      "native": false,
+      "native": true,
       "props": [
         {
           "default": null,
@@ -499,13 +313,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 16,
               "line": 5,
-              "offset": 61,
+              "offset": 68,
             },
             "file": "ds/components/EmptyState.dac",
             "start": {
               "column": 5,
               "line": 5,
-              "offset": 50,
+              "offset": 57,
             },
           },
           "type": {
@@ -520,13 +334,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 15,
               "line": 6,
-              "offset": 76,
+              "offset": 83,
             },
             "file": "ds/components/EmptyState.dac",
             "start": {
               "column": 5,
               "line": 6,
-              "offset": 66,
+              "offset": 73,
             },
           },
           "type": {
@@ -534,180 +348,13 @@ exports[`compile > compiles the listing project 1`] = `
           },
         },
       ],
-      "root": {
-        "children": [
-          {
-            "children": [],
-            "interactions": [],
-            "kind": "native",
-            "localId": "Stack[1]/Text[1]",
-            "props": {
-              "text": {
-                "span": {
-                  "end": {
-                    "column": 18,
-                    "line": 18,
-                    "offset": 341,
-                  },
-                  "file": "ds/components/EmptyState.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 18,
-                    "offset": 330,
-                  },
-                },
-                "value": {
-                  "kind": "prop",
-                  "name": "title",
-                },
-              },
-            },
-            "span": {
-              "end": {
-                "column": 18,
-                "line": 18,
-                "offset": 341,
-              },
-              "file": "ds/components/EmptyState.dac",
-              "start": {
-                "column": 5,
-                "line": 17,
-                "offset": 313,
-              },
-            },
-            "type": "Text",
-            "variant": "title",
-          },
-          {
-            "children": [],
-            "interactions": [],
-            "kind": "native",
-            "localId": "Stack[1]/Text[2]",
-            "props": {
-              "text": {
-                "span": {
-                  "end": {
-                    "column": 17,
-                    "line": 20,
-                    "offset": 372,
-                  },
-                  "file": "ds/components/EmptyState.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 20,
-                    "offset": 362,
-                  },
-                },
-                "value": {
-                  "kind": "prop",
-                  "name": "body",
-                },
-              },
-            },
-            "span": {
-              "end": {
-                "column": 17,
-                "line": 20,
-                "offset": 372,
-              },
-              "file": "ds/components/EmptyState.dac",
-              "start": {
-                "column": 5,
-                "line": 19,
-                "offset": 346,
-              },
-            },
-            "type": "Text",
-            "variant": "body",
-          },
-        ],
-        "interactions": [],
-        "kind": "primitive",
-        "localId": "Stack[1]",
-        "props": {
-          "align": {
-            "span": {
-              "end": {
-                "column": 18,
-                "line": 16,
-                "offset": 308,
-              },
-              "file": "ds/components/EmptyState.dac",
-              "start": {
-                "column": 5,
-                "line": 16,
-                "offset": 295,
-              },
-            },
-            "value": {
-              "kind": "enum",
-              "type": "Align",
-              "value": "center",
-            },
-          },
-          "gap": {
-            "span": {
-              "end": {
-                "column": 12,
-                "line": 14,
-                "offset": 274,
-              },
-              "file": "ds/components/EmptyState.dac",
-              "start": {
-                "column": 5,
-                "line": 14,
-                "offset": 267,
-              },
-            },
-            "value": {
-              "category": "spacing",
-              "kind": "token",
-              "name": "sm",
-            },
-          },
-          "padding": {
-            "span": {
-              "end": {
-                "column": 16,
-                "line": 15,
-                "offset": 290,
-              },
-              "file": "ds/components/EmptyState.dac",
-              "start": {
-                "column": 5,
-                "line": 15,
-                "offset": 279,
-              },
-            },
-            "value": {
-              "category": "spacing",
-              "kind": "token",
-              "name": "lg",
-            },
-          },
-        },
-        "span": {
-          "end": {
-            "column": 17,
-            "line": 20,
-            "offset": 372,
-          },
-          "file": "ds/components/EmptyState.dac",
-          "start": {
-            "column": 3,
-            "line": 13,
-            "offset": 257,
-          },
-        },
-        "type": "Stack",
-        "variant": null,
-      },
+      "root": null,
       "slot": null,
       "span": {
         "end": {
-          "column": 17,
-          "line": 20,
-          "offset": 372,
+          "column": 29,
+          "line": 12,
+          "offset": 261,
         },
         "file": "ds/components/EmptyState.dac",
         "start": {
@@ -724,13 +371,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 48,
               "line": 9,
-              "offset": 175,
+              "offset": 182,
             },
             "file": "ds/components/EmptyState.dac",
             "start": {
               "column": 3,
               "line": 7,
-              "offset": 79,
+              "offset": 86,
             },
           },
           "values": {
@@ -739,13 +386,13 @@ exports[`compile > compiles the listing project 1`] = `
                 "end": {
                   "column": 48,
                   "line": 9,
-                  "offset": 175,
+                  "offset": 182,
                 },
                 "file": "ds/components/EmptyState.dac",
                 "start": {
                   "column": 5,
                   "line": 9,
-                  "offset": 132,
+                  "offset": 139,
                 },
               },
               "value": {
@@ -758,13 +405,13 @@ exports[`compile > compiles the listing project 1`] = `
                 "end": {
                   "column": 28,
                   "line": 8,
-                  "offset": 127,
+                  "offset": 134,
                 },
                 "file": "ds/components/EmptyState.dac",
                 "start": {
                   "column": 5,
                   "line": 8,
-                  "offset": 104,
+                  "offset": 111,
                 },
               },
               "value": {
@@ -781,13 +428,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 29,
               "line": 12,
-              "offset": 254,
+              "offset": 261,
             },
             "file": "ds/components/EmptyState.dac",
             "start": {
               "column": 3,
               "line": 10,
-              "offset": 178,
+              "offset": 185,
             },
           },
           "values": {
@@ -796,13 +443,13 @@ exports[`compile > compiles the listing project 1`] = `
                 "end": {
                   "column": 29,
                   "line": 12,
-                  "offset": 254,
+                  "offset": 261,
                 },
                 "file": "ds/components/EmptyState.dac",
                 "start": {
                   "column": 5,
                   "line": 12,
-                  "offset": 230,
+                  "offset": 237,
                 },
               },
               "value": {
@@ -815,13 +462,13 @@ exports[`compile > compiles the listing project 1`] = `
                 "end": {
                   "column": 29,
                   "line": 11,
-                  "offset": 225,
+                  "offset": 232,
                 },
                 "file": "ds/components/EmptyState.dac",
                 "start": {
                   "column": 5,
                   "line": 11,
-                  "offset": 201,
+                  "offset": 208,
                 },
               },
               "value": {
@@ -836,7 +483,7 @@ exports[`compile > compiles the listing project 1`] = `
     {
       "extends": null,
       "name": "HostCard",
-      "native": false,
+      "native": true,
       "props": [
         {
           "default": null,
@@ -846,13 +493,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 15,
               "line": 5,
-              "offset": 58,
+              "offset": 65,
             },
             "file": "ds/components/HostCard.dac",
             "start": {
               "column": 5,
               "line": 5,
-              "offset": 48,
+              "offset": 55,
             },
           },
           "type": {
@@ -867,13 +514,13 @@ exports[`compile > compiles the listing project 1`] = `
             "end": {
               "column": 16,
               "line": 6,
-              "offset": 74,
+              "offset": 81,
             },
             "file": "ds/components/HostCard.dac",
             "start": {
               "column": 5,
               "line": 6,
-              "offset": 63,
+              "offset": 70,
             },
           },
           "type": {
@@ -881,224 +528,13 @@ exports[`compile > compiles the listing project 1`] = `
           },
         },
       ],
-      "root": {
-        "children": [
-          {
-            "children": [
-              {
-                "children": [],
-                "interactions": [],
-                "kind": "native",
-                "localId": "Row[1]/Stack[1]/Text[1]",
-                "props": {
-                  "text": {
-                    "span": {
-                      "end": {
-                        "column": 19,
-                        "line": 14,
-                        "offset": 186,
-                      },
-                      "file": "ds/components/HostCard.dac",
-                      "start": {
-                        "column": 9,
-                        "line": 14,
-                        "offset": 176,
-                      },
-                    },
-                    "value": {
-                      "kind": "prop",
-                      "name": "name",
-                    },
-                  },
-                },
-                "span": {
-                  "end": {
-                    "column": 19,
-                    "line": 14,
-                    "offset": 186,
-                  },
-                  "file": "ds/components/HostCard.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 13,
-                    "offset": 157,
-                  },
-                },
-                "type": "Text",
-                "variant": "title",
-              },
-              {
-                "children": [],
-                "interactions": [],
-                "kind": "native",
-                "localId": "Row[1]/Stack[1]/Text[2]",
-                "props": {
-                  "text": {
-                    "span": {
-                      "end": {
-                        "column": 20,
-                        "line": 16,
-                        "offset": 225,
-                      },
-                      "file": "ds/components/HostCard.dac",
-                      "start": {
-                        "column": 9,
-                        "line": 16,
-                        "offset": 214,
-                      },
-                    },
-                    "value": {
-                      "kind": "prop",
-                      "name": "since",
-                    },
-                  },
-                },
-                "span": {
-                  "end": {
-                    "column": 20,
-                    "line": 16,
-                    "offset": 225,
-                  },
-                  "file": "ds/components/HostCard.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 15,
-                    "offset": 193,
-                  },
-                },
-                "type": "Text",
-                "variant": "caption",
-              },
-            ],
-            "interactions": [],
-            "kind": "primitive",
-            "localId": "Row[1]/Stack[1]",
-            "props": {
-              "gap": {
-                "span": {
-                  "end": {
-                    "column": 14,
-                    "line": 12,
-                    "offset": 150,
-                  },
-                  "file": "ds/components/HostCard.dac",
-                  "start": {
-                    "column": 7,
-                    "line": 12,
-                    "offset": 143,
-                  },
-                },
-                "value": {
-                  "category": "spacing",
-                  "kind": "token",
-                  "name": "xs",
-                },
-              },
-            },
-            "span": {
-              "end": {
-                "column": 20,
-                "line": 16,
-                "offset": 225,
-              },
-              "file": "ds/components/HostCard.dac",
-              "start": {
-                "column": 5,
-                "line": 11,
-                "offset": 131,
-              },
-            },
-            "type": "Stack",
-            "variant": null,
-          },
-        ],
-        "interactions": [],
-        "kind": "primitive",
-        "localId": "Row[1]",
-        "props": {
-          "align": {
-            "span": {
-              "end": {
-                "column": 18,
-                "line": 10,
-                "offset": 126,
-              },
-              "file": "ds/components/HostCard.dac",
-              "start": {
-                "column": 5,
-                "line": 10,
-                "offset": 113,
-              },
-            },
-            "value": {
-              "kind": "enum",
-              "type": "Align",
-              "value": "center",
-            },
-          },
-          "gap": {
-            "span": {
-              "end": {
-                "column": 12,
-                "line": 8,
-                "offset": 92,
-              },
-              "file": "ds/components/HostCard.dac",
-              "start": {
-                "column": 5,
-                "line": 8,
-                "offset": 85,
-              },
-            },
-            "value": {
-              "category": "spacing",
-              "kind": "token",
-              "name": "md",
-            },
-          },
-          "padding": {
-            "span": {
-              "end": {
-                "column": 16,
-                "line": 9,
-                "offset": 108,
-              },
-              "file": "ds/components/HostCard.dac",
-              "start": {
-                "column": 5,
-                "line": 9,
-                "offset": 97,
-              },
-            },
-            "value": {
-              "category": "spacing",
-              "kind": "token",
-              "name": "md",
-            },
-          },
-        },
-        "span": {
-          "end": {
-            "column": 20,
-            "line": 16,
-            "offset": 225,
-          },
-          "file": "ds/components/HostCard.dac",
-          "start": {
-            "column": 3,
-            "line": 7,
-            "offset": 77,
-          },
-        },
-        "type": "Row",
-        "variant": null,
-      },
+      "root": null,
       "slot": null,
       "span": {
         "end": {
-          "column": 20,
-          "line": 16,
-          "offset": 225,
+          "column": 16,
+          "line": 6,
+          "offset": 81,
         },
         "file": "ds/components/HostCard.dac",
         "start": {
@@ -1843,271 +1279,10 @@ exports[`compile > compiles the listing project 1`] = `
             {
               "children": [
                 {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [
-                            {
-                              "children": [],
-                              "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[1]",
-                              "interactions": [],
-                              "kind": "native",
-                              "props": {
-                                "style": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 17,
-                                      "line": 8,
-                                      "offset": 122,
-                                    },
-                                    "file": "ds/components/Text.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 8,
-                                      "offset": 110,
-                                    },
-                                  },
-                                  "value": {
-                                    "category": "type",
-                                    "kind": "token",
-                                    "name": "title",
-                                  },
-                                },
-                                "text": {
-                                  "from": "instance",
-                                  "span": {
-                                    "end": {
-                                      "column": 26,
-                                      "line": 12,
-                                      "offset": 212,
-                                    },
-                                    "file": "screens/ContactSheet.dac",
-                                    "start": {
-                                      "column": 9,
-                                      "line": 12,
-                                      "offset": 195,
-                                    },
-                                  },
-                                  "value": {
-                                    "kind": "string",
-                                    "value": "Meera Rao",
-                                  },
-                                },
-                              },
-                              "span": {
-                                "end": {
-                                  "column": 19,
-                                  "line": 14,
-                                  "offset": 186,
-                                },
-                                "file": "ds/components/HostCard.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 13,
-                                  "offset": 157,
-                                },
-                              },
-                              "type": "Text",
-                              "variant": "title",
-                            },
-                            {
-                              "children": [],
-                              "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[2]",
-                              "interactions": [],
-                              "kind": "native",
-                              "props": {
-                                "style": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 19,
-                                      "line": 12,
-                                      "offset": 190,
-                                    },
-                                    "file": "ds/components/Text.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 12,
-                                      "offset": 176,
-                                    },
-                                  },
-                                  "value": {
-                                    "category": "type",
-                                    "kind": "token",
-                                    "name": "caption",
-                                  },
-                                },
-                                "text": {
-                                  "from": "instance",
-                                  "span": {
-                                    "end": {
-                                      "column": 33,
-                                      "line": 13,
-                                      "offset": 245,
-                                    },
-                                    "file": "screens/ContactSheet.dac",
-                                    "start": {
-                                      "column": 9,
-                                      "line": 13,
-                                      "offset": 221,
-                                    },
-                                  },
-                                  "value": {
-                                    "kind": "string",
-                                    "value": "Host since 2021",
-                                  },
-                                },
-                              },
-                              "span": {
-                                "end": {
-                                  "column": 20,
-                                  "line": 16,
-                                  "offset": 225,
-                                },
-                                "file": "ds/components/HostCard.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 15,
-                                  "offset": 193,
-                                },
-                              },
-                              "type": "Text",
-                              "variant": "caption",
-                            },
-                          ],
-                          "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]/Stack[1]",
-                          "interactions": [],
-                          "kind": "primitive",
-                          "props": {
-                            "gap": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 14,
-                                  "line": 12,
-                                  "offset": 150,
-                                },
-                                "file": "ds/components/HostCard.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 12,
-                                  "offset": 143,
-                                },
-                              },
-                              "value": {
-                                "category": "spacing",
-                                "kind": "token",
-                                "name": "xs",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 20,
-                              "line": 16,
-                              "offset": 225,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 11,
-                              "offset": 131,
-                            },
-                          },
-                          "type": "Stack",
-                          "variant": null,
-                        },
-                      ],
-                      "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]/Row[1]",
-                      "interactions": [],
-                      "kind": "primitive",
-                      "props": {
-                        "align": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 18,
-                              "line": 10,
-                              "offset": 126,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 10,
-                              "offset": 113,
-                            },
-                          },
-                          "value": {
-                            "kind": "enum",
-                            "type": "Align",
-                            "value": "center",
-                          },
-                        },
-                        "gap": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 12,
-                              "line": 8,
-                              "offset": 92,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 8,
-                              "offset": 85,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "md",
-                          },
-                        },
-                        "padding": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 16,
-                              "line": 9,
-                              "offset": 108,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 9,
-                              "offset": 97,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "md",
-                          },
-                        },
-                      },
-                      "span": {
-                        "end": {
-                          "column": 20,
-                          "line": 16,
-                          "offset": 225,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 3,
-                          "line": 7,
-                          "offset": 77,
-                        },
-                      },
-                      "type": "Row",
-                      "variant": null,
-                    },
-                  ],
+                  "children": [],
                   "id": "ContactSheet:Sheet[1]/children/Stack[1]/HostCard[1]",
                   "interactions": [],
-                  "kind": "composed",
+                  "kind": "native",
                   "props": {
                     "name": {
                       "from": "instance",
@@ -2909,226 +2084,10 @@ exports[`compile > compiles the listing project 1`] = `
             {
               "children": [
                 {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "id": "ListingDetail:attributes/AttributeRow[1]/Row[1]/Label[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "icon": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 18,
-                                  "line": 34,
-                                  "offset": 576,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 34,
-                                  "offset": 567,
-                                },
-                              },
-                              "value": {
-                                "assetKind": "icon",
-                                "kind": "asset",
-                                "name": "bed",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 26,
-                                  "line": 35,
-                                  "offset": 602,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 35,
-                                  "offset": 585,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Bedrooms",
-                              },
-                            },
-                            "tone": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 22,
-                                  "line": 15,
-                                  "offset": 227,
-                                },
-                                "file": "ds/components/AttributeRow.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 15,
-                                  "offset": 212,
-                                },
-                              },
-                              "value": {
-                                "kind": "enum",
-                                "type": "Tone",
-                                "value": "secondary",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 22,
-                              "line": 15,
-                              "offset": 227,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 12,
-                              "offset": 165,
-                            },
-                          },
-                          "type": "Label",
-                          "variant": null,
-                        },
-                        {
-                          "children": [],
-                          "id": "ListingDetail:attributes/AttributeRow[1]/Row[1]/Text[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 16,
-                                  "line": 10,
-                                  "offset": 153,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 10,
-                                  "offset": 142,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "body",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 19,
-                                  "line": 36,
-                                  "offset": 621,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 36,
-                                  "offset": 611,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "2",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 18,
-                              "line": 17,
-                              "offset": 259,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 16,
-                              "offset": 232,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "body",
-                        },
-                      ],
-                      "id": "ListingDetail:attributes/AttributeRow[1]/Row[1]",
-                      "interactions": [],
-                      "kind": "primitive",
-                      "props": {
-                        "justify": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 21,
-                              "line": 10,
-                              "offset": 144,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 10,
-                              "offset": 128,
-                            },
-                          },
-                          "value": {
-                            "kind": "enum",
-                            "type": "Justify",
-                            "value": "between",
-                          },
-                        },
-                        "padding": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 16,
-                              "line": 11,
-                              "offset": 160,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 11,
-                              "offset": 149,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "xs",
-                          },
-                        },
-                      },
-                      "span": {
-                        "end": {
-                          "column": 18,
-                          "line": 17,
-                          "offset": 259,
-                        },
-                        "file": "ds/components/AttributeRow.dac",
-                        "start": {
-                          "column": 3,
-                          "line": 9,
-                          "offset": 120,
-                        },
-                      },
-                      "type": "Row",
-                      "variant": null,
-                    },
-                  ],
+                  "children": [],
                   "id": "ListingDetail:attributes/AttributeRow[1]",
                   "interactions": [],
-                  "kind": "composed",
+                  "kind": "native",
                   "props": {
                     "badge": {
                       "from": "default",
@@ -3136,13 +2095,13 @@ exports[`compile > compiles the listing project 1`] = `
                         "end": {
                           "column": 23,
                           "line": 8,
-                          "offset": 117,
+                          "offset": 124,
                         },
                         "file": "ds/components/AttributeRow.dac",
                         "start": {
                           "column": 5,
                           "line": 8,
-                          "offset": 99,
+                          "offset": 106,
                         },
                       },
                       "value": {
@@ -3228,226 +2187,10 @@ exports[`compile > compiles the listing project 1`] = `
                   "variant": null,
                 },
                 {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "id": "ListingDetail:attributes/AttributeRow[2]/Row[1]/Label[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "icon": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 19,
-                                  "line": 38,
-                                  "offset": 659,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 38,
-                                  "offset": 649,
-                                },
-                              },
-                              "value": {
-                                "assetKind": "icon",
-                                "kind": "asset",
-                                "name": "area",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 22,
-                                  "line": 39,
-                                  "offset": 681,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 39,
-                                  "offset": 668,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Area",
-                              },
-                            },
-                            "tone": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 22,
-                                  "line": 15,
-                                  "offset": 227,
-                                },
-                                "file": "ds/components/AttributeRow.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 15,
-                                  "offset": 212,
-                                },
-                              },
-                              "value": {
-                                "kind": "enum",
-                                "type": "Tone",
-                                "value": "secondary",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 22,
-                              "line": 15,
-                              "offset": 227,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 12,
-                              "offset": 165,
-                            },
-                          },
-                          "type": "Label",
-                          "variant": null,
-                        },
-                        {
-                          "children": [],
-                          "id": "ListingDetail:attributes/AttributeRow[2]/Row[1]/Text[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 16,
-                                  "line": 10,
-                                  "offset": 153,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 10,
-                                  "offset": 142,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "body",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 27,
-                                  "line": 40,
-                                  "offset": 708,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 40,
-                                  "offset": 690,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "950 sq ft",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 18,
-                              "line": 17,
-                              "offset": 259,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 16,
-                              "offset": 232,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "body",
-                        },
-                      ],
-                      "id": "ListingDetail:attributes/AttributeRow[2]/Row[1]",
-                      "interactions": [],
-                      "kind": "primitive",
-                      "props": {
-                        "justify": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 21,
-                              "line": 10,
-                              "offset": 144,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 10,
-                              "offset": 128,
-                            },
-                          },
-                          "value": {
-                            "kind": "enum",
-                            "type": "Justify",
-                            "value": "between",
-                          },
-                        },
-                        "padding": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 16,
-                              "line": 11,
-                              "offset": 160,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 11,
-                              "offset": 149,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "xs",
-                          },
-                        },
-                      },
-                      "span": {
-                        "end": {
-                          "column": 18,
-                          "line": 17,
-                          "offset": 259,
-                        },
-                        "file": "ds/components/AttributeRow.dac",
-                        "start": {
-                          "column": 3,
-                          "line": 9,
-                          "offset": 120,
-                        },
-                      },
-                      "type": "Row",
-                      "variant": null,
-                    },
-                  ],
+                  "children": [],
                   "id": "ListingDetail:attributes/AttributeRow[2]",
                   "interactions": [],
-                  "kind": "composed",
+                  "kind": "native",
                   "props": {
                     "badge": {
                       "from": "instance",
@@ -3548,226 +2291,10 @@ exports[`compile > compiles the listing project 1`] = `
                   "variant": null,
                 },
                 {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "id": "ListingDetail:attributes/AttributeRow[3]/Row[1]/Label[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "icon": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 23,
-                                  "line": 43,
-                                  "offset": 771,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 43,
-                                  "offset": 757,
-                                },
-                              },
-                              "value": {
-                                "assetKind": "icon",
-                                "kind": "asset",
-                                "name": "calendar",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 32,
-                                  "line": 44,
-                                  "offset": 803,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 44,
-                                  "offset": 780,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Available from",
-                              },
-                            },
-                            "tone": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 22,
-                                  "line": 15,
-                                  "offset": 227,
-                                },
-                                "file": "ds/components/AttributeRow.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 15,
-                                  "offset": 212,
-                                },
-                              },
-                              "value": {
-                                "kind": "enum",
-                                "type": "Tone",
-                                "value": "secondary",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 22,
-                              "line": 15,
-                              "offset": 227,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 12,
-                              "offset": 165,
-                            },
-                          },
-                          "type": "Label",
-                          "variant": null,
-                        },
-                        {
-                          "children": [],
-                          "id": "ListingDetail:attributes/AttributeRow[3]/Row[1]/Text[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 16,
-                                  "line": 10,
-                                  "offset": 153,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 10,
-                                  "offset": 142,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "body",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 23,
-                                  "line": 45,
-                                  "offset": 826,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 9,
-                                  "line": 45,
-                                  "offset": 812,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "1 Dec",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 18,
-                              "line": 17,
-                              "offset": 259,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 16,
-                              "offset": 232,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "body",
-                        },
-                      ],
-                      "id": "ListingDetail:attributes/AttributeRow[3]/Row[1]",
-                      "interactions": [],
-                      "kind": "primitive",
-                      "props": {
-                        "justify": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 21,
-                              "line": 10,
-                              "offset": 144,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 10,
-                              "offset": 128,
-                            },
-                          },
-                          "value": {
-                            "kind": "enum",
-                            "type": "Justify",
-                            "value": "between",
-                          },
-                        },
-                        "padding": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 16,
-                              "line": 11,
-                              "offset": 160,
-                            },
-                            "file": "ds/components/AttributeRow.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 11,
-                              "offset": 149,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "xs",
-                          },
-                        },
-                      },
-                      "span": {
-                        "end": {
-                          "column": 18,
-                          "line": 17,
-                          "offset": 259,
-                        },
-                        "file": "ds/components/AttributeRow.dac",
-                        "start": {
-                          "column": 3,
-                          "line": 9,
-                          "offset": 120,
-                        },
-                      },
-                      "type": "Row",
-                      "variant": null,
-                    },
-                  ],
+                  "children": [],
                   "id": "ListingDetail:attributes/AttributeRow[3]",
                   "interactions": [],
-                  "kind": "composed",
+                  "kind": "native",
                   "props": {
                     "badge": {
                       "from": "default",
@@ -3775,13 +2302,13 @@ exports[`compile > compiles the listing project 1`] = `
                         "end": {
                           "column": 23,
                           "line": 8,
-                          "offset": 117,
+                          "offset": 124,
                         },
                         "file": "ds/components/AttributeRow.dac",
                         "start": {
                           "column": 5,
                           "line": 8,
-                          "offset": 99,
+                          "offset": 106,
                         },
                       },
                       "value": {
@@ -3909,226 +2436,10 @@ exports[`compile > compiles the listing project 1`] = `
                   "value": {
                     "component": "EmptyState",
                     "element": {
-                      "children": [
-                        {
-                          "children": [
-                            {
-                              "children": [],
-                              "id": "ListingDetail:attributes#empty/Stack[1]/Text[1]",
-                              "interactions": [],
-                              "kind": "native",
-                              "props": {
-                                "style": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 17,
-                                      "line": 8,
-                                      "offset": 122,
-                                    },
-                                    "file": "ds/components/Text.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 8,
-                                      "offset": 110,
-                                    },
-                                  },
-                                  "value": {
-                                    "category": "type",
-                                    "kind": "token",
-                                    "name": "title",
-                                  },
-                                },
-                                "text": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 28,
-                                      "line": 8,
-                                      "offset": 127,
-                                    },
-                                    "file": "ds/components/EmptyState.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 8,
-                                      "offset": 104,
-                                    },
-                                  },
-                                  "value": {
-                                    "kind": "string",
-                                    "value": "No details yet",
-                                  },
-                                },
-                              },
-                              "span": {
-                                "end": {
-                                  "column": 18,
-                                  "line": 18,
-                                  "offset": 341,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 17,
-                                  "offset": 313,
-                                },
-                              },
-                              "type": "Text",
-                              "variant": "title",
-                            },
-                            {
-                              "children": [],
-                              "id": "ListingDetail:attributes#empty/Stack[1]/Text[2]",
-                              "interactions": [],
-                              "kind": "native",
-                              "props": {
-                                "style": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 16,
-                                      "line": 10,
-                                      "offset": 153,
-                                    },
-                                    "file": "ds/components/Text.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 10,
-                                      "offset": 142,
-                                    },
-                                  },
-                                  "value": {
-                                    "category": "type",
-                                    "kind": "token",
-                                    "name": "body",
-                                  },
-                                },
-                                "text": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 48,
-                                      "line": 9,
-                                      "offset": 175,
-                                    },
-                                    "file": "ds/components/EmptyState.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 9,
-                                      "offset": 132,
-                                    },
-                                  },
-                                  "value": {
-                                    "kind": "string",
-                                    "value": "The host has not added any details.",
-                                  },
-                                },
-                              },
-                              "span": {
-                                "end": {
-                                  "column": 17,
-                                  "line": 20,
-                                  "offset": 372,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 19,
-                                  "offset": 346,
-                                },
-                              },
-                              "type": "Text",
-                              "variant": "body",
-                            },
-                          ],
-                          "id": "ListingDetail:attributes#empty/Stack[1]",
-                          "interactions": [],
-                          "kind": "primitive",
-                          "props": {
-                            "align": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 18,
-                                  "line": 16,
-                                  "offset": 308,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 16,
-                                  "offset": 295,
-                                },
-                              },
-                              "value": {
-                                "kind": "enum",
-                                "type": "Align",
-                                "value": "center",
-                              },
-                            },
-                            "gap": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 12,
-                                  "line": 14,
-                                  "offset": 274,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 14,
-                                  "offset": 267,
-                                },
-                              },
-                              "value": {
-                                "category": "spacing",
-                                "kind": "token",
-                                "name": "sm",
-                              },
-                            },
-                            "padding": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 16,
-                                  "line": 15,
-                                  "offset": 290,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 15,
-                                  "offset": 279,
-                                },
-                              },
-                              "value": {
-                                "category": "spacing",
-                                "kind": "token",
-                                "name": "lg",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 17,
-                              "line": 20,
-                              "offset": 372,
-                            },
-                            "file": "ds/components/EmptyState.dac",
-                            "start": {
-                              "column": 3,
-                              "line": 13,
-                              "offset": 257,
-                            },
-                          },
-                          "type": "Stack",
-                          "variant": null,
-                        },
-                      ],
+                      "children": [],
                       "id": "ListingDetail:attributes#empty",
                       "interactions": [],
-                      "kind": "composed",
+                      "kind": "native",
                       "props": {
                         "body": {
                           "from": "variant",
@@ -4136,13 +2447,13 @@ exports[`compile > compiles the listing project 1`] = `
                             "end": {
                               "column": 48,
                               "line": 9,
-                              "offset": 175,
+                              "offset": 182,
                             },
                             "file": "ds/components/EmptyState.dac",
                             "start": {
                               "column": 5,
                               "line": 9,
-                              "offset": 132,
+                              "offset": 139,
                             },
                           },
                           "value": {
@@ -4156,13 +2467,13 @@ exports[`compile > compiles the listing project 1`] = `
                             "end": {
                               "column": 28,
                               "line": 8,
-                              "offset": 127,
+                              "offset": 134,
                             },
                             "file": "ds/components/EmptyState.dac",
                             "start": {
                               "column": 5,
                               "line": 8,
-                              "offset": 104,
+                              "offset": 111,
                             },
                           },
                           "value": {
@@ -4230,271 +2541,10 @@ exports[`compile > compiles the listing project 1`] = `
               "variant": null,
             },
             {
-              "children": [
-                {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 17,
-                                  "line": 8,
-                                  "offset": 122,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 8,
-                                  "offset": 110,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "title",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 24,
-                                  "line": 47,
-                                  "offset": 863,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 47,
-                                  "offset": 846,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Meera Rao",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 19,
-                              "line": 14,
-                              "offset": 186,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 7,
-                              "line": 13,
-                              "offset": 157,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "title",
-                        },
-                        {
-                          "children": [],
-                          "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[2]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 19,
-                                  "line": 12,
-                                  "offset": 190,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 12,
-                                  "offset": 176,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "caption",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 31,
-                                  "line": 48,
-                                  "offset": 894,
-                                },
-                                "file": "screens/ListingDetail.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 48,
-                                  "offset": 870,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Host since 2021",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 20,
-                              "line": 16,
-                              "offset": 225,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 7,
-                              "line": 15,
-                              "offset": 193,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "caption",
-                        },
-                      ],
-                      "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]",
-                      "interactions": [],
-                      "kind": "primitive",
-                      "props": {
-                        "gap": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 14,
-                              "line": 12,
-                              "offset": 150,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 7,
-                              "line": 12,
-                              "offset": 143,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "xs",
-                          },
-                        },
-                      },
-                      "span": {
-                        "end": {
-                          "column": 20,
-                          "line": 16,
-                          "offset": 225,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 11,
-                          "offset": 131,
-                        },
-                      },
-                      "type": "Stack",
-                      "variant": null,
-                    },
-                  ],
-                  "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]",
-                  "interactions": [],
-                  "kind": "primitive",
-                  "props": {
-                    "align": {
-                      "from": "instance",
-                      "span": {
-                        "end": {
-                          "column": 18,
-                          "line": 10,
-                          "offset": 126,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 10,
-                          "offset": 113,
-                        },
-                      },
-                      "value": {
-                        "kind": "enum",
-                        "type": "Align",
-                        "value": "center",
-                      },
-                    },
-                    "gap": {
-                      "from": "instance",
-                      "span": {
-                        "end": {
-                          "column": 12,
-                          "line": 8,
-                          "offset": 92,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 8,
-                          "offset": 85,
-                        },
-                      },
-                      "value": {
-                        "category": "spacing",
-                        "kind": "token",
-                        "name": "md",
-                      },
-                    },
-                    "padding": {
-                      "from": "instance",
-                      "span": {
-                        "end": {
-                          "column": 16,
-                          "line": 9,
-                          "offset": 108,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 9,
-                          "offset": 97,
-                        },
-                      },
-                      "value": {
-                        "category": "spacing",
-                        "kind": "token",
-                        "name": "md",
-                      },
-                    },
-                  },
-                  "span": {
-                    "end": {
-                      "column": 20,
-                      "line": 16,
-                      "offset": 225,
-                    },
-                    "file": "ds/components/HostCard.dac",
-                    "start": {
-                      "column": 3,
-                      "line": 7,
-                      "offset": 77,
-                    },
-                  },
-                  "type": "Row",
-                  "variant": null,
-                },
-              ],
+              "children": [],
               "id": "ListingDetail:Stack[1]/HostCard[1]",
               "interactions": [],
-              "kind": "composed",
+              "kind": "native",
               "props": {
                 "name": {
                   "from": "instance",
@@ -5324,226 +3374,10 @@ exports[`compile > compiles the listing project 1`] = `
                   "value": {
                     "component": "EmptyState",
                     "element": {
-                      "children": [
-                        {
-                          "children": [
-                            {
-                              "children": [],
-                              "id": "ListingDetail:attributes#empty/Stack[1]/Text[1]",
-                              "interactions": [],
-                              "kind": "native",
-                              "props": {
-                                "style": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 17,
-                                      "line": 8,
-                                      "offset": 122,
-                                    },
-                                    "file": "ds/components/Text.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 8,
-                                      "offset": 110,
-                                    },
-                                  },
-                                  "value": {
-                                    "category": "type",
-                                    "kind": "token",
-                                    "name": "title",
-                                  },
-                                },
-                                "text": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 28,
-                                      "line": 8,
-                                      "offset": 127,
-                                    },
-                                    "file": "ds/components/EmptyState.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 8,
-                                      "offset": 104,
-                                    },
-                                  },
-                                  "value": {
-                                    "kind": "string",
-                                    "value": "No details yet",
-                                  },
-                                },
-                              },
-                              "span": {
-                                "end": {
-                                  "column": 18,
-                                  "line": 18,
-                                  "offset": 341,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 17,
-                                  "offset": 313,
-                                },
-                              },
-                              "type": "Text",
-                              "variant": "title",
-                            },
-                            {
-                              "children": [],
-                              "id": "ListingDetail:attributes#empty/Stack[1]/Text[2]",
-                              "interactions": [],
-                              "kind": "native",
-                              "props": {
-                                "style": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 16,
-                                      "line": 10,
-                                      "offset": 153,
-                                    },
-                                    "file": "ds/components/Text.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 10,
-                                      "offset": 142,
-                                    },
-                                  },
-                                  "value": {
-                                    "category": "type",
-                                    "kind": "token",
-                                    "name": "body",
-                                  },
-                                },
-                                "text": {
-                                  "from": "variant",
-                                  "span": {
-                                    "end": {
-                                      "column": 48,
-                                      "line": 9,
-                                      "offset": 175,
-                                    },
-                                    "file": "ds/components/EmptyState.dac",
-                                    "start": {
-                                      "column": 5,
-                                      "line": 9,
-                                      "offset": 132,
-                                    },
-                                  },
-                                  "value": {
-                                    "kind": "string",
-                                    "value": "The host has not added any details.",
-                                  },
-                                },
-                              },
-                              "span": {
-                                "end": {
-                                  "column": 17,
-                                  "line": 20,
-                                  "offset": 372,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 19,
-                                  "offset": 346,
-                                },
-                              },
-                              "type": "Text",
-                              "variant": "body",
-                            },
-                          ],
-                          "id": "ListingDetail:attributes#empty/Stack[1]",
-                          "interactions": [],
-                          "kind": "primitive",
-                          "props": {
-                            "align": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 18,
-                                  "line": 16,
-                                  "offset": 308,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 16,
-                                  "offset": 295,
-                                },
-                              },
-                              "value": {
-                                "kind": "enum",
-                                "type": "Align",
-                                "value": "center",
-                              },
-                            },
-                            "gap": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 12,
-                                  "line": 14,
-                                  "offset": 274,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 14,
-                                  "offset": 267,
-                                },
-                              },
-                              "value": {
-                                "category": "spacing",
-                                "kind": "token",
-                                "name": "sm",
-                              },
-                            },
-                            "padding": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 16,
-                                  "line": 15,
-                                  "offset": 290,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 15,
-                                  "offset": 279,
-                                },
-                              },
-                              "value": {
-                                "category": "spacing",
-                                "kind": "token",
-                                "name": "lg",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 17,
-                              "line": 20,
-                              "offset": 372,
-                            },
-                            "file": "ds/components/EmptyState.dac",
-                            "start": {
-                              "column": 3,
-                              "line": 13,
-                              "offset": 257,
-                            },
-                          },
-                          "type": "Stack",
-                          "variant": null,
-                        },
-                      ],
+                      "children": [],
                       "id": "ListingDetail:attributes#empty",
                       "interactions": [],
-                      "kind": "composed",
+                      "kind": "native",
                       "props": {
                         "body": {
                           "from": "variant",
@@ -5551,13 +3385,13 @@ exports[`compile > compiles the listing project 1`] = `
                             "end": {
                               "column": 48,
                               "line": 9,
-                              "offset": 175,
+                              "offset": 182,
                             },
                             "file": "ds/components/EmptyState.dac",
                             "start": {
                               "column": 5,
                               "line": 9,
-                              "offset": 132,
+                              "offset": 139,
                             },
                           },
                           "value": {
@@ -5571,13 +3405,13 @@ exports[`compile > compiles the listing project 1`] = `
                             "end": {
                               "column": 28,
                               "line": 8,
-                              "offset": 127,
+                              "offset": 134,
                             },
                             "file": "ds/components/EmptyState.dac",
                             "start": {
                               "column": 5,
                               "line": 8,
-                              "offset": 104,
+                              "offset": 111,
                             },
                           },
                           "value": {
@@ -5645,271 +3479,10 @@ exports[`compile > compiles the listing project 1`] = `
               "variant": null,
             },
             {
-              "children": [
-                {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 17,
-                                  "line": 8,
-                                  "offset": 122,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 8,
-                                  "offset": 110,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "title",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 24,
-                                  "line": 32,
-                                  "offset": 546,
-                                },
-                                "file": "screens/ListingDetail.empty.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 32,
-                                  "offset": 529,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Meera Rao",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 19,
-                              "line": 14,
-                              "offset": 186,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 7,
-                              "line": 13,
-                              "offset": 157,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "title",
-                        },
-                        {
-                          "children": [],
-                          "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]/Text[2]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 19,
-                                  "line": 12,
-                                  "offset": 190,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 12,
-                                  "offset": 176,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "caption",
-                              },
-                            },
-                            "text": {
-                              "from": "instance",
-                              "span": {
-                                "end": {
-                                  "column": 31,
-                                  "line": 33,
-                                  "offset": 577,
-                                },
-                                "file": "screens/ListingDetail.empty.dac",
-                                "start": {
-                                  "column": 7,
-                                  "line": 33,
-                                  "offset": 553,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Host since 2021",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 20,
-                              "line": 16,
-                              "offset": 225,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 7,
-                              "line": 15,
-                              "offset": 193,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "caption",
-                        },
-                      ],
-                      "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]/Stack[1]",
-                      "interactions": [],
-                      "kind": "primitive",
-                      "props": {
-                        "gap": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 14,
-                              "line": 12,
-                              "offset": 150,
-                            },
-                            "file": "ds/components/HostCard.dac",
-                            "start": {
-                              "column": 7,
-                              "line": 12,
-                              "offset": 143,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "xs",
-                          },
-                        },
-                      },
-                      "span": {
-                        "end": {
-                          "column": 20,
-                          "line": 16,
-                          "offset": 225,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 11,
-                          "offset": 131,
-                        },
-                      },
-                      "type": "Stack",
-                      "variant": null,
-                    },
-                  ],
-                  "id": "ListingDetail:Stack[1]/HostCard[1]/Row[1]",
-                  "interactions": [],
-                  "kind": "primitive",
-                  "props": {
-                    "align": {
-                      "from": "instance",
-                      "span": {
-                        "end": {
-                          "column": 18,
-                          "line": 10,
-                          "offset": 126,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 10,
-                          "offset": 113,
-                        },
-                      },
-                      "value": {
-                        "kind": "enum",
-                        "type": "Align",
-                        "value": "center",
-                      },
-                    },
-                    "gap": {
-                      "from": "instance",
-                      "span": {
-                        "end": {
-                          "column": 12,
-                          "line": 8,
-                          "offset": 92,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 8,
-                          "offset": 85,
-                        },
-                      },
-                      "value": {
-                        "category": "spacing",
-                        "kind": "token",
-                        "name": "md",
-                      },
-                    },
-                    "padding": {
-                      "from": "instance",
-                      "span": {
-                        "end": {
-                          "column": 16,
-                          "line": 9,
-                          "offset": 108,
-                        },
-                        "file": "ds/components/HostCard.dac",
-                        "start": {
-                          "column": 5,
-                          "line": 9,
-                          "offset": 97,
-                        },
-                      },
-                      "value": {
-                        "category": "spacing",
-                        "kind": "token",
-                        "name": "md",
-                      },
-                    },
-                  },
-                  "span": {
-                    "end": {
-                      "column": 20,
-                      "line": 16,
-                      "offset": 225,
-                    },
-                    "file": "ds/components/HostCard.dac",
-                    "start": {
-                      "column": 3,
-                      "line": 7,
-                      "offset": 77,
-                    },
-                  },
-                  "type": "Row",
-                  "variant": null,
-                },
-              ],
+              "children": [],
               "id": "ListingDetail:Stack[1]/HostCard[1]",
               "interactions": [],
-              "kind": "composed",
+              "kind": "native",
               "props": {
                 "name": {
                   "from": "instance",
@@ -7284,226 +4857,10 @@ exports[`compile > compiles the listing project 1`] = `
               "value": {
                 "component": "EmptyState",
                 "element": {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "id": "ListingList:List[1]#empty/Stack[1]/Text[1]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 17,
-                                  "line": 8,
-                                  "offset": 122,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 8,
-                                  "offset": 110,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "title",
-                              },
-                            },
-                            "text": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 29,
-                                  "line": 11,
-                                  "offset": 225,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 11,
-                                  "offset": 201,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "No listings yet",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 18,
-                              "line": 18,
-                              "offset": 341,
-                            },
-                            "file": "ds/components/EmptyState.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 17,
-                              "offset": 313,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "title",
-                        },
-                        {
-                          "children": [],
-                          "id": "ListingList:List[1]#empty/Stack[1]/Text[2]",
-                          "interactions": [],
-                          "kind": "native",
-                          "props": {
-                            "style": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 16,
-                                  "line": 10,
-                                  "offset": 153,
-                                },
-                                "file": "ds/components/Text.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 10,
-                                  "offset": 142,
-                                },
-                              },
-                              "value": {
-                                "category": "type",
-                                "kind": "token",
-                                "name": "body",
-                              },
-                            },
-                            "text": {
-                              "from": "variant",
-                              "span": {
-                                "end": {
-                                  "column": 29,
-                                  "line": 12,
-                                  "offset": 254,
-                                },
-                                "file": "ds/components/EmptyState.dac",
-                                "start": {
-                                  "column": 5,
-                                  "line": 12,
-                                  "offset": 230,
-                                },
-                              },
-                              "value": {
-                                "kind": "string",
-                                "value": "Check back soon.",
-                              },
-                            },
-                          },
-                          "span": {
-                            "end": {
-                              "column": 17,
-                              "line": 20,
-                              "offset": 372,
-                            },
-                            "file": "ds/components/EmptyState.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 19,
-                              "offset": 346,
-                            },
-                          },
-                          "type": "Text",
-                          "variant": "body",
-                        },
-                      ],
-                      "id": "ListingList:List[1]#empty/Stack[1]",
-                      "interactions": [],
-                      "kind": "primitive",
-                      "props": {
-                        "align": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 18,
-                              "line": 16,
-                              "offset": 308,
-                            },
-                            "file": "ds/components/EmptyState.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 16,
-                              "offset": 295,
-                            },
-                          },
-                          "value": {
-                            "kind": "enum",
-                            "type": "Align",
-                            "value": "center",
-                          },
-                        },
-                        "gap": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 12,
-                              "line": 14,
-                              "offset": 274,
-                            },
-                            "file": "ds/components/EmptyState.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 14,
-                              "offset": 267,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "sm",
-                          },
-                        },
-                        "padding": {
-                          "from": "instance",
-                          "span": {
-                            "end": {
-                              "column": 16,
-                              "line": 15,
-                              "offset": 290,
-                            },
-                            "file": "ds/components/EmptyState.dac",
-                            "start": {
-                              "column": 5,
-                              "line": 15,
-                              "offset": 279,
-                            },
-                          },
-                          "value": {
-                            "category": "spacing",
-                            "kind": "token",
-                            "name": "lg",
-                          },
-                        },
-                      },
-                      "span": {
-                        "end": {
-                          "column": 17,
-                          "line": 20,
-                          "offset": 372,
-                        },
-                        "file": "ds/components/EmptyState.dac",
-                        "start": {
-                          "column": 3,
-                          "line": 13,
-                          "offset": 257,
-                        },
-                      },
-                      "type": "Stack",
-                      "variant": null,
-                    },
-                  ],
+                  "children": [],
                   "id": "ListingList:List[1]#empty",
                   "interactions": [],
-                  "kind": "composed",
+                  "kind": "native",
                   "props": {
                     "body": {
                       "from": "variant",
@@ -7511,13 +4868,13 @@ exports[`compile > compiles the listing project 1`] = `
                         "end": {
                           "column": 29,
                           "line": 12,
-                          "offset": 254,
+                          "offset": 261,
                         },
                         "file": "ds/components/EmptyState.dac",
                         "start": {
                           "column": 5,
                           "line": 12,
-                          "offset": 230,
+                          "offset": 237,
                         },
                       },
                       "value": {
@@ -7531,13 +4888,13 @@ exports[`compile > compiles the listing project 1`] = `
                         "end": {
                           "column": 29,
                           "line": 11,
-                          "offset": 225,
+                          "offset": 232,
                         },
                         "file": "ds/components/EmptyState.dac",
                         "start": {
                           "column": 5,
                           "line": 11,
-                          "offset": 201,
+                          "offset": 208,
                         },
                       },
                       "value": {

@@ -1,16 +1,6 @@
 use acme-ds@3.2
 
-component HostCard
+component HostCard native
   props
     name: Text
     since: Text
-  Row
-    gap: md
-    padding: md
-    align: center
-    Stack
-      gap: xs
-      Text.title
-        text: name
-      Text.caption
-        text: since

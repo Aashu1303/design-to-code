@@ -1,0 +1,175 @@
+{
+  "version": "1",
+  "components": {
+    "AttributeRow": {
+      "key": "placeholder-AttributeRow",
+      "variants": {},
+      "props": {
+        "label": {
+          "name": "Label#sample:0",
+          "kind": "text"
+        },
+        "value": {
+          "name": "Value#sample:0",
+          "kind": "text"
+        },
+        "badge": {
+          "name": "Badge#sample:0",
+          "kind": "text"
+        }
+      }
+    },
+    "Button": {
+      "key": "placeholder-Button",
+      "variants": {
+        "primary": {
+          "properties": {
+            "Tone": "primary"
+          }
+        },
+        "secondary": {
+          "properties": {
+            "Tone": "secondary"
+          }
+        },
+        "ghost": {
+          "properties": {
+            "Tone": "ghost"
+          }
+        }
+      },
+      "props": {
+        "label": {
+          "name": "Label#sample:0",
+          "kind": "text"
+        },
+        "tone": {
+          "name": "Tone",
+          "kind": "variant"
+        }
+      }
+    },
+    "EmptyState": {
+      "key": "placeholder-EmptyState",
+      "variants": {
+        "noAttributes": {
+          "properties": {}
+        },
+        "noListings": {
+          "properties": {}
+        }
+      },
+      "props": {
+        "title": {
+          "name": "Title#sample:0",
+          "kind": "text"
+        },
+        "body": {
+          "name": "Body#sample:0",
+          "kind": "text"
+        }
+      }
+    },
+    "HostCard": {
+      "key": "placeholder-HostCard",
+      "variants": {},
+      "props": {
+        "name": {
+          "name": "Name#sample:0",
+          "kind": "text"
+        },
+        "since": {
+          "name": "Since#sample:0",
+          "kind": "text"
+        }
+      }
+    },
+    "IconButton": {
+      "key": "placeholder-IconButton",
+      "variants": {},
+      "props": {}
+    },
+    "ImagePager": {
+      "key": "placeholder-ImagePager",
+      "variants": {},
+      "props": {
+        "scroll": {
+          "name": "Scroll",
+          "kind": "variant"
+        },
+        "snap": {
+          "name": "Snap#sample:0",
+          "kind": "boolean"
+        }
+      }
+    },
+    "Label": {
+      "key": "placeholder-Label",
+      "variants": {},
+      "props": {
+        "text": {
+          "name": "Text#sample:0",
+          "kind": "text"
+        },
+        "tone": {
+          "name": "Tone",
+          "kind": "variant"
+        }
+      }
+    },
+    "NavBar": {
+      "key": "placeholder-NavBar",
+      "variants": {},
+      "props": {
+        "title": {
+          "name": "Title#sample:0",
+          "kind": "text"
+        },
+        "leading": {
+          "name": "Leading",
+          "kind": "variant"
+        }
+      }
+    },
+    "Sheet": {
+      "key": "placeholder-Sheet",
+      "variants": {},
+      "props": {
+        "title": {
+          "name": "Title#sample:0",
+          "kind": "text"
+        }
+      }
+    },
+    "Text": {
+      "key": "placeholder-Text",
+      "variants": {
+        "title": {
+          "properties": {
+            "Style": "title"
+          }
+        },
+        "body": {
+          "properties": {
+            "Style": "body"
+          }
+        },
+        "caption": {
+          "properties": {
+            "Style": "caption"
+          }
+        }
+      },
+      "props": {
+        "text": {
+          "name": "Text#sample:0",
+          "kind": "text"
+        },
+        "style": {
+          "name": "Style",
+          "kind": "variant"
+        }
+      }
+    }
+  }
+}

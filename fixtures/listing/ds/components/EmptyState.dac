@@ -1,6 +1,6 @@
 use acme-ds@3.2
 
-component EmptyState
+component EmptyState native
   props
     title: Text
     body: Text
@@ -10,11 +10,3 @@ component EmptyState
   variant noListings
     title: "No listings yet"
     body: "Check back soon."
-  Stack
-    gap: sm
-    padding: lg
-    align: center
-    Text.title
-      text: title
-    Text.body
-      text: body
