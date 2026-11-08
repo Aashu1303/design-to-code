@@ -24,11 +24,21 @@ const font: FontName = { family: 'Inter', style: 'Regular' };
 export const placeholderFont = font;
 
 // All document mutations go through the supplied API; no global Figma state.
-export function buildFrames(
+export interface FrameJob {
+  name: string;
+  profile: ir.Profile;
+  elements: ir.Element[];
+  x?: number;
+  y?: number;
+  data?: Record<string, string>;
+  existing?: FrameNode;
+}
+
+export function buildFrameJobs(
   api: FrameApi,
   page: Pick<PageNode, 'appendChild'>,
   bundle: Bundle,
-  screens: string[],
+  jobs: FrameJob[],
   variables: Variable[] = [],
   instanceFor?: InstanceFactory,
 ): BuildReport {
@@ -380,19 +390,11 @@ export function buildFrames(
       warn('Scroll snapping is not represented by Figma auto layout.');
     return node;
   };
-  let x = 0;
   try {
-    for (const screen of bundle.ir.screens.filter((s) =>
-      screens.includes(s.name),
-    )) {
-      for (const profile of bundle.ir.profiles.filter(
-        (p) =>
-          bundle.profiles.includes(p.name) && screen.targets.includes(p.name),
-      )) {
-        const frame = createFrame();
-        page.appendChild(frame);
-        report.frames.push(frame);
-        frame.name = `${screen.name} · ${profile.name}`;
+    for (const job of jobs) {
+      const { profile } = job;
+      const configure = (frame: FrameNode) => {
+        frame.name = job.name;
         frame.layoutMode = 'VERTICAL';
         frame.resize(profile.viewport.width, profile.viewport.height);
         frame.layoutSizingHorizontal = 'FIXED';
@@ -404,10 +406,25 @@ export function buildFrames(
         frame.paddingBottom = profile.safeArea.bottom;
         frame.paddingLeft = profile.safeArea.leading;
         frame.paddingRight = profile.safeArea.trailing;
-        frame.x = x;
-        x += profile.viewport.width + 80;
-        for (const el of screen.elements) element(el, frame, false);
+      };
+      // An existing frame keeps its node and position; contents swap in only after the new tree built.
+      const frame = job.existing ?? createFrame();
+      const target = job.existing ? createFrame() : frame;
+      if (!job.existing) page.appendChild(frame);
+      configure(target);
+      for (const el of job.elements) element(el, target, false);
+      if (job.existing) {
+        for (const child of [...frame.children]) child.remove();
+        for (const child of [...target.children]) frame.appendChild(child);
+        target.remove();
+        configure(frame);
+      } else {
+        if (job.x !== undefined) frame.x = job.x;
+        if (job.y !== undefined) frame.y = job.y;
       }
+      for (const [key, value] of Object.entries(job.data ?? {}))
+        frame.setPluginData(key, value);
+      report.frames.push(frame);
     }
   } catch (error) {
     for (const node of created.reverse()) if (!node.removed) node.remove();
@@ -415,6 +432,34 @@ export function buildFrames(
   }
   report.bound = [...bound].sort();
   return report;
+}
+
+export function buildFrames(
+  api: FrameApi,
+  page: Pick<PageNode, 'appendChild'>,
+  bundle: Bundle,
+  screens: string[],
+  variables: Variable[] = [],
+  instanceFor?: InstanceFactory,
+): BuildReport {
+  const jobs: FrameJob[] = [];
+  let x = 0;
+  for (const screen of bundle.ir.screens.filter((s) =>
+    screens.includes(s.name),
+  ))
+    for (const profile of bundle.ir.profiles.filter(
+      (p) =>
+        bundle.profiles.includes(p.name) && screen.targets.includes(p.name),
+    )) {
+      jobs.push({
+        name: `${screen.name} · ${profile.name}`,
+        profile,
+        elements: screen.elements,
+        x,
+      });
+      x += profile.viewport.width + 80;
+    }
+  return buildFrameJobs(api, page, bundle, jobs, variables, instanceFor);
 }
 
 export async function buildLibraryFrames(
