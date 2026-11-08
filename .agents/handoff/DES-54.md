@@ -92,3 +92,25 @@ Checks run: `pnpm test` (all packages pass, vscode 11), `pnpm lint`, `pnpm typec
 5. `server-path.ts:23`: `bundled && exists(bundled)` silently falls back to `dac-lsp` if the bundle is missing; the label then is `dac-lsp`, which hides a broken package. Consider surfacing an error.
 6. Output-channel label: `label` is set, but nothing logs it to the output channel (only used in error messages). Task requires the channel to say which server is used. Fix: `client.outputChannel.appendLine('dac server: ' + label)` after start.
 
+
+## Re-review
+
+Reviewer: Claude. Verdict: **approved** (0 blocking).
+
+Checks run: `pnpm test` (vscode 18 tests, all packages pass), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm --filter @dac/vscode package` all pass. VSIX 362.55 KB, 12 files incl. `dist/server.js` and 3 schemas. Scope OK: only `packages/vscode/**`, `pnpm-lock.yaml` and handoff changed vs merge-base.
+
+### Earlier blocking findings
+
+1. Schemas from Zod: resolved. `build.mjs:20-35` bundles the compiler, imports `FigmaMapping`, uses `z.toJSONSchema`. Generated figma schema now has variant `properties`, prop shapes etc. Enums/assets are rebuilt inline from the same constraints (`build.mjs:25-31`) because compiler's `registries.ts:17-18` does not export them; accepted, but they can drift.
+2. Schema test: resolved. `schema.test.ts:12-24` validates all three Rasoi DS files with ajv, plus negative prop-kind case (`:26-43`).
+3. Server spawn + resolution: resolved. `server.test.ts:58-74` spawns `dist/server.js`, asserts `hoverProvider`. `server-path.test.ts:5-37` table covers configured/workspace/bundled/fallback.
+4. Grammar: resolved. `grammar.test.ts:92-107` native component with `parts` + `on tap`; `:175-191` tokenises every Rasoi screen, no `invalid` scopes.
+
+### Non-blocking (remaining)
+
+1. `grammar.test.ts:92-107` only asserts no `invalid`; no assertion on scope of `tap`/part names in context. Spec v0.2.3 constructs (sizes/ratios) only covered by the earlier single-line test (`:57`).
+2. `build.mjs:25-31` enums/assets schemas duplicate compiler constraints; ask lead to export them from compiler after DES-52 lands.
+3. `server.test.ts` and `schema.test.ts` need prior `pnpm build`/package (dist must exist); `pnpm test` passed here only because dist was built. Check CI ordering.
+4. `server-path.ts:23`: missing bundle still silently falls back to `dac-lsp`.
+5. Handoff text "11 tests" / old size at top is stale; final VSIX 371,256 bytes listed is uncompressed-ish vs vsce 362.55 KB. Cosmetic.
+6. Launch env fix (`extension.ts:33-45`) and output-channel label (`:76`) done; verify in installed Cursor/VS Code before release.
