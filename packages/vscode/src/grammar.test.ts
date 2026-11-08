@@ -67,6 +67,45 @@ test('numbers, ratios, sizes, versions', () => {
   expect(scopeOf('opacity: 0.5', '0.5')).toBe('constant.numeric.dac');
 });
 
+test('screen variants, profiles, native parts, and part actions', () => {
+  expect(scopeOf('screen Pantry.empty extends Pantry', 'extends')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('profile android/compact', 'profile')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('component AppBottomBar native', 'native')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('  parts', 'parts')).toBe('keyword.control.dac');
+  expect(scopeOf('  on tap pantry: go Pantry', 'on')).toBe(
+    'keyword.control.dac',
+  );
+  expect(scopeOf('  on tap pantry: go Pantry', 'tap')).toBe(
+    'variable.other.dac',
+  );
+  expect(scopeOf('  on tap pantry: go Pantry', 'go')).toBe(
+    'keyword.control.dac',
+  );
+});
+
+test('tokenizes native parts and actions in context', () => {
+  let stack = null;
+  for (const line of [
+    'component AppBar native',
+    '  parts',
+    '    leading: IconButton',
+    '    trailing: IconButton',
+    '  on tap leading: back',
+  ]) {
+    const result = grammar.tokenizeLine(line, stack);
+    stack = result.ruleStack;
+    expect(
+      result.tokens.some((token) => token.scopes.includes('invalid')),
+    ).toBe(false);
+  }
+});
+
 test('names, properties, strings, comments', () => {
   expect(scopeOf('ListingDetail', 'ListingDetail')).toBe(
     'entity.name.type.dac',
@@ -129,6 +168,24 @@ test('listing fixtures: every keyword token is scoped, nothing else is', async (
         else if (!inStringOrComment && words.has(text.trim()) && text.trim())
           expect.fail(`${file}: unscoped keyword "${text}" in "${line}"`);
       });
+    }
+  }
+});
+
+test('tokenizes every Rasoi screen without invalid scopes', async () => {
+  for (const file of await dacFiles(
+    resolve(root, '../../examples/rasoi/screens'),
+  )) {
+    let stack = null;
+    for (const line of (await readFile(file, 'utf8')).split(/\r?\n/)) {
+      const result = grammar.tokenizeLine(line, stack);
+      stack = result.ruleStack;
+      expect(
+        result.tokens.some((token) =>
+          token.scopes.some((scope) => scope.startsWith('invalid')),
+        ),
+        `${file}: ${line}`,
+      ).toBe(false);
     }
   }
 });
