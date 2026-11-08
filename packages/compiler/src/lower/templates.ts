@@ -51,8 +51,15 @@ export const astValue = (
         return { kind: 'asset', assetKind: 'icon', name: v.value };
       if (expectedType === 'Image')
         return { kind: 'asset', assetKind: 'image', name: v.value };
-      if (tokenCategories[expectedType ?? ''] && !tokenCategories[expectedType ?? '']!.keywords?.includes(v.value))
-        return { kind: 'token', category: tokenCategories[expectedType ?? '']!.category, name: v.value };
+      if (
+        tokenCategories[expectedType ?? ''] &&
+        !tokenCategories[expectedType ?? '']!.keywords?.includes(v.value)
+      )
+        return {
+          kind: 'token',
+          category: tokenCategories[expectedType ?? '']!.category,
+          name: v.value,
+        };
       if (
         expectedType &&
         !['Text', 'Number', 'Bool', 'Ratio', 'Slot'].includes(expectedType)

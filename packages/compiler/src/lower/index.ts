@@ -52,7 +52,12 @@ function lower(files: CompileFile[]): CompileResult {
   const loadedTokens = loadTokens(sortedFiles);
   diagnostics.push(...loadedTokens.diagnostics);
   const symbols = [...collectSymbols(parsed), ...loadedTokens.symbols];
-  const resolveValue = tokenResolver(sortedFiles, loadedTokens, diagnostics, symbols);
+  const resolveValue = tokenResolver(
+    sortedFiles,
+    loadedTokens,
+    diagnostics,
+    symbols,
+  );
   const explicitPinRanges = new Map<string, Name>();
   for (const { file, ast } of parsed)
     for (const block of blocks(ast.body)) {
@@ -129,7 +134,11 @@ function lower(files: CompileFile[]): CompileResult {
     else item = { kind: 'ds', name: type.name.text };
     return type.list ? { kind: 'list', of: item } : item;
   };
-  const template = createTemplateBuilder(nativeNames, expectedTypeFor, resolveValue);
+  const template = createTemplateBuilder(
+    nativeNames,
+    expectedTypeFor,
+    resolveValue,
+  );
   const orderedDecls = [...decls].sort((a, b) => {
     const order = { profile: 0, component: 1, screen: 2 };
     return (

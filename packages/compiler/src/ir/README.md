@@ -37,3 +37,46 @@ Decision 0002. Every object is closed (`additionalProperties: false`). There is 
 ## Source locations
 
 Every element, property, interaction, state, override and declaration has a `span`: `file` (relative to the project root), `start` and `end`, each with `line` and `column` (1-based) and `offset` (0-based). Columns and offsets count UTF-16 code units, like JS strings and LSP. `end` is exclusive. Element spans cover the element line through its last child.
+
+## Resolved design tokens (DES-17)
+
+Compiler output includes `tokens`, a table sorted by canonical dotted path. Each entry is
+`{ path: "spacing.md", type: "dimension", values: { light: { value: 16, unit: "px" }, dark: { value: 16, unit: "px" } } }`.
+Values are resolved DTCG JSON, including aliases inside composite typography values. Consumers use
+`values.light` by default and may select `values.dark`; they need no token-file access.
+
+Token references retain `{ kind: "token", category: "spacing", name: "md" }`.
+Their table key is `${category}.${name}`. Nested tokens use the remaining path as `name`
+(e.g. `category: "spacing", name: "scale.md"`). Bare `.dac` names select a unique leaf within
+the required category; ambiguous leaves produce DAC008. `ir.Project` validates table values,
+unique paths, and reference membership. The optional table preserves existing 0.2 inputs;
+compiler output always includes it, including an empty table. This additive change keeps version 0.2.
+
+Token files are JSON files under a `tokens/` directory supplied to `compile(files)`.
+Ordinary `*.json` files define the default light theme; `*.dark.json` files override canonical
+paths for dark. Every dark path must exist in light and retain its type. Unchanged tokens inherit
+light definitions. Aliases are resolved afresh against each theme, so light aliases automatically
+follow dark overrides. Duplicate paths within a theme, missing aliases, cycles, unsupported types,
+and malformed values report DAC051 at the token declaration (JSON syntax errors at the failure
+position when available). Files outside `tokens/` are ignored by the loader.
+
+Supported DTCG types are color, dimension, typography, number, fontFamily, and fontWeight.
+Type precedence follows DTCG: explicit token type, referenced token type for a whole-value alias,
+then nearest enclosing group type. Dimensions retain px/rem units. Groups only organize names;
+this compiler's explicit property mapping supplies design-language categories:
+
+| Property type         | Token category | DTCG type  | Other accepted names |
+| --------------------- | -------------- | ---------- | -------------------- |
+| Spacing               | spacing        | dimension  | —                    |
+| Sizing (width/height) | size           | dimension  | fill, hug            |
+| Color / Colour        | color          | color      | —                    |
+| TextStyle             | type           | typography | —                    |
+| Radius                | radius         | dimension  | —                    |
+
+Number props accept raw numbers. Bool, Ratio, Text, assets, enums, and layout keywords are not
+indexed as token uses. Prop references in component templates take precedence over tokens.
+Token symbols use canonical paths with source-local ranges: declarations cover only the JSON
+key; `.dac` uses cover only the bare leaf, so source text need not equal the canonical symbol name.
+
+The preview still reads token files until its follow-up switches to this table. Figma variable import
+is DES-22; this ticket only regenerates the sample bundle with the resolved table.

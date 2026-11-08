@@ -503,3 +503,39 @@ describe('review items 5, 6, Q1', () => {
     );
   });
 });
+
+describe('resolved token table', () => {
+  test('validates every reference against canonical token paths', () => {
+    rejects(
+      mutate((p) => {
+        p.tokens = [];
+      }),
+      'unknown token',
+    );
+  });
+
+  test('rejects duplicate paths and values incompatible with their declared type', () => {
+    rejects(
+      mutate((p) => {
+        p.tokens!.push(structuredClone(p.tokens![0]!));
+      }),
+      'duplicate token',
+    );
+    rejects(
+      mutate((p) => {
+        p.tokens![0]!.type = 'dimension';
+      }),
+      'Invalid dimension value',
+    );
+  });
+
+  test('accepts legacy 0.2 projects without the additive token table', () => {
+    expect(
+      Project.safeParse(
+        mutate((p) => {
+          delete p.tokens;
+        }),
+      ).success,
+    ).toBe(true);
+  });
+});

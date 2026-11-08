@@ -23,7 +23,7 @@ Follow spec §11: lex → parse → resolve the design system → resolve declar
 
 ## Errors and warnings
 
-All DAC001–DAC050 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
+All DAC001–DAC051 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
 
 ## Example context
 
@@ -1249,3 +1249,12 @@ DAC050-lower.dac:3:12: error DAC050: Screen Home must target at least one profil
 - DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
 - DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
 - DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
+
+### DAC051 — Invalid design token file
+
+A DTCG JSON file under `tokens/` is malformed, has a missing or unsupported type, an invalid
+value, a duplicate canonical path, or an unresolved/cyclic alias. Dark overrides must refer to
+light paths and preserve their types. This error points at the offending JSON key, or the JSON
+syntax failure position when provided by the runtime. Repair the definition or alias in that file.
+
+Failing fixture: `fixtures/errors/DAC051-tokens.json` (a two-token alias cycle).

@@ -306,11 +306,19 @@ function checkElement(
 
 export function checkProject(project: ProjectIR, report: Report) {
   if (project.tokens) {
-    const table = new Map(project.tokens.map(token => [token.path, token]));
-    checkUnique(project.tokens.map(token => token.path), 'token', ['tokens'], report);
+    const table = new Map(project.tokens.map((token) => [token.path, token]));
+    checkUnique(
+      project.tokens.map((token) => token.path),
+      'token',
+      ['tokens'],
+      report,
+    );
     const visit = (value: unknown, path: Path) => {
       if (!value || typeof value !== 'object') return;
-      if (Array.isArray(value)) { value.forEach((item, i) => visit(item, [...path, i])); return; }
+      if (Array.isArray(value)) {
+        value.forEach((item, i) => visit(item, [...path, i]));
+        return;
+      }
       const record = value as Record<string, unknown>;
       if (record.kind === 'token') {
         const key = `${String(record.category)}.${String(record.name)}`;

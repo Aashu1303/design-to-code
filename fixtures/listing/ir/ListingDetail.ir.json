@@ -11,20 +11,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            1,
-            1,
-            1
-          ],
+          "components": [1, 1, 1],
           "hex": "#FFFFFF"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            0.06,
-            0.07,
-            0.09
-          ],
+          "components": [0.06, 0.07, 0.09],
           "hex": "#0F1217"
         }
       }
@@ -35,20 +27,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            0.8824,
-            0.8941,
-            0.9176
-          ],
+          "components": [0.8824, 0.8941, 0.9176],
           "hex": "#E1E4EA"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            0.8824,
-            0.8941,
-            0.9176
-          ],
+          "components": [0.8824, 0.8941, 0.9176],
           "hex": "#E1E4EA"
         }
       }
@@ -59,20 +43,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            1,
-            1,
-            1
-          ],
+          "components": [1, 1, 1],
           "hex": "#FFFFFF"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            0.06,
-            0.07,
-            0.09
-          ],
+          "components": [0.06, 0.07, 0.09],
           "hex": "#0F1217"
         }
       }
@@ -83,20 +59,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            0.851,
-            0.1765,
-            0.1255
-          ],
+          "components": [0.851, 0.1765, 0.1255],
           "hex": "#D92D20"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            0.851,
-            0.1765,
-            0.1255
-          ],
+          "components": [0.851, 0.1765, 0.1255],
           "hex": "#D92D20"
         }
       }
@@ -107,20 +75,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            1,
-            1,
-            1
-          ],
+          "components": [1, 1, 1],
           "hex": "#FFFFFF"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            1,
-            1,
-            1
-          ],
+          "components": [1, 1, 1],
           "hex": "#FFFFFF"
         }
       }
@@ -131,20 +91,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            0.1216,
-            0.3686,
-            1
-          ],
+          "components": [0.1216, 0.3686, 1],
           "hex": "#1F5EFF"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            0.1216,
-            0.3686,
-            1
-          ],
+          "components": [0.1216, 0.3686, 1],
           "hex": "#1F5EFF"
         }
       }
@@ -155,20 +107,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            0.3569,
-            0.3922,
-            0.4588
-          ],
+          "components": [0.3569, 0.3922, 0.4588],
           "hex": "#5B6475"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            0.7,
-            0.74,
-            0.8
-          ],
+          "components": [0.7, 0.74, 0.8],
           "hex": "#B3BDCC"
         }
       }
@@ -179,20 +123,12 @@
       "values": {
         "light": {
           "colorSpace": "srgb",
-          "components": [
-            0.9569,
-            0.9608,
-            0.9686
-          ],
+          "components": [0.9569, 0.9608, 0.9686],
           "hex": "#F4F5F7"
         },
         "dark": {
           "colorSpace": "srgb",
-          "components": [
-            0.12,
-            0.14,
-            0.18
-          ],
+          "components": [0.12, 0.14, 0.18],
           "hex": "#1F242E"
         }
       }
@@ -2253,11 +2189,7 @@
     {
       "name": "ContactSheet",
       "variantOf": null,
-      "targets": [
-        "ios/iphone-15",
-        "android/compact",
-        "web/desktop"
-      ],
+      "targets": ["ios/iphone-15", "android/compact", "web/desktop"],
       "elements": [
         {
           "id": "ContactSheet:Sheet[1]",
@@ -2941,11 +2873,7 @@
     {
       "name": "ListingDetail",
       "variantOf": null,
-      "targets": [
-        "ios/iphone-15",
-        "android/compact",
-        "web/desktop"
-      ],
+      "targets": ["ios/iphone-15", "android/compact", "web/desktop"],
       "elements": [
         {
           "id": "ListingDetail:NavBar[1]",
