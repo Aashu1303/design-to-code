@@ -674,7 +674,7 @@ export function compile(files: CompileFile[]): CompileResult {
   try {
     return lower(files);
   } catch (error) {
-    const file = files[0];
+    const file = [...files].sort((a, b) => a.path.localeCompare(b.path))[0];
     if (!file) return { diagnostics: [], symbols: [] };
     const range: SourceRange = {
       file: file.path,

@@ -137,3 +137,4 @@ Verification for B7 and documentation: full `pnpm test`, `pnpm lint`, `pnpm type
 - **N4 / `check.ts`:** The `children` property allowance is intentional because component instances include every declared prop. Slot content remains represented in `Element.children`; the IR README now explains the distinction.
 
 Verification after the module split: full `pnpm test` (including preview), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+- The public exception fallback also selects its source file by sorted path, keeping its diagnostic deterministic when caller file order changes.
