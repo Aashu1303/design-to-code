@@ -4,7 +4,7 @@ Author: Codex, 2026-11-08. Branch: `codex/DES-14`.
 
 ## Status
 
-Partial implementation; acceptance criteria are not met and this is not ready to merge. I added `compile(files)` in `packages/compiler/src/lower/index.ts` as the lowering entry point, with parser diagnostic aggregation, basic profile/component/screen conversion, primitive screen elements, and a declaration/reference symbol list. Initial tests cover a valid primitive screen and parser failure handling.
+Work is continuing. Step 1 is complete: the lowerer builds a cross-file declaration table and reports catalog-coded unknown component, component variant, navigation target and target profile errors with source ranges. It rejects repeated `use` declarations, profiles/screens with misplaced interactions, `children:` properties, duplicate declarations (DAC036; the catalog has no duplicate-declaration code), and basic screen variant base errors. Variant names and states are scoped to their owner. Other steps remain incomplete.
 
 ## Known gaps
 
@@ -16,8 +16,8 @@ Partial implementation; acceptance criteria are not met and this is not ready to
 
 ## Verification
 
-Passed: `pnpm test` (169 workspace tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check`. The compiler-specific suite has 139 tests.
+After step 1: `pnpm test` (171 workspace tests; 141 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
 
 ## Next work
 
-Complete the lowerer before review: resolve declarations and names first, expand component templates with effective values and slots, assign path and pin ids, resolve states and screen variants, emit source-ranged semantic diagnostics and symbol entries, then add fixture snapshots/error fixtures and run the full required checks. ListingDetail needs to match the hand-written IR after applying v0.2.1 id changes.
+Continue in the requested order: component expansion and slots; path/pin ids; states and screen variants; component-reference values; complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.
