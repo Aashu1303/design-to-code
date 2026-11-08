@@ -7,6 +7,8 @@ import {
   fidelityReport,
   forecastFidelity,
   fidelityMarkdown,
+  mappingGaps,
+  groupFidelityEntries,
 } from './fidelity.js';
 import { buildFlow, type FlowPage } from './flow.js';
 import { buildLibraryFrames } from './frames.js';
@@ -45,7 +47,8 @@ test('counts components separately from primitives, with exact threshold and no-
   ];
   const r = fidelityReport('actual', trees, (el) => ({
     instance: el !== composed,
-    reasons: el === composed ? ['Composed frame'] : [],
+    reasons:
+      el === composed ? [{ kind: 'blocking', reason: 'Composed frame' }] : [],
   }));
   expect(r).toMatchObject({
     elements: 11,
@@ -79,16 +82,21 @@ test('forecast identifies missing keys, variants, props and slot placement witho
   const original = JSON.stringify(b);
   const r = forecastFidelity(b);
   expect(r.mode).toBe('forecast');
-  expect(r.unmapped.some((u) => u.reason === 'No mapping for Button')).toBe(
-    true,
-  );
+  expect(
+    r.unmapped.some(
+      (u) => u.kind === 'blocking' && u.reason === 'No mapping for Button',
+    ),
+  ).toBe(true);
   expect(r.unmapped.some((u) => u.reason.includes('variant Text.title'))).toBe(
     true,
   );
   expect(r.unmapped.some((u) => u.reason.includes('slot children'))).toBe(true);
   expect(
     r.unmapped.some(
-      (u) => u.component === 'IconButton' && u.reason.includes('icon'),
+      (u) =>
+        u.kind === 'property-gap' &&
+        u.component === 'IconButton' &&
+        u.reason.includes('icon'),
     ),
   ).toBe(true);
   expect(JSON.stringify(b)).toBe(original);
@@ -108,8 +116,8 @@ test('listing whole-flow counts match the manual inventory, including unchanged 
     native: 138,
     composed: 0,
     primitives: 42,
-    instances: 96,
-    placeholders: 42,
+    instances: 138,
+    placeholders: 0,
   });
   expect(actual.fidelity).toMatchObject({
     elements: 180,
@@ -141,15 +149,15 @@ test('listing whole-flow counts match the manual inventory, including unchanged 
       screen: 'ListingDetail',
       native: 54,
       primitives: 12,
-      instances: 24,
-      placeholders: 30,
+      instances: 54,
+      placeholders: 0,
     },
     {
       screen: 'ListingDetail.empty',
       native: 42,
       primitives: 12,
-      instances: 30,
-      placeholders: 12,
+      instances: 42,
+      placeholders: 0,
     },
     {
       screen: 'ListingList',
@@ -163,7 +171,17 @@ test('listing whole-flow counts match the manual inventory, including unchanged 
   expect(actual.fidelity.native).toBe(r.native);
   expect(actual.fidelity.primitives).toBe(r.primitives);
   expect(actual.fidelity.instances).toBe(actual.fidelity.native);
+  expect(r.share).toBe(actual.fidelity.share);
   expect(actual.fidelity.share).toBe(1);
+  expect(r.unmapped).toHaveLength(42);
+  expect(r.unmapped.every((u) => u.kind === 'property-gap')).toBe(true);
+  const groups = groupFidelityEntries(r.unmapped);
+  expect(groups).toHaveLength(7);
+  expect(groups.every((g) => g.entries.length === 6)).toBe(true);
+  const markdown = fidelityMarkdown(r);
+  expect(markdown).toContain('## Property gaps');
+  expect(markdown.match(/^- /gm)).toHaveLength(7);
+  expect(markdown).toContain('6 occurrences');
   expect(actual.fidelity.unmapped.length).toBeGreaterThan(0);
 });
 
@@ -200,4 +218,48 @@ test('actual export keeps runtime fallback reasons and source locations across r
     'ListingDetail',
   ]);
   expect(selected.fidelity.native).toBe(27);
+});
+
+test('missing variant is blocking in both mapping forecast and actual export', async () => {
+  const b = structuredClone(bundle);
+  delete b.figmaMapping!.components.Text!.variants.title;
+  const forecast = forecastFidelity(b);
+  const t = library(bundle);
+  const actual = await buildFlow(t.api, t.page as unknown as FlowPage, b);
+  expect(forecast).toMatchObject({
+    instances: 117,
+    placeholders: 21,
+    passes: false,
+  });
+  expect(forecast.share).toBe(actual.fidelity.share);
+  expect(actual.fidelity.instances).toBe(forecast.instances);
+  expect(actual.fidelity.placeholders).toBe(forecast.placeholders);
+  expect(forecast.unmapped.filter((u) => u.kind === 'blocking')).toHaveLength(
+    21,
+  );
+  expect(
+    forecast.unmapped.filter((u) => u.kind === 'property-gap'),
+  ).toHaveLength(42);
+});
+
+test('none-valued omitted props do not produce property gaps or exporter warnings', async () => {
+  const b = structuredClone(bundle);
+  const screen = b.ir.screens.find((s) => s.name === 'ContactSheet')!;
+  const sheet = screen.elements[0]!;
+  const prop = structuredClone(sheet.props.title!);
+  prop.value = { kind: 'none' };
+  sheet.props.unmapped = prop;
+  expect(mappingGaps(b, sheet)).toEqual([]);
+  const t = library(b);
+  const actual = await buildLibraryFrames(
+    t.api,
+    t.page as unknown as PageNode,
+    b,
+    [screen.name],
+  );
+  expect(actual.instances).toBe(12);
+  expect(
+    actual.warnings.some((w) => w.includes('props without Figma mappings')),
+  ).toBe(false);
+  expect(actual.fidelity.unmapped).toEqual([]);
 });

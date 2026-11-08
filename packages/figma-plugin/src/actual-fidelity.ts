@@ -1,5 +1,10 @@
 import type { Bundle } from './index.js';
-import { fidelityReport, mappingGaps, type FidelityTree } from './fidelity.js';
+import {
+  fidelityReport,
+  mappingGaps,
+  type FidelityTree,
+  type FidelityReason,
+} from './fidelity.js';
 
 export function actualFidelity(
   bundle: Bundle,
@@ -22,17 +27,20 @@ export function actualFidelity(
       const node = nodes.get(tree)?.get(el.id);
       const instance = el.kind === 'native' && node?.type === 'INSTANCE';
       const reason = node?.getPluginData('dacFallback');
-      return {
-        instance,
-        reasons: [
-          ...new Set([
-            ...mappingGaps(bundle, el),
-            ...(!instance && el.kind === 'native'
-              ? [reason || 'Exported node is not a library instance']
-              : []),
-          ]),
-        ],
-      };
+      const reasons = mappingGaps(bundle, el);
+      if (!instance && el.kind === 'native') {
+        const fallback: FidelityReason = {
+          kind: 'blocking',
+          reason: reason || 'Exported node is not a library instance',
+        };
+        if (
+          !reasons.some(
+            (r) => r.kind === fallback.kind && r.reason === fallback.reason,
+          )
+        )
+          reasons.push(fallback);
+      }
+      return { instance, reasons };
     },
   );
 }

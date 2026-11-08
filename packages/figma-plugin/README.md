@@ -121,10 +121,19 @@ component-reference props count only when rendered as an empty List's fallback,
 not when used as instance-swap metadata. Flow results include unchanged frames,
 read from the actual nodes; runtime fallback reasons are kept on placeholder nodes.
 
-Unmapped visual props can keep library defaults on a linked instance. Such gaps
-appear in the list without reducing the actual instance share. The CLI's
-**forecast** is conservative: any missing key/variant/prop/slot mapping counts as
-a forecast placeholder, even if the actual exporter can keep a linked instance
-with defaults. It includes all named states and profiles, like Export whole flow;
-Build selected screens includes only selected default-screen trees. Sample keys
-are unpublished: fake-library success does not verify real Figma fidelity.
+Unmapped visual props retain library defaults on a linked instance. They appear
+under **Property gaps** and do not reduce instance share in either actual or
+forecast reports. Missing key/variant/slot mappings predict placeholders; runtime
+import, unresolved-property and slot-placement failures produce actual
+placeholders. Entries use `kind: "blocking"` or `kind: "property-gap"` in the shared
+JSON report. The UI and Markdown (including CLI text) group repeated entries by
+`file:line` within each kind, preserving occurrence counts and element/context
+details. The JSON keeps every state/profile occurrence for tools.
+
+The CLI's mapping-only **forecast** includes all named states and profiles, like
+Export whole flow; Build selected screens includes only selected default-screen
+trees. The listing forecasts 138/138 library instances (100%), matching the fake
+API export, with 42 property-gap occurrences at seven source locations. Actual
+property names, variant combinations, fonts, import availability and slot
+editability still require Figma verification. Sample keys are unpublished:
+fake-library success does not verify real Figma fidelity.

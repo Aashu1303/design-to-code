@@ -17,13 +17,16 @@ export interface FidelityCounts {
   share: number | null;
   passes: boolean | null;
 }
-export interface UnmappedElement {
+export interface FidelityReason {
+  kind: 'blocking' | 'property-gap';
+  reason: string;
+}
+export interface UnmappedElement extends FidelityReason {
   screen: string;
   profile: string;
   state: string;
   id: string;
   component: string;
-  reason: string;
   file: string;
   line: number;
 }
@@ -35,7 +38,7 @@ export interface FidelityReport extends FidelityCounts {
 }
 export interface FidelityOutcome {
   instance: boolean;
-  reasons: string[];
+  reasons: FidelityReason[];
 }
 const counts = (): FidelityCounts => ({
   elements: 0,
@@ -101,7 +104,7 @@ export function fidelityReport(
           state: tree.state,
           id: el.id,
           component: el.type,
-          reason,
+          ...reason,
           file: el.span.file,
           line: el.span.start.line,
         });
@@ -113,16 +116,22 @@ export function fidelityReport(
   return report;
 }
 
-export function mappingGaps(bundle: Bundle, el: ir.Element): string[] {
+export function mappingGaps(bundle: Bundle, el: ir.Element): FidelityReason[] {
+  const blocking = (reason: string): FidelityReason => ({
+    kind: 'blocking',
+    reason,
+  });
   if (el.kind !== 'native')
-    return ['Composed component rendered as an auto layout frame'];
+    return [blocking('Composed component rendered as an auto layout frame')];
   const mapping = bundle.figmaMapping?.components[el.type];
-  if (!mapping?.key) return [`No mapping for ${el.type}`];
-  const reasons: string[] = [];
+  if (!mapping?.key) return [blocking(`No mapping for ${el.type}`)];
+  const reasons: FidelityReason[] = [];
   if (el.variant && !mapping.variants[el.variant])
-    reasons.push(`No mapping for variant ${el.type}.${el.variant}`);
+    reasons.push(blocking(`No mapping for variant ${el.type}.${el.variant}`));
   if (el.children.length && !mapping.slot)
-    reasons.push('Native slot children have no placement in the mapping');
+    reasons.push(
+      blocking('Native slot children have no placement in the mapping'),
+    );
   const omitted = Object.entries(el.props)
     .filter(
       ([name, prop]) =>
@@ -132,7 +141,10 @@ export function mappingGaps(bundle: Bundle, el: ir.Element): string[] {
     )
     .map(([name]) => name);
   if (omitted.length)
-    reasons.push(`Props without Figma mappings: ${omitted.join(', ')}`);
+    reasons.push({
+      kind: 'property-gap',
+      reason: `Props without Figma mappings: ${omitted.join(', ')}`,
+    });
   return reasons;
 }
 
@@ -157,7 +169,7 @@ export function exportTrees(bundle: Bundle, states = true): FidelityTree[] {
 export function forecastFidelity(bundle: Bundle): FidelityReport {
   return fidelityReport('forecast', exportTrees(bundle), (el) => {
     const reasons = mappingGaps(bundle, el);
-    return { instance: reasons.length === 0, reasons };
+    return { instance: !reasons.some((r) => r.kind === 'blocking'), reasons };
   });
 }
 
@@ -170,7 +182,7 @@ export function fidelityMarkdown(r: FidelityReport): string {
   return [
     `# ${fidelityHeadline(r)}`,
     r.mode === 'forecast'
-      ? 'Mapping-only forecast; library availability, properties and slots require verification in Figma. Includes all named states and target profiles. Any mapping gap counts as a forecast placeholder; actual exports may retain library defaults and report the gap on a linked instance.'
+      ? 'Mapping-only forecast; library availability, properties and slots require verification in Figma. Includes all named states and target profiles. Missing key, variant or slot mappings predict placeholders. Property gaps retain library defaults and do not reduce instance share.'
       : 'Observed exported nodes, including unchanged flow frames.',
     `${r.elements} elements: ${r.native} native, ${r.composed} composed, ${r.primitives} primitives. ${r.instances} library instances; ${r.placeholders} placeholders. Share = instances / (instances + placeholders); primitives excluded.`,
     '| Screen | Native | Composed | Primitives | Instances | Placeholders | Share |',
@@ -179,12 +191,58 @@ export function fidelityMarkdown(r: FidelityReport): string {
       (s) =>
         `| ${escape(s.screen)} | ${s.native} | ${s.composed} | ${s.primitives} | ${s.instances} | ${s.placeholders} | ${percentage(s)} |`,
     ),
-    '',
-    '## Unmapped elements and fidelity gaps',
-    ...r.unmapped.map(
-      (u) =>
-        `- ${escape(u.file)}:${u.line} — ${escape(u.component)} (${escape(u.id)}; ${escape(u.screen)} / ${escape(u.state)} / ${escape(u.profile)}): ${escape(u.reason)}`,
-    ),
-    ...(r.unmapped.length ? [] : ['None.']),
+    ...(['blocking', 'property-gap'] as const).flatMap((kind) => {
+      const groups = groupFidelityEntries(
+        r.unmapped.filter((u) => u.kind === kind),
+      );
+      return [
+        '',
+        `## ${kind === 'blocking' ? 'Unmapped elements (blocking)' : 'Property gaps'}`,
+        ...groups.map(
+          (g) =>
+            `- ${escape(g.file)}:${g.line} — ${escape(fidelityGroupText(g))}`,
+        ),
+        ...(groups.length ? [] : ['None.']),
+      ];
+    }),
   ].join('\n');
+}
+
+export interface FidelityGroup {
+  file: string;
+  line: number;
+  entries: UnmappedElement[];
+}
+export function groupFidelityEntries(
+  entries: UnmappedElement[],
+): FidelityGroup[] {
+  const groups = new Map<string, FidelityGroup>();
+  for (const entry of entries) {
+    const key = JSON.stringify([entry.file, entry.line]);
+    let group = groups.get(key);
+    if (!group) {
+      group = { file: entry.file, line: entry.line, entries: [] };
+      groups.set(key, group);
+    }
+    group.entries.push(entry);
+  }
+  return [...groups.values()];
+}
+export function fidelityGroupText(group: FidelityGroup): string {
+  const descriptions = [
+    ...new Set(
+      group.entries.map((u) => `${u.component} (${u.id}): ${u.reason}`),
+    ),
+  ];
+  const occurrences = new Set(
+    group.entries.map((u) =>
+      JSON.stringify([u.screen, u.state, u.profile, u.id]),
+    ),
+  ).size;
+  const contexts = [
+    ...new Set(
+      group.entries.map((u) => `${u.screen} / ${u.state} / ${u.profile}`),
+    ),
+  ];
+  return `${occurrences} occurrence${occurrences === 1 ? '' : 's'}: ${descriptions.join('; ')} [${contexts.join('; ')}]`;
 }

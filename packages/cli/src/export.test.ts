@@ -78,11 +78,12 @@ test('prints a labelled forecast and emits a single JSON report for tools', () =
     native: 138,
     composed: 0,
     primitives: 42,
-    instances: 96,
-    placeholders: 42,
-    passes: false,
+    instances: 138,
+    placeholders: 0,
+    passes: true,
     unmapped: expect.arrayContaining([
       expect.objectContaining({
+        kind: 'property-gap',
         component: 'IconButton',
         file: expect.any(String),
         line: expect.any(Number),
@@ -91,9 +92,17 @@ test('prints a labelled forecast and emits a single JSON report for tools', () =
       }),
     ]),
   });
+  const forecast = JSON.parse(out[0]!);
+  expect(forecast.unmapped).toHaveLength(42);
+  expect(
+    forecast.unmapped.every((u: { kind: string }) => u.kind === 'property-gap'),
+  ).toBe(true);
   out.length = 0;
   expect(run(['export', 'figma', project, '-o', output], io)).toBe(0);
-  expect(out[0]).toContain('Forecast fidelity: 69.6%');
+  expect(out[0]).toContain('Forecast fidelity: 100.0%');
+  expect(out[0]).toContain('## Property gaps');
+  expect(out[0]!.match(/^- /gm)).toHaveLength(7);
+  expect(out[0]).toContain('6 occurrences');
   expect(out[0]).toContain('Mapping-only forecast');
 });
 
@@ -115,6 +124,7 @@ test('missing mappings still export a usable bundle and appear as forecast place
     share: 0,
     unmapped: [
       expect.objectContaining({
+        kind: 'blocking',
         component: 'Button',
         reason: 'No mapping for Button',
       }),

@@ -93,12 +93,20 @@ The forecast includes every screen/variant, named state and selected target prof
 matching **Export whole flow**. Share is `instances / (instances + placeholders)`;
 primitives are excluded, composed component frames count as placeholders. `share`
 and `passes` are null when there are no components. The target is 0.9.
-A missing key, variant, property or slot mapping counts as a forecast placeholder.
-Each gap includes screen, profile, state, element id, component, reason, file and
-line. Missing mappings permit bundle export and are reported. The forecast cannot
-verify published keys, actual property names or editable slots; only the plugin
-reports actual results. An actual linked instance may retain unmapped property
-defaults; its gap remains visible without reducing the actual instance count.
+Missing key, variant or slot mappings predict placeholders (`kind: "blocking"`).
+Props without Figma mappings retain library defaults and are listed separately as
+**Property gaps** (`kind: "property-gap"`); they do not reduce instance share in
+either forecast or actual reports. Runtime import, property-resolution and slot
+failures become blocking reasons in actual reports.
+
+Each `unmapped` entry includes `kind`, screen, profile, state, element id,
+component, reason, file and line. JSON retains each occurrence. Text groups repeated
+entries by `file:line` within the blocking and Property gaps sections, retaining
+occurrence counts, reasons, element ids and screen/state/profile contexts.
+Missing mappings permit bundle export and are reported. The forecast cannot verify
+published keys, actual property names or editable slots; only the plugin reports
+actual results. The listing mapping forecasts 138/138 instances (100%), with 42
+property-gap occurrences grouped at seven source locations.
 
 ```sh
 pnpm exec dac export figma fixtures/listing -o listing.bundle.json --json

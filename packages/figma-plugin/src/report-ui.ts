@@ -1,6 +1,8 @@
 import {
   fidelityHeadline,
   fidelityMarkdown,
+  groupFidelityEntries,
+  fidelityGroupText,
   type FidelityReport,
 } from './fidelity.js';
 
@@ -87,16 +89,23 @@ export function renderFidelity(container: HTMLElement, report: FidelityReport) {
   }
   table.append(body);
   container.append(table);
-  container.append(element('h3', 'Unmapped elements and fidelity gaps'));
-  const list = document.createElement('ul');
-  for (const item of report.unmapped) {
-    const location = `${item.file}:${item.line}`;
-    const li = element(
-      'li',
-      `${item.component} — ${item.reason}\n${item.id} (${item.screen} / ${item.state} / ${item.profile})\n`,
+  for (const kind of ['blocking', 'property-gap'] as const) {
+    container.append(
+      element(
+        'h3',
+        kind === 'blocking' ? 'Unmapped elements (blocking)' : 'Property gaps',
+      ),
     );
-    li.append(copyButton(location, location));
-    list.append(li);
+    const groups = groupFidelityEntries(
+      report.unmapped.filter((u) => u.kind === kind),
+    );
+    const list = document.createElement('ul');
+    for (const group of groups) {
+      const location = `${group.file}:${group.line}`;
+      const li = element('li', fidelityGroupText(group));
+      li.append(copyButton(location, location));
+      list.append(li);
+    }
+    container.append(groups.length ? list : element('p', 'None.'));
   }
-  container.append(report.unmapped.length ? list : element('p', 'None.'));
 }

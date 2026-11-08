@@ -267,7 +267,9 @@ export function buildFrameJobs(
         const mapped = bundle.figmaMapping?.components[el.type]?.props ?? {};
         const omitted = Object.keys(el.props).filter(
           (name) =>
-            !mapped[name] && !['width', 'height', 'children'].includes(name),
+            el.props[name]!.value.kind !== 'none' &&
+            !mapped[name] &&
+            !['width', 'height', 'children'].includes(name),
         );
         if (omitted.length)
           warn(

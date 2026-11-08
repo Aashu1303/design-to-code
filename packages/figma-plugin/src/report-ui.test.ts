@@ -50,13 +50,14 @@ const report: FidelityReport = {
       id: 'Demo:Button[1]',
       file: 'screens/Demo.dac',
       line: 7,
+      kind: 'blocking',
       reason: '<missing key>',
     },
   ],
 };
 const all = (node: Node): Node[] => [node, ...node.children.flatMap(all)];
 afterEach(() => vi.unstubAllGlobals());
-function setup() {
+function setup(source = report) {
   const document = {
     body: new Node('body'),
     createElement: (tag: string) => new Node(tag),
@@ -68,7 +69,7 @@ function setup() {
   vi.stubGlobal('document', document);
   vi.stubGlobal('navigator', { clipboard: { writeText } });
   const container = new Node('div');
-  renderFidelity(container as unknown as HTMLElement, report);
+  renderFidelity(container as unknown as HTMLElement, source);
   return {
     container,
     document,
@@ -107,4 +108,44 @@ test('uses webview clipboard fallback and reports copy failure', async () => {
   document.execCommand.mockReturnValue(false);
   await buttons[0]!.click!();
   expect(buttons[0]!.textContent).toContain('Copy failed');
+});
+
+test('groups repeated sources within blocking and Property gaps sections without losing contexts', async () => {
+  const entry = report.unmapped[0]!;
+  const source: FidelityReport = {
+    ...report,
+    unmapped: [
+      entry,
+      { ...entry, profile: 'ios/iphone-15' },
+      {
+        ...entry,
+        kind: 'property-gap',
+        reason: 'Props without Figma mappings: icon',
+      },
+      {
+        ...entry,
+        kind: 'property-gap',
+        reason: 'Props without Figma mappings: icon',
+        state: 'saved',
+      },
+    ],
+  };
+  const { container, buttons, writeText } = setup(source);
+  expect(
+    all(container)
+      .filter((n) => n.tag === 'h3')
+      .map((n) => n.textContent),
+  ).toEqual(['Unmapped elements (blocking)', 'Property gaps']);
+  const entries = all(container).filter((n) => n.tag === 'li');
+  expect(entries).toHaveLength(2);
+  expect(entries[0]!.textContent).toContain('2 occurrences');
+  expect(entries[0]!.textContent).toContain('ios/iphone-15');
+  expect(entries[1]!.textContent).toContain(
+    'Props without Figma mappings: icon',
+  );
+  expect(entries[1]!.textContent).toContain('saved');
+  await buttons[2]!.click!();
+  expect(writeText).toHaveBeenLastCalledWith('screens/Demo.dac:7');
+  await buttons[0]!.click!();
+  expect(writeText).toHaveBeenLastCalledWith(fidelityMarkdown(source));
 });
