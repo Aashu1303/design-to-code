@@ -56,6 +56,7 @@ describe('compile', () => {
           'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
       },
       { path: file.split('/').at(-1)!, source: readFileSync(file, 'utf8') },
+      { path: 'tokens/spacing.json', source: '{"spacing":{"$type":"dimension","md":{"$value":{"value":16,"unit":"px"}},"sm":{"$value":{"value":8,"unit":"px"}}}}' },
     ]);
     expect(result.project).toBeUndefined();
     expect(result.diagnostics.map(({ code }) => code)).toEqual(expected);
@@ -523,7 +524,7 @@ describe('compile', () => {
       {
         path: 'ds/tokens/spacing.json',
         source:
-          '{\n  "spacing": {\n    "md": {\n      "$value": { "value": 16, "unit": "px" }\n    }\n  }\n}',
+          '{\n  "spacing": {\n    "$type": "dimension",\n    "md": {\n      "$value": { "value": 16, "unit": "px" }\n    }\n  }\n}',
       },
     ]);
     expect(result.symbols.length).toBeGreaterThan(15);
@@ -535,7 +536,7 @@ describe('compile', () => {
       ],
       [
         'ds/tokens/spacing.json',
-        '{\n  "spacing": {\n    "md": {\n      "$value": { "value": 16, "unit": "px" }\n    }\n  }\n}',
+        '{\n  "spacing": {\n    "$type": "dimension",\n    "md": {\n      "$value": { "value": 16, "unit": "px" }\n    }\n  }\n}',
       ],
     ]);
     for (const symbol of result.symbols) {
@@ -543,7 +544,7 @@ describe('compile', () => {
         sources
           .get(symbol.file)
           ?.slice(symbol.range.start.offset, symbol.range.end.offset),
-      ).toBe(symbol.name);
+      ).toBe(symbol.kind === 'token' ? symbol.name.split('.').at(-1) : symbol.name);
     }
     expect(result.symbols).toEqual(
       expect.arrayContaining([
@@ -594,12 +595,12 @@ describe('compile', () => {
         }),
         expect.objectContaining({
           kind: 'token',
-          name: 'md',
+          name: 'spacing.md',
           declaration: false,
         }),
         expect.objectContaining({
           kind: 'token',
-          name: 'md',
+          name: 'spacing.md',
           declaration: true,
         }),
       ]),

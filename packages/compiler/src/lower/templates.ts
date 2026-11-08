@@ -4,6 +4,7 @@ import type {
   TemplateElement,
   TemplateValue,
 } from '../ir/index.js';
+import { tokenCategories } from '../tokens/index.js';
 import { lowerInteraction, name, primitiveNames, props } from './syntax.js';
 
 export const astValue = (
@@ -50,24 +51,21 @@ export const astValue = (
         return { kind: 'asset', assetKind: 'icon', name: v.value };
       if (expectedType === 'Image')
         return { kind: 'asset', assetKind: 'image', name: v.value };
-      if (expectedType === 'Spacing')
-        return { kind: 'token', category: 'spacing', name: v.value };
-      if (expectedType === 'Color' || expectedType === 'Colour')
-        return { kind: 'token', category: 'color', name: v.value };
-      if (expectedType === 'TextStyle')
-        return { kind: 'token', category: 'type', name: v.value };
+      if (tokenCategories[expectedType ?? ''] && !tokenCategories[expectedType ?? '']!.keywords?.includes(v.value))
+        return { kind: 'token', category: tokenCategories[expectedType ?? '']!.category, name: v.value };
       if (
         expectedType &&
         !['Text', 'Number', 'Bool', 'Ratio', 'Slot'].includes(expectedType)
       )
         return { kind: 'enum', type: expectedType, value: v.value };
-      return { kind: 'token', category: 'spacing', name: v.value };
+      return { kind: 'enum', type: expectedType ?? 'Keyword', value: v.value };
   }
 };
 
 export function createTemplateBuilder(
   nativeNames: Set<string>,
   expectedTypeFor: (component: string, property: string) => string | undefined,
+  resolveValue: typeof astValue = astValue,
 ): (
   block: Block,
   parentLocalId: string,
@@ -102,7 +100,7 @@ export function createTemplateBuilder(
         const value =
           node.value?.kind === 'name' && propsEnv.has(node.value.value)
             ? { kind: 'prop' as const, name: node.value.value }
-            : astValue(node.value, expectedTypeFor(type, node.name.text));
+            : resolveValue(node.value, expectedTypeFor(type, node.name.text));
         ownProps[node.name.text] = { value, span: node.range };
       } else if (node.kind === 'interaction') {
         const interaction = lowerInteraction(node);

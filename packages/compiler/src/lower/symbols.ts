@@ -49,8 +49,6 @@ export function collectSymbols(
     if (v.kind === 'reference') {
       add('component', v.name, file, false);
       add('variant', v.variant, file, false);
-    } else if (v.kind === 'name' && !ownerProps.has(v.value)) {
-      add('token', { text: v.value, range: v.range }, file, false);
     }
   };
   const interaction = (node: Node, file: string) => {
@@ -155,55 +153,3 @@ export function collectSymbols(
   return result;
 }
 
-export function collectTokenSymbols(files: CompileFile[]): SymbolEntry[] {
-  const result: SymbolEntry[] = [];
-  for (const file of files) {
-    if (
-      (!file.path.includes('/tokens/') && !file.path.startsWith('tokens/')) ||
-      !file.path.endsWith('.json')
-    )
-      continue;
-    let data: unknown;
-    try {
-      data = JSON.parse(file.source);
-    } catch {
-      continue;
-    }
-    let cursor = 0;
-    const walk = (node: unknown): void => {
-      if (!node || typeof node !== 'object' || Array.isArray(node)) return;
-      for (const [key, value] of Object.entries(node)) {
-        const quotedKey = JSON.stringify(key);
-        const keyStart = file.source.indexOf(quotedKey, cursor);
-        if (keyStart < 0) continue;
-        cursor = keyStart + quotedKey.length;
-        if (
-          !key.startsWith('$') &&
-          value &&
-          typeof value === 'object' &&
-          '$value' in value
-        ) {
-          const start = keyStart + 1;
-          const end = start + key.length;
-          const prefix = file.source.slice(0, start);
-          const line = prefix.split('\n').length;
-          const column = start - prefix.lastIndexOf('\n');
-          result.push({
-            kind: 'token',
-            name: key,
-            file: file.path,
-            declaration: true,
-            range: {
-              file: file.path,
-              start: { line, column, offset: start },
-              end: { line, column: column + key.length, offset: end },
-            },
-          });
-        }
-        walk(value);
-      }
-    };
-    walk(data);
-  }
-  return result;
-}

@@ -1,7 +1,9 @@
-import { collectSymbols, collectTokenSymbols } from './symbols.js';
+import { loadTokens } from '../tokens/index.js';
+import { tokenResolver } from './tokens.js';
+import { collectSymbols } from './symbols.js';
 import { diagnostic } from './diagnostics.js';
 import { resolveDeclarations, topLevelBlocks } from './declarations.js';
-import { astValue, createTemplateBuilder } from './templates.js';
+import { createTemplateBuilder } from './templates.js';
 import {
   expand,
   makeRematerializer,
@@ -47,10 +49,10 @@ function lower(files: CompileFile[]): CompileResult {
     diagnostics.push(...p.diagnostics);
     parsed.push({ file, ast: p.ast });
   }
-  const symbols = [
-    ...collectSymbols(parsed),
-    ...collectTokenSymbols(sortedFiles),
-  ];
+  const loadedTokens = loadTokens(sortedFiles);
+  diagnostics.push(...loadedTokens.diagnostics);
+  const symbols = [...collectSymbols(parsed), ...loadedTokens.symbols];
+  const resolveValue = tokenResolver(sortedFiles, loadedTokens, diagnostics, symbols);
   const explicitPinRanges = new Map<string, Name>();
   for (const { file, ast } of parsed)
     for (const block of blocks(ast.body)) {
@@ -127,7 +129,7 @@ function lower(files: CompileFile[]): CompileResult {
     else item = { kind: 'ds', name: type.name.text };
     return type.list ? { kind: 'list', of: item } : item;
   };
-  const template = createTemplateBuilder(nativeNames, expectedTypeFor);
+  const template = createTemplateBuilder(nativeNames, expectedTypeFor, resolveValue);
   const orderedDecls = [...decls].sort((a, b) => {
     const order = { profile: 0, component: 1, screen: 2 };
     return (
@@ -180,7 +182,7 @@ function lower(files: CompileFile[]): CompileResult {
         const vals: VariantDecl['values'] = {};
         for (const p of props(v))
           vals[p.name.text] = {
-            value: astValue(
+            value: resolveValue(
               p.value,
               propTypeCache.get(name(b.name))?.get(p.name.text)?.name.text,
             ) as LiteralValue,
@@ -203,7 +205,7 @@ function lower(files: CompileFile[]): CompileResult {
           name: name(p.name),
           type: propType(p.type),
           default: p.default
-            ? (astValue(p.default, p.type?.name.text) as LiteralValue)
+            ? (resolveValue(p.default, p.type?.name.text) as LiteralValue)
             : null,
           inheritedFrom: null,
           span: p.range,
@@ -271,6 +273,7 @@ function lower(files: CompileFile[]): CompileResult {
           undefined,
           expectedTypeFor,
           rematerialize,
+          resolveValue,
         );
         return {
           name: name(st.name),
@@ -324,6 +327,7 @@ function lower(files: CompileFile[]): CompileResult {
           components,
           componentRoots,
         ),
+        resolveValue,
       );
       variant.elements = lowered.elements;
     }
@@ -349,6 +353,7 @@ function lower(files: CompileFile[]): CompileResult {
           components,
           componentRoots,
         ),
+        resolveValue,
       );
       return {
         name: state.name,
@@ -542,6 +547,7 @@ function lower(files: CompileFile[]): CompileResult {
   const project = {
     version: '0.2',
     ds: { name: dsName, version: dsVersion },
+    tokens: loadedTokens.tokens,
     profiles,
     components,
     screens,
