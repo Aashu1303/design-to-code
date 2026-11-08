@@ -205,6 +205,8 @@ example.dac:4:12: error DAC006: Button.label needs text, but true is a true-or-f
   Hint: Replace true with "Save".
 ```
 
+Also covers built-in value kinds, list shape and item types, component-reference types, and enum value kinds in defaults, variants, instances and overrides. Enum membership and asset registries are DS-format phase 2 work.
+
 ### DAC007 — Raw value where a token is expected
 
 Rule: spec §3.4, §5. Severity: `error`.
@@ -387,6 +389,8 @@ example.dac:2:13: error DAC014: ios/iphone-16 is not a target profile in this co
     |             ^~~~~~~~~~~~~
   Hint: Replace ios/iphone-16 with ios/iphone-15.
 ```
+
+The built-in profiles `ios/iphone-15`, `android/compact` and `web/desktop` are always available without a declaration. A project `profile` with one of those names replaces the built-in (explicit wins); two project declarations of the same profile are DAC038.
 
 ### DAC015 — Comma outside a list
 
@@ -989,6 +993,8 @@ DAC039-lower.dac:2:1: error DAC039: A file may declare only one design system.
 
 Covers: a file with two `use` declarations, or a screen/component file without one. The diagnostic points at the extra `use` or the first declaration requiring a design system.
 
+Also reports conflicting design-system names or pinned versions across files: a compilation has exactly one design-system identity.
+
 ### DAC040 — Interaction outside an element
 
 Rule: interactions belong on elements, not on profiles or screen properties. Severity: `error`.
@@ -1330,5 +1336,3 @@ valid for non-Figma consumers. See `packages/compiler/src/figma/README.md` for t
 - DAC031 points at the inherited state's missing id in the base source and names the replacement variant in the message; the actual file and location must follow that source, including across files.
 - DAC033 diagnoses the attempted variant base at parse time: the grammar allows only a base screen name after extends. Do not silently accept dotted bases or add another inheritance level.
 - DAC100 is non-blocking: in its example gap receives the prop default sm, not the token md.
-
-DES-21 enforcement notes (2026-11-08): DAC039 also rejects conflicting design-system names or pinned versions across files; the compilation has one DS identity in its IR. DAC006 covers built-in value kinds, list shape and item types, component-reference types, and enum value kinds across defaults, variants, instances and overrides. Enum membership and asset registries remain DS-format phase 2 work. Built-in target profiles are available without source declarations; an explicit profile with that name takes precedence. Unknown targets still report DAC014.

@@ -1,6 +1,6 @@
 # Design-as-Code language spec v0.2
 
-Status: **frozen v0.2** (DES-9, 2026-11-07), with v0.2.1 id fixes (section 13, items 20-21). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
+Status: **frozen v0.2** (DES-9, 2026-11-07), with v0.2.1 id fixes and v0.2.2 built-in profiles (section 13, items 20-21). This is the compiler's target. The language stays v0.x and unstable: it will be revised from feedback after public release, not from pre-build readability sessions (human decision, 2026-11-07). Source: `docs/plan.md` sections 3 and 6, `docs/decisions/` 0002, 0003 (amended by RFC 0001 and 0005), 0005, and the DES-5/6/7 reviews. Where the plan was silent, this spec picks the smallest workable rule and lists it under [Decisions and open items](#13-decisions-and-open-items). Nothing here changes a decision.
 
 Changes from v0.1: comma rule (RFC 0001); `variant`, `native` and `Slot` (decision 0005); screen variants may replace the tree; `state default` as a return action; type vocabulary; multi-file resolution; Q1-Q19 answered in section 13.
 
@@ -203,6 +203,7 @@ profile ios/iphone-15
 ```
 
 - `profile <PROFILE_NAME>`; the name must be unique.
+- Built-in profiles `ios/iphone-15`, `android/compact` and `web/desktop` ship with the compiler and need no declaration. Declaring a profile with a built-in name replaces the built-in for that project (v0.2.2, lead default).
 - Properties: `platform` (`ios`, `android`, `web`), `viewport` (`SIZE`, in points/CSS px), `density` (`NUMBER`, > 0). Optional group `safeArea` with any of `top`, `bottom`, `leading`, `trailing` (non-negative `NUMBER`s, default 0). `platform`, `viewport` and `density` are all required; `safeArea` is optional. Repeating a property or the `safeArea` group, or repeating a side inside it, is an error *(validator)*.
 - Profiles are the only place raw numbers are the normal currency. In screens and components, raw numeric values for sizes and spacing are rejected; use tokens *(validator)*.
 
