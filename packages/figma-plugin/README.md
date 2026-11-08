@@ -22,18 +22,20 @@ Rebuild after edits and rerun the development plugin. The build bundles both bro
 ```ts
 import { buildBundle } from '@dac/figma-plugin';
 
-const bundle = buildBundle(project, { Button: 'published-figma-component-key' });
+const bundle = buildBundle(result.project, result.figmaMapping);
 const json = JSON.stringify(bundle, null, 2);
 ```
 
-The future CLI can call this builder directly with a compiled IR project and a component key map. The returned shape is:
+The future CLI can call this builder directly with a compiled IR project and its checked DS mapping. The returned shape is:
 
 - `bundleVersion`: literal `"1"`, independent of the IR's version.
 - `ir`: a complete IR project, including its canonical profile definitions.
 - `profiles`: a nonempty, unique list of IR profile names selected for export; defaults to all project profiles. A screen matches the intersection of this list and its targets. Screens with no matches remain visible and are labelled accordingly.
-- `figmaKeys`: DS component name → opaque nonempty published Figma component key. Unknown names are rejected. Partial/empty maps are allowed for screen review; completeness and remote key validity belong to the later node-export implementation.
+- `figmaKeys`: DS component name → opaque nonempty published Figma component key. Unknown names are rejected. Derived from the DS mapping by the builder; native entries are required for generated bundles.
 
-No extra fields are introduced. Profile names select export scope without duplicating the IR's profile definitions. The sample intentionally has an empty key map because the hand-written listing DS does not include published Figma keys.
+- `figmaMapping`: the checked DS mapping, including variant and property metadata. Optional only for compatibility with older scaffold bundles. Keys must agree with `figmaKeys`.
+
+Profile names select export scope without duplicating the IR's profile definitions. The sample carries explicitly fake `placeholder-*` library keys.
 
 Regenerate the committed sample from `fixtures/listing/ir/ListingDetail.ir.json`:
 
@@ -44,3 +46,12 @@ pnpm --filter @dac/figma-plugin sample
 Pure logic tests run with `pnpm --filter @dac/figma-plugin test`. They require no Figma runtime. The UI treats bundle contents as text when rendering.
 
 Future export work will need token/asset payloads or resolvers, published component mappings, and decisions about state export. The current IR carries token and asset references rather than their resolved visual payloads.
+
+## Design system mapping
+
+`buildBundle(project, mapping, profiles?)` accepts the compiler's checked
+`CompileResult.figmaMapping` (see [mapping format](../compiler/src/figma/README.md)).
+It derives `figmaKeys` from each entry's key and preserves `figmaMapping` in the bundle
+for variant and property application. The sample command reads `fixtures/listing/ds/figma.json`;
+its `placeholder-*` keys are fake, pending a published library. Older scaffold bundles
+without mapping metadata still parse; generated bundles require every native component key.
