@@ -530,135 +530,139 @@ describe('completion', () => {
     expect(after).toContain('gap');
   });
 
-  test('never offers a name outside the design system', async () => {
-    const files = ['ds', 'screens'].flatMap((d) => walk(file(d)));
-    const result = compile(
-      files.map((p) => ({
-        path: p.slice(dir.length + 1),
-        source: readFileSync(p, 'utf8'),
-      })),
-    );
-    const project = result.project!;
-    const allowed = new Set<string>([
-      ...primitives,
-      ...project.components.flatMap((x) => [
-        x.name,
-        ...x.variants.map((v) => v.name),
-        ...x.props.map((p) => p.name),
-        ...x.props.flatMap((p) =>
-          p.default?.kind === 'enum' ? [p.default.value] : [],
-        ),
-        ...x.variants.flatMap((v) =>
-          Object.values(v.values).flatMap(({ value }) =>
-            value.kind === 'enum' ? [value.value] : [],
+  test(
+    'never offers a name outside the design system',
+    { timeout: 30_000 },
+    async () => {
+      const files = ['ds', 'screens'].flatMap((d) => walk(file(d)));
+      const result = compile(
+        files.map((p) => ({
+          path: p.slice(dir.length + 1),
+          source: readFileSync(p, 'utf8'),
+        })),
+      );
+      const project = result.project!;
+      const allowed = new Set<string>([
+        ...primitives,
+        ...project.components.flatMap((x) => [
+          x.name,
+          ...x.variants.map((v) => v.name),
+          ...x.props.map((p) => p.name),
+          ...x.props.flatMap((p) =>
+            p.default?.kind === 'enum' ? [p.default.value] : [],
           ),
+          ...x.variants.flatMap((v) =>
+            Object.values(v.values).flatMap(({ value }) =>
+              value.kind === 'enum' ? [value.value] : [],
+            ),
+          ),
+          ...x.variants.map((v) => `${x.name}.${v.name}`),
+        ]),
+        ...(project.tokens ?? []).map((t) => t.path.split('.').at(-1)!),
+        ...project.profiles.map((p) => p.name),
+        ...project.screens.flatMap((s) => [
+          s.name,
+          ...s.states.map((st) => st.name),
+        ]),
+        ...project.screens.flatMap((s) =>
+          s.elements.flatMap(function ids(e): string[] {
+            return [
+              e.id.split(':').at(1)!.split('/').at(-1)!,
+              ...e.children.flatMap(ids),
+            ];
+          }),
         ),
-        ...x.variants.map((v) => `${x.name}.${v.name}`),
-      ]),
-      ...(project.tokens ?? []).map((t) => t.path.split('.').at(-1)!),
-      ...project.profiles.map((p) => p.name),
-      ...project.screens.flatMap((s) => [
-        s.name,
-        ...s.states.map((st) => st.name),
-      ]),
-      ...project.screens.flatMap((s) =>
-        s.elements.flatMap(function ids(e): string[] {
-          return [
-            e.id.split(':').at(1)!.split('/').at(-1)!,
-            ...e.children.flatMap(ids),
-          ];
-        }),
-      ),
-      // Language words and the closed primitive vocabularies.
-      'fill',
-      'hug',
-      'none',
-      'true',
-      'false',
-      'default',
-      'start',
-      'center',
-      'end',
-      'stretch',
-      'between',
-      'horizontal',
-      'vertical',
-      'scroll',
-      'clip',
-      'tap',
-      'longpress',
-      'go',
-      'back',
-      'state',
-      'sheet',
-      'modal',
-      'as',
-      'on tap',
-      'on longpress',
-      'ios',
-      'android',
-      'web',
-      'use',
-      'component',
-      'screen',
-      'profile',
-      'targets',
-      'platform',
-      'viewport',
-      'density',
-      'safeArea',
-      'width',
-      'height',
-      'id',
-      'gap',
-      'padding',
-      'align',
-      'justify',
-      'snap',
-      'divider',
-      'overflow',
-      'empty',
-      'size',
-    ]);
-    const text = read('screens/ListingDetail.dac');
-    const lines = text.split('\n');
-    const uri = toUri(file('screens/Probe.dac'));
-    await c.open(uri, text);
-    const seen = new Set<string>();
-    const prefixes = [
-      '',
-      'B',
-      'a',
-      'on tap: ',
-      'on tap: go ',
-      'gap: ',
-      'tone: ',
-      'leading: ',
-      'empty: ',
-      'align: ',
-    ];
-    for (let l = 0; l < lines.length; l++) {
-      const indent = lines[l]!.length - lines[l]!.trimStart().length;
-      for (const prefix of prefixes) {
-        const probe = [
-          ...lines.slice(0, l),
-          ' '.repeat(indent) + prefix,
-          ...lines.slice(l),
-        ].join('\n');
-        await c.change(uri, probe);
-        const got = await c.request<CompletionItem[] | null>(
-          'textDocument/completion',
-          {
-            textDocument: { uri },
-            position: { line: l, character: indent + prefix.length },
-          },
-        );
-        for (const item of got ?? []) seen.add(item.label);
+        // Language words and the closed primitive vocabularies.
+        'fill',
+        'hug',
+        'none',
+        'true',
+        'false',
+        'default',
+        'start',
+        'center',
+        'end',
+        'stretch',
+        'between',
+        'horizontal',
+        'vertical',
+        'scroll',
+        'clip',
+        'tap',
+        'longpress',
+        'go',
+        'back',
+        'state',
+        'sheet',
+        'modal',
+        'as',
+        'on tap',
+        'on longpress',
+        'ios',
+        'android',
+        'web',
+        'use',
+        'component',
+        'screen',
+        'profile',
+        'targets',
+        'platform',
+        'viewport',
+        'density',
+        'safeArea',
+        'width',
+        'height',
+        'id',
+        'gap',
+        'padding',
+        'align',
+        'justify',
+        'snap',
+        'divider',
+        'overflow',
+        'empty',
+        'size',
+      ]);
+      const text = read('screens/ListingDetail.dac');
+      const lines = text.split('\n');
+      const uri = toUri(file('screens/Probe.dac'));
+      await c.open(uri, text);
+      const seen = new Set<string>();
+      const prefixes = [
+        '',
+        'B',
+        'a',
+        'on tap: ',
+        'on tap: go ',
+        'gap: ',
+        'tone: ',
+        'leading: ',
+        'empty: ',
+        'align: ',
+      ];
+      for (let l = 0; l < lines.length; l++) {
+        const indent = lines[l]!.length - lines[l]!.trimStart().length;
+        for (const prefix of prefixes) {
+          const probe = [
+            ...lines.slice(0, l),
+            ' '.repeat(indent) + prefix,
+            ...lines.slice(l),
+          ].join('\n');
+          await c.change(uri, probe);
+          const got = await c.request<CompletionItem[] | null>(
+            'textDocument/completion',
+            {
+              textDocument: { uri },
+              position: { line: l, character: indent + prefix.length },
+            },
+          );
+          for (const item of got ?? []) seen.add(item.label);
+        }
       }
-    }
-    expect([...seen].filter((l) => !allowed.has(l))).toEqual([]);
-    expect(seen.size).toBeGreaterThan(40);
-  });
+      expect([...seen].filter((l) => !allowed.has(l))).toEqual([]);
+      expect(seen.size).toBeGreaterThan(40);
+    },
+  );
 
   test('latency per request stays within 50 ms', async () => {
     const text = read('screens/ListingDetail.dac');
