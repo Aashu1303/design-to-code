@@ -554,29 +554,36 @@ test('a compile-failure diff response shows the diagnostic and Close restores th
   expect(screen.getAllByTestId('device-frame')).toHaveLength(1);
 });
 
-test('a failed diff request still offers Close', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn((url: string) =>
-      String(url).includes('/diff')
-        ? Promise.resolve({ ok: false, json: async () => ({}) })
-        : Promise.resolve({
-            ok: true,
-            json: async () => ({ available: true, entries: [] }),
-          }),
-    ),
-  );
-  window.history.replaceState(
-    null,
-    '',
-    '#screen=ListingDetail&before=HEAD&after=WORKTREE',
-  );
-  render(<App live={listing()} />);
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Close comparison' }),
-  );
-  expect(window.location.hash).not.toContain('before=');
-});
+test.each(['non-OK', 'rejected'])(
+  'a %s diff request still offers Close',
+  async (failure) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        String(url).includes('/diff')
+          ? failure === 'rejected'
+            ? Promise.reject(new Error('offline'))
+            : Promise.resolve({ ok: false, json: async () => ({}) })
+          : Promise.resolve({
+              ok: true,
+              json: async () => ({ available: true, entries: [] }),
+            }),
+      ),
+    );
+    window.history.replaceState(
+      null,
+      '',
+      '#screen=ListingDetail&before=HEAD&after=WORKTREE',
+    );
+    render(<App live={listing()} />);
+    expect(
+      await screen.findByText('Could not compare these revisions.'),
+    ).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close comparison' }));
+    expect(window.location.hash).not.toContain('before=');
+    expect(screen.getAllByTestId('device-frame')).toHaveLength(1);
+  },
+);
 
 test('listing dark placeholders use a legible text colour', () => {
   render(<App live={listing()} />);
@@ -586,7 +593,69 @@ test('listing dark placeholders use a legible text colour', () => {
   const vp = screen.getAllByTestId('viewport')[0]!;
   const scale = vp.closest('[data-testid="screen-scale"]')!
     .firstElementChild as HTMLElement;
-  const light = '#4a5568';
-  expect(scale.style.getPropertyValue('--dac-text-fallback')).not.toBe('');
-  expect(scale.style.getPropertyValue('--dac-text-fallback')).not.toBe(light);
+  expect(scale.style.getPropertyValue('--dac-text-fallback')).toBe('#c9d1dc');
+  const placeholder = vp.querySelector<HTMLElement>('[data-component]')!;
+  expect(getComputedStyle(placeholder).color).toBe('rgb(201, 209, 220)');
 });
+
+test.each([
+  [
+    'semantic',
+    true,
+    'rgb(17, 34, 51)',
+    'rgb(68, 85, 102)',
+    'rgb(119, 136, 153)',
+  ],
+  [
+    'surface',
+    false,
+    'rgb(170, 187, 204)',
+    'rgb(221, 238, 255)',
+    'rgb(18, 52, 86)',
+  ],
+])(
+  '%s token roles control dark placeholders',
+  (_name, semantic, background, text, border) => {
+    const live = listing();
+    const roles = {
+      surface: '#aabbcc',
+      onSurface: '#ddeeff',
+      outline: '#123456',
+      ...(semantic
+        ? { background: '#112233', foreground: '#445566', border: '#778899' }
+        : {}),
+    };
+    const color = (hex: string) => ({
+      colorSpace: 'srgb' as const,
+      components: [0, 0, 0] as [number, number, number],
+      hex,
+    });
+    live.project!.tokens = [
+      ...live.project!.tokens!.filter(
+        (t) =>
+          ![
+            'background',
+            'foreground',
+            'border',
+            'surface',
+            'onSurface',
+            'outline',
+          ].includes(t.path.split('.').at(-1)!),
+      ),
+      ...Object.entries(roles).map(([role, value]) => ({
+        path: `color.${role}`,
+        type: 'color' as const,
+        values: { light: color('#ffffff'), dark: color(value) },
+      })),
+    ];
+    render(<App live={live} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+      target: { value: 'dark' },
+    });
+    const vp = screen.getAllByTestId('viewport')[0]!;
+    const placeholder = vp.querySelector<HTMLElement>('[data-component]')!;
+    expect(getComputedStyle(vp).backgroundColor).toBe(background);
+    expect(getComputedStyle(placeholder).color).toBe(text);
+    expect(getComputedStyle(placeholder).borderTopColor).toBe(border);
+  },
+);

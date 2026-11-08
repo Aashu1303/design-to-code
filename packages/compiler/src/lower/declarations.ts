@@ -702,8 +702,8 @@ export function resolveDeclarations(
           );
         for (const node of b.body) {
           if (node.kind === 'property') {
-            if (!isPrimitive && !components.has(componentName)) continue;
-            if (node.name.text === 'children')
+            const known = isPrimitive || components.has(componentName);
+            if (known && node.name.text === 'children')
               report(
                 file,
                 node.name.range,
@@ -721,7 +721,7 @@ export function resolveDeclarations(
                   ...Object.keys(universalProps),
                   ...(propCache.get(componentName) ?? []),
                 ]);
-            if (!valid.has(node.name.text))
+            if (known && !valid.has(node.name.text))
               report(
                 file,
                 node.name.range,

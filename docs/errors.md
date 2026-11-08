@@ -21,6 +21,8 @@ The message is one sentence stating the problem and a repair in plain words; the
 
 Follow spec §11: lex → parse → resolve the design system → resolve declarations and inheritance → check elements, variants, properties, types, tokens and required props → check ids → check actions and states → emit IR. Report the first failure within a phase in source order and avoid follow-on errors caused by that failure. For token-only properties, a raw literal uses DAC007; an unrecognised token name uses DAC008; other incompatible value kinds use DAC006. An unknown component uses DAC004 and skips variant and property validation on that instance. Independent child elements and action targets are still checked. For duplicate ids, point at the second occurrence and include the first location in the hint.
 
+When one in-scope name is uniquely closest, the hint is “Did you mean `X`?”. Matching is case-insensitive with Damerau-Levenshtein distance at most 2; names shorter than six characters allow only one edit, and single-letter substitutions in names shorter than four characters are never suggested. Ties produce no suggestion. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP quick fix. This includes undeclared variant props (DAC018) and unknown screen bases (DAC046). Token validation runs only after earlier phases are clean, so earlier errors can hide token typos. Independent component references inside unknown elements are still checked.
+
 ## Errors and warnings
 
 All DAC001–DAC052 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
@@ -142,9 +144,6 @@ example.dac:6:5: error DAC003: The gap property comes after a child in Stack; mo
 
 ### DAC004 — Unknown component
 
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
-
 Rule: spec §4. Severity: `error`.
 
 Bad input:
@@ -158,16 +157,13 @@ screen Home
 Exact diagnostic:
 
 ```text
-example.dac:3:3: error DAC004: Buton is not a component in this design system or your files; use Button or declare a component named Buton.
+example.dac:3:3: error DAC004: Buton is not a component in this design system or your files.
   3 |   Buton
     |   ^~~~~
-  Hint: Replace Buton with Button.
+  Hint: Did you mean `Button`?
 ```
 
 ### DAC005 — Unknown property
-
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
 
 Rule: spec §4. Severity: `error`.
 
@@ -237,9 +233,6 @@ example.dac:4:10: error DAC007: Stack.gap needs a spacing token, but 16 is a raw
 
 ### DAC008 — Unknown token
 
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
-
 Rule: spec §4.1, §5. Severity: `error`.
 
 Bad input:
@@ -262,9 +255,6 @@ example.dac:4:10: error DAC008: roomy is not a spacing token in acme-ds@3.2; cho
 
 ### DAC009 — Unknown variant
 
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
-
 Rule: spec §4. Severity: `error`.
 
 Bad input:
@@ -279,16 +269,13 @@ screen Home
 Exact diagnostic:
 
 ```text
-example.dac:3:10: error DAC009: Button has no variant named loud; choose primary or secondary, or remove .loud.
+example.dac:3:10: error DAC009: Button has no variant named loud.
   3 |   Button.loud
     |          ^~~~
-  Hint: Replace Button.loud with Button.primary.
+  Hint: Choose a declared variant or remove the variant name.
 ```
 
 ### DAC010 — Unknown screen in go
-
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
 
 Rule: spec §6. Severity: `error`.
 
@@ -1038,9 +1025,6 @@ Covers: an `on tap: go Home` line directly under a profile or screen. The diagno
 
 ### DAC041 — Unknown state action target
 
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
-
 Rule: `state name` must name a state declared on the current screen or its base screen; `default` is always valid. Severity: `error`.
 
 Bad input:
@@ -1357,8 +1341,6 @@ valid for non-Figma consumers. See `packages/compiler/src/figma/README.md` for t
 
 ### DAC053 — Unknown enum value
 
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
 A DS enum value is absent from its declared list in `ds/enums.json`. Choose a declared value.
 
 ### DAC054 — Unknown enum type
@@ -1366,16 +1348,12 @@ With an enum registry present, a DS enum prop type must have an entry. Declare i
 
 ### DAC055 — Unknown asset
 
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
-
 An Icon/Image value is absent from `ds/assets.json`. Choose a registered icon/image.
 
 ### DAC056 — Malformed registry
 Registry JSON, names or lists are invalid, duplicate list entries exist, or multiple registries of one kind were supplied. Repair the registry; arrays contain unique names.
 
 ### DAC057 — Undeclared part
-
-When one in-scope name is uniquely closest (case-insensitive match or Damerau-Levenshtein distance at most 2), the hint is “Did you mean `X`?”. Ties keep the generic hint. Diagnostic `suggestion` data carries the replacement and exact source range for the LSP “Replace with `X`” quick fix.
 
 An action names a part absent from the native component's declaration. Use a declared part. Fixture: `fixtures/errors/DAC057-parts.json`.
 Rule: spec §3.2.4 / §6. Severity: `error`.
