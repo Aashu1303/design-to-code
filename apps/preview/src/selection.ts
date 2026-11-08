@@ -13,6 +13,7 @@ export interface Selection {
   state?: string | undefined;
   overlay?: Overlay | undefined;
   profile?: string | undefined;
+  zoom: number;
   mode: Mode;
   /** Prototype interactions on; off means inspect without navigating. */
   proto: boolean;
@@ -53,9 +54,20 @@ export function readSelection(hash: string): Selection {
         }
       : undefined,
     profile: p.get('profile') ?? undefined,
+    zoom: parseZoom(p.get('zoom')),
     mode: p.get('mode') === 'dark' ? 'dark' : 'light',
     proto: p.get('proto') !== '0',
   };
+}
+
+const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5] as const;
+export function validZoom(value: number): number {
+  return ZOOMS.includes(value as (typeof ZOOMS)[number]) ? value : 1;
+}
+
+function parseZoom(value: string | null): number {
+  const parsed = value === null ? 1 : Number(value);
+  return Number.isFinite(parsed) ? validZoom(parsed) : 1;
 }
 
 const parseStack = (value: string) => value.split(',').filter(Boolean);
@@ -85,6 +97,7 @@ export function writeSelection(s: Selection): string {
         .replace(/\/$/, ''),
     );
   put('profile', s.profile);
+  if (s.zoom !== 1) put('zoom', String(validZoom(s.zoom)));
   put('mode', s.mode);
   if (!s.proto) put('proto', '0');
   return `#${parts.join('&')}`;

@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 
 import { App } from './App.js';
 import type { LiveState } from './live.js';
-import { listing } from './test-project.js';
+import { listing, listingProject } from './test-project.js';
 
 beforeEach(() => window.history.replaceState(null, '', '#'));
 afterEach(cleanup);
@@ -133,4 +133,147 @@ test('screen, profile, state and theme survive a recompile and a reload', () => 
     (screen.getByRole('combobox', { name: 'Theme' }) as HTMLSelectElement)
       .value,
   ).toBe('dark');
+});
+
+test('state picker and device frames expose listing states and all targets', () => {
+  render(<App live={listing()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ListingDetail' }));
+  const statePicker = screen.getByRole('combobox', { name: 'State' });
+  expect(
+    [...statePicker.querySelectorAll('option')].map((o) => o.value),
+  ).toContain('saved');
+  fireEvent.change(statePicker, { target: { value: 'saved' } });
+  const profilePicker = screen.getByRole('combobox', { name: 'Profile' });
+  fireEvent.change(profilePicker, { target: { value: 'all' } });
+  expect(screen.getAllByTestId('device-frame')).toHaveLength(3);
+  expect(window.location.hash).toContain('profile=all');
+  expect(
+    screen
+      .getAllByTestId('viewport')
+      .some((view) => view.style.paddingTop === '59px'),
+  ).toBe(true);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), {
+    target: { value: '0.5' },
+  });
+  expect(window.location.hash).toContain('zoom=0.5');
+});
+
+test('view picker reaches only the current screen family and selects variants', () => {
+  render(<App live={listing()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ListingDetail' }));
+  const picker = screen.getByRole('combobox', { name: 'State' });
+  expect([...picker.querySelectorAll('option')].map((o) => o.value)).toEqual([
+    'default',
+    'saved',
+    'screen:ListingDetail',
+    'screen:ListingDetail.empty',
+  ]);
+  fireEvent.change(picker, { target: { value: 'screen:ListingDetail.empty' } });
+  expect(window.location.hash).toContain('screen=ListingDetail.empty');
+  expect(screen.getByTestId('viewport').dataset.screen).toBe(
+    'ListingDetail.empty',
+  );
+  expect((picker as HTMLSelectElement).value).toBe(
+    'screen:ListingDetail.empty',
+  );
+});
+
+test('frames draw platform chrome, preserve state/theme across all devices, and scale without clipping', () => {
+  render(<App live={listing()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ListingDetail' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'State' }), {
+    target: { value: 'saved' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Theme' }), {
+    target: { value: 'dark' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Profile' }), {
+    target: { value: 'all' },
+  });
+  expect(screen.getAllByRole('group')).toHaveLength(3);
+  expect(
+    screen
+      .getAllByTestId('viewport')
+      .every((view) => view.dataset.state === 'saved'),
+  ).toBe(true);
+  expect(
+    screen
+      .getAllByTestId('viewport')
+      .every(
+        (view) => view.style.getPropertyValue('--dac-color-background') !== '',
+      ),
+  ).toBe(true);
+  expect(screen.getAllByTestId('status-bar')).toHaveLength(2);
+  const indicator = screen.getAllByTestId('home-indicator');
+  expect(indicator).toHaveLength(1);
+  expect(indicator[0]!.style.bottom).toBe('0px');
+  expect(screen.getAllByTestId('browser-chrome')).toHaveLength(1);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Zoom' }), {
+    target: { value: '0.5' },
+  });
+  const web = screen
+    .getAllByTestId('device-frame')
+    .find((frame) => frame.getAttribute('data-platform') === 'web');
+  expect(web).toBeDefined();
+  expect(
+    web!.querySelector('[data-testid="screen-scale"]')!.getAttribute('style'),
+  ).toContain('width: 720px');
+});
+
+test('all-device overlays use one dialog and profile per target', () => {
+  render(<App live={listing()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ListingDetail' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Profile' }), {
+    target: { value: 'all' },
+  });
+  const opener = screen
+    .getAllByTestId('viewport')[0]!
+    .querySelector('[data-id="ListingDetail:Stack[1]/Button[1]"]')!;
+  fireEvent.click(opener);
+  expect(screen.getAllByRole('dialog')).toHaveLength(3);
+  const dialogLabels = screen
+    .getAllByRole('dialog')
+    .map((dialog) => dialog.getAttribute('aria-label'))
+    .sort();
+  expect(dialogLabels).toEqual([
+    'ContactSheet on android/compact',
+    'ContactSheet on ios/iphone-15',
+    'ContactSheet on web/desktop',
+  ]);
+  expect(
+    screen
+      .getAllByRole('dialog')
+      .every(
+        (dialog) =>
+          dialog.querySelector('[data-screen="ContactSheet"]') !== null,
+      ),
+  ).toBe(true);
+});
+
+test('bad device, zoom, and state hashes fall back safely and single targets hide All devices', () => {
+  window.history.replaceState(
+    null,
+    '',
+    '#screen=ContactSheet&profile=nope&zoom=3&state=nope',
+  );
+  const project = {
+    ...listingProject,
+    screens: listingProject.screens.map((candidate) =>
+      candidate.name === 'ContactSheet'
+        ? { ...candidate, targets: ['android/compact'] }
+        : candidate,
+    ),
+  };
+  render(
+    <App live={{ project, diagnostics: [], stale: false, compiledAt: 0 }} />,
+  );
+  expect(screen.getByTestId('viewport').dataset.profile).toBe(
+    'android/compact',
+  );
+  expect(
+    (screen.getByRole('combobox', { name: 'Zoom' }) as HTMLSelectElement).value,
+  ).toBe('1');
+  expect(
+    screen.getByRole('combobox', { name: 'Profile' }).textContent,
+  ).not.toContain('All devices');
 });
