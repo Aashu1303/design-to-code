@@ -277,4 +277,100 @@ describe('compile', () => {
       }
     }
   });
+
+  it('indexes declarations and each named use at exact source ranges', () => {
+    const source =
+      'use ds@1.0\ncomponent Button native\n  props\n    label: Text\n  variant primary\n    label: "Save"\nscreen Home\n  targets: [ios/p]\n  Button.primary\n    id: save\n    label: "Save"\n    on tap: go Detail.empty\n  Stack\n    gap: md\n  state saved\n    save\n      label: "Saved"\n      on tap: state saved\nscreen Detail\n  targets: [ios/p]\nscreen Detail.empty extends Detail\n  Stack\n';
+    const result = compile([
+      { path: 'all.dac', source },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+      {
+        path: 'ds/tokens/spacing.json',
+        source:
+          '{\n  "spacing": {\n    "md": {\n      "$value": { "value": 16, "unit": "px" }\n    }\n  }\n}',
+      },
+    ]);
+    expect(result.symbols.length).toBeGreaterThan(15);
+    const sources = new Map([
+      ['all.dac', source],
+      [
+        'profile.dac',
+        'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      ],
+      [
+        'ds/tokens/spacing.json',
+        '{\n  "spacing": {\n    "md": {\n      "$value": { "value": 16, "unit": "px" }\n    }\n  }\n}',
+      ],
+    ]);
+    for (const symbol of result.symbols) {
+      expect(
+        sources
+          .get(symbol.file)
+          ?.slice(symbol.range.start.offset, symbol.range.end.offset),
+      ).toBe(symbol.name);
+    }
+    expect(result.symbols).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'component',
+          name: 'Button',
+          declaration: true,
+        }),
+        expect.objectContaining({
+          kind: 'component',
+          name: 'Button',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'variant',
+          name: 'primary',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'profile',
+          name: 'ios/p',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'screen',
+          name: 'Detail',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'variant',
+          name: 'empty',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'state',
+          name: 'saved',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'id',
+          name: 'save',
+          declaration: true,
+        }),
+        expect.objectContaining({
+          kind: 'id',
+          name: 'save',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'token',
+          name: 'md',
+          declaration: false,
+        }),
+        expect.objectContaining({
+          kind: 'token',
+          name: 'md',
+          declaration: true,
+        }),
+      ]),
+    );
+  });
 });

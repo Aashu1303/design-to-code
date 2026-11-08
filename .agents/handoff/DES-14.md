@@ -4,7 +4,7 @@ Author: Codex, 2026-11-08. Branch: `codex/DES-14`.
 
 ## Status
 
-Work is continuing. Steps 1–5 are complete. In addition to declarations, component/slot expansion, stable ids and states/variants, component-reference values now expand to IR elements. List references include positional ids (`#prop[1]`, etc.) and receive effective defaults/variant values. Steps 6–7 remain.
+Work is continuing. Steps 1–6 are complete. The symbol index records declaration and use entries for components, screens, profiles, tokens (including DTCG JSON under `tokens/` when supplied), variants, states and explicit ids, with exact name ranges. Step 7 remains.
 
 ## Known gaps
 
@@ -16,8 +16,8 @@ Work is continuing. Steps 1–5 are complete. In addition to declarations, compo
 
 ## Verification
 
-After step 5: `pnpm test` (180 workspace tests; 148 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+After step 6: `pnpm test` (181 workspace tests; 149 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
 
 ## Next work
 
-Continue in the requested order: complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.
+Continue with listing snapshots, v0.2.1 ListingDetail and error/performance fixtures.
