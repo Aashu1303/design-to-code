@@ -171,21 +171,34 @@ function resolveDeclarations(
   const screens = declared.get('screen') ?? new Map();
   const states = declared.get('state') ?? new Map();
   const componentVariants = declared.get('variant') ?? new Map();
-  const componentProps = new Map(
+  const componentSource = new Map(
     allBlocks
       .filter(({ block }) => block.kind === 'component')
-      .map(({ block }) => [
-        name(block.name),
-        new Set(
-          (kids(block, 'props')[0]?.body ?? [])
-            .filter(
-              (n): n is import('../parser/ast.js').PropDeclaration =>
-                n.kind === 'prop',
-            )
-            .map((p) => name(p.name)),
-        ),
-      ]),
+      .map(({ block }) => [name(block.name), block]),
   );
+  const propCache = new Map<string, Set<string>>();
+  const getComponentProps = (
+    component: string,
+    visiting = new Set<string>(),
+  ): Set<string> => {
+    const cached = propCache.get(component);
+    if (cached) return cached;
+    if (visiting.has(component)) return new Set();
+    visiting.add(component);
+    const block = componentSource.get(component);
+    const names = new Set<string>();
+    if (block?.base?.name)
+      for (const p of getComponentProps(block.base.name.text, visiting))
+        names.add(p);
+    const propBlock = block ? kids(block, 'props')[0] : undefined;
+    for (const p of (propBlock?.body ?? []).filter(
+      (n): n is import('../parser/ast.js').PropDeclaration => n.kind === 'prop',
+    ))
+      names.add(name(p.name));
+    propCache.set(component, names);
+    return names;
+  };
+  for (const component of componentSource.keys()) getComponentProps(component);
   const report = (
     file: CompileFile,
     range: SourceRange,
@@ -374,7 +387,7 @@ function resolveDeclarations(
                   'id',
                   'width',
                   'height',
-                  ...(componentProps.get(componentName) ?? []),
+                  ...(propCache.get(componentName) ?? []),
                 ]);
             if (!valid.has(node.name.text))
               report(
@@ -561,7 +574,7 @@ function lower(files: CompileFile[]): CompileResult {
   const profiles: Profile[] = [];
   const components: Component[] = [];
   const screens: Screen[] = [];
-  const componentRoots = new Map<string, Block>();
+  const componentRoots = new Map<string, TemplateElement>();
   const toValue = (v: AstValue | undefined): TemplateValue => astValue(v);
   const template = (
     b: Block,
@@ -636,9 +649,25 @@ function lower(files: CompileFile[]): CompileResult {
   };
   const nameFromElement = (b: Block, prefix: string) => {
     const id = props(b).find((p) => p.name.text === 'id')?.value;
-    return `${prefix}/${id?.kind === 'name' ? id.value : `${name(b.name)}[1]`}`;
+    const segment = id?.kind === 'name' ? id.value : `${name(b.name)}[1]`;
+    return prefix ? `${prefix}/${segment}` : segment;
   };
-  for (const { block: b } of decls) {
+  const orderedDecls = [...decls].sort((a, b) => {
+    const order = { profile: 0, component: 1, screen: 2 };
+    return (
+      (order[a.block.kind as keyof typeof order] ?? 3) -
+      (order[b.block.kind as keyof typeof order] ?? 3)
+    );
+  });
+  let inheritanceResolved = false;
+  for (const { block: b } of orderedDecls) {
+    if (b.kind === 'screen' && !inheritanceResolved) {
+      resolveComponentInheritance(components, diagnostics, files);
+      componentRoots.clear();
+      for (const component of components)
+        if (component.root) componentRoots.set(component.name, component.root);
+      inheritanceResolved = true;
+    }
     if (b.kind === 'profile') {
       const kv = props(b);
       const get = (k: string) => kv.find((p) => p.name.text === k)?.value;
@@ -685,7 +714,6 @@ function lower(files: CompileFile[]): CompileResult {
         };
       });
       const root = kids(b, 'element').at(-1);
-      if (root) componentRoots.set(name(b.name), root);
       const slot = ps.find((p) => p.type?.name.text === 'Slot');
       const ir: Component = {
         name: name(b.name),
@@ -720,11 +748,12 @@ function lower(files: CompileFile[]): CompileResult {
           ? { accepts: slot.type?.item?.text ?? null, span: slot.range }
           : null,
         root: root
-          ? template(root, name(b.name), new Set(ps.map((p) => name(p.name))))
+          ? template(root, '', new Set(ps.map((p) => name(p.name))))
           : null,
         span: b.range,
       };
       components.push(ir);
+      if (ir.root) componentRoots.set(ir.name, ir.root);
     } else if (b.kind === 'screen') {
       const target = props(b).find((p) => p.name.text === 'targets')?.value;
       const targets =
@@ -769,6 +798,12 @@ function lower(files: CompileFile[]): CompileResult {
       });
     }
   }
+  if (!inheritanceResolved) {
+    resolveComponentInheritance(components, diagnostics, files);
+    componentRoots.clear();
+    for (const component of components)
+      if (component.root) componentRoots.set(component.name, component.root);
+  }
   if (diagnostics.some((d) => d.severity === 'error'))
     return { diagnostics, symbols };
   const project = {
@@ -796,36 +831,262 @@ function lower(files: CompileFile[]): CompileResult {
 }
 function expand(
   t: TemplateElement,
-  cs: Component[],
-  roots: Map<string, Block>,
+  components: Component[],
+  roots: Map<string, TemplateElement>,
   id: string,
 ): Element {
-  void roots;
-  const component = cs.find((c) => c.name === t.type);
+  return materialize(t, id, components, roots);
+}
+
+function resolveComponentInheritance(
+  components: Component[],
+  diagnostics: Diagnostic[],
+  files: CompileFile[],
+) {
+  const byName = new Map(components.map((c) => [c.name, c]));
+  for (const component of components) {
+    if (!component.extends) continue;
+    const base = byName.get(component.extends);
+    if (!base) continue;
+    if (base.extends) {
+      const file =
+        files.find((f) => f.path === component.span.file) ?? files[0];
+      if (file)
+        diagnostics.push(
+          diagnostic(
+            file,
+            component.span,
+            'DAC013',
+            `${component.name} extends ${base.name}, which already extends ${base.extends}; extend the base component directly.`,
+            `Replace ${base.name} with ${base.extends} after extends.`,
+          ),
+        );
+      continue;
+    }
+    const ownProps = component.props;
+    const inheritedProps: Component['props'] = base.props.map((p) => ({
+      ...p,
+      inheritedFrom: base.name,
+    }));
+    for (const own of ownProps) {
+      const index = inheritedProps.findIndex((p) => p.name === own.name);
+      if (index < 0) inheritedProps.push(own);
+      else inheritedProps[index] = { ...own, inheritedFrom: base.name };
+    }
+    const inheritedVariants: Component['variants'] = base.variants.map((v) => ({
+      ...v,
+      inheritedFrom: base.name,
+    }));
+    for (const own of component.variants) {
+      const index = inheritedVariants.findIndex((v) => v.name === own.name);
+      if (index < 0) inheritedVariants.push(own);
+      else {
+        const file =
+          files.find((f) => f.path === component.span.file) ?? files[0];
+        if (file)
+          diagnostics.push(
+            diagnostic(
+              file,
+              own.span,
+              'DAC016',
+              `${component.name} redeclares inherited variant ${own.name}.`,
+              'Choose a different variant name.',
+            ),
+          );
+      }
+    }
+    if (base.native && component.root) {
+      const file =
+        files.find((f) => f.path === component.root!.span.file) ?? files[0];
+      if (file)
+        diagnostics.push(
+          diagnostic(
+            file,
+            component.root.span,
+            'DAC019',
+            `${component.name} inherits native behavior from ${base.name} and cannot have a root.`,
+            'Remove the root element.',
+          ),
+        );
+    }
+    component.props = inheritedProps;
+    component.variants = inheritedVariants;
+    component.slot ??= base.slot;
+    component.root = base.native ? null : (component.root ?? base.root);
+    component.native = base.native;
+  }
+}
+
+function materialize(
+  t: TemplateElement,
+  id: string,
+  components: Component[],
+  roots: Map<string, TemplateElement>,
+  projection?: { ownerId: string; elements: TemplateElement[] },
+  inheritedValues: Record<string, IRProperty> = {},
+): Element {
+  const component = components.find((c) => c.name === t.type);
   const kind =
     t.kind === 'primitive'
       ? 'primitive'
       : component?.native
         ? 'native'
         : 'composed';
-  const props: Record<string, IRProperty> = {};
-  for (const [k, p] of Object.entries(t.props))
-    props[k] = {
-      value: (p.value.kind === 'prop'
-        ? { kind: 'none' }
-        : p.value) as unknown as IRProperty['value'],
-      from: 'instance',
-      span: p.span,
-    };
-  const children = t.children
-    .filter((c): c is TemplateElement => 'localId' in c)
-    .map((c, i) => expand(c, cs, roots, `${id}/${c.type}[${i + 1}]`));
+  const properties: Record<string, IRProperty> = {};
+  const put = (
+    key: string,
+    value: IRProperty['value'],
+    from: IRProperty['from'],
+    span: SourceRange,
+  ) => {
+    properties[key] = { value, from, span };
+  };
+  for (const [key, prop] of Object.entries(t.props)) {
+    if (prop.value.kind === 'prop') {
+      const inherited = inheritedValues[prop.value.name];
+      put(
+        key,
+        inherited?.value ?? { kind: 'none' },
+        inherited?.from ?? 'default',
+        inherited?.span ?? prop.span,
+      );
+      continue;
+    }
+    put(key, prop.value as IRProperty['value'], 'instance', prop.span);
+  }
+  if (component) {
+    const variant = component.variants.find((v) => v.name === t.variant);
+    for (const declaration of component.props) {
+      const variantValue = variant?.values[declaration.name];
+      const instanceValue = t.props[declaration.name];
+      const resolvedInstance =
+        instanceValue?.value.kind === 'prop'
+          ? inheritedValues[instanceValue.value.name]
+          : undefined;
+      const selected = instanceValue
+        ? resolvedInstance
+          ? {
+              value: resolvedInstance.value,
+              span: resolvedInstance.span,
+              from: resolvedInstance.from,
+            }
+          : {
+              value: instanceValue.value,
+              span: instanceValue.span,
+              from: 'instance' as const,
+            }
+        : variantValue
+          ? {
+              value: variantValue.value,
+              span: variantValue.span,
+              from: 'variant' as const,
+            }
+          : declaration.default !== null
+            ? {
+                value: declaration.default,
+                span: declaration.span,
+                from: 'default' as const,
+              }
+            : {
+                value: { kind: 'none' as const },
+                span: declaration.span,
+                from: 'default' as const,
+              };
+      put(
+        declaration.name,
+        selected.value as IRProperty['value'],
+        selected.from,
+        selected.span,
+      );
+    }
+  }
+  const children: Element[] = [];
+  const ownTemplates = t.children.filter(
+    (c): c is TemplateElement => 'localId' in c,
+  );
+  const addOwn = (
+    child: TemplateElement,
+    parentId: string,
+    env: Record<string, IRProperty> = {},
+  ) => {
+    const segment = child.localId.split('/').at(-1) ?? `${child.type}[1]`;
+    children.push(
+      materialize(
+        child,
+        `${parentId}/${segment}`,
+        components,
+        roots,
+        undefined,
+        env,
+      ),
+    );
+  };
+  if (kind === 'composed' && component) {
+    const root = roots.get(component.name);
+    if (root) {
+      const projected = ownTemplates.length
+        ? { ownerId: id, elements: ownTemplates }
+        : projection;
+      const rootSegment = root.localId.split('/').at(-1) ?? `${root.type}[1]`;
+      children.push(
+        materialize(
+          root,
+          `${id}/${rootSegment}`,
+          components,
+          roots,
+          projected,
+          properties,
+        ),
+      );
+    }
+  } else if (kind === 'native') {
+    const nativeChildren = ownTemplates.length
+      ? ownTemplates
+      : (projection?.elements ?? []);
+    nativeChildren.forEach((child, index) => {
+      const owner = ownTemplates.length ? id : projection!.ownerId;
+      const siblingCount =
+        nativeChildren.slice(0, index).filter((s) => s.type === child.type)
+          .length + 1;
+      children.push(
+        materialize(
+          child,
+          `${owner}/children/${child.type}[${siblingCount}]`,
+          components,
+          roots,
+          undefined,
+          ownTemplates.length ? inheritedValues : {},
+        ),
+      );
+    });
+  } else {
+    for (const child of t.children) {
+      if ('localId' in child) {
+        addOwn(child, id, inheritedValues);
+      } else if (projection) {
+        projection.elements.forEach((slotChild, index) => {
+          const siblingCount =
+            projection.elements
+              .slice(0, index)
+              .filter((s) => s.type === slotChild.type).length + 1;
+          children.push(
+            materialize(
+              slotChild,
+              `${projection.ownerId}/children/${slotChild.type}[${siblingCount}]`,
+              components,
+              roots,
+            ),
+          );
+        });
+      }
+    }
+  }
   return {
     id,
     kind,
     type: t.type,
     variant: t.variant,
-    props,
+    props: properties,
     interactions: t.interactions,
     children,
     span: t.span,

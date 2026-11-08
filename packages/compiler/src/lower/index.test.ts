@@ -82,4 +82,69 @@ describe('compile', () => {
     ]);
     expect(invalid.diagnostics.map((d) => d.code)).toContain('DAC010');
   });
+
+  it('expands composed roots and projects children with caller ids', () => {
+    const result = compile([
+      {
+        path: 'components.dac',
+        source:
+          'use ds@1.0\ncomponent Text native\n  props\n    text: Text\ncomponent IconButton native\n  props\n    icon: Icon = heart\ncomponent Box\n  props\n    title: Text\n    children: Slot<IconButton>\n  Stack\n    Text\n      text: title\n    children\n',
+      },
+      {
+        path: 'screen.dac',
+        source:
+          'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Box\n    title: "Header"\n    IconButton\n',
+      },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    const box = result.project!.screens[0]!.elements[0]!;
+    expect(box.children[0]?.type).toBe('Stack');
+    expect(box.children[0]?.children[1]?.id).toBe(
+      'Home:Box[1]/children/IconButton[1]',
+    );
+    expect(box.children[0]?.children[0]?.props.text?.value).toEqual({
+      kind: 'string',
+      value: 'Header',
+    });
+    expect(box.props.title?.from).toBe('instance');
+    expect(box.props.children?.value).toEqual({ kind: 'none' });
+  });
+
+  it('inherits component props and expands the inherited root', () => {
+    const result = compile([
+      {
+        path: 'components.dac',
+        source:
+          'use ds@1.0\ncomponent Text native\n  props\n    text: Text\ncomponent Base\n  props\n    title: Text = "Base title"\n  Stack\n    Text\n      text: title\ncomponent Derived extends Base\n  props\n    subtitle: Text = "Sub"\n',
+      },
+      {
+        path: 'screen.dac',
+        source: 'use ds@1.0\nscreen Home\n  targets: [ios/p]\n  Derived\n',
+      },
+      {
+        path: 'profile.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+    ]);
+    expect(result.diagnostics).toEqual([]);
+    const derived = result.project!.components.find(
+      (c) => c.name === 'Derived',
+    )!;
+    expect(derived.props.map((p) => [p.name, p.inheritedFrom])).toEqual([
+      ['title', 'Base'],
+      ['subtitle', null],
+    ]);
+    const instance = result.project!.screens[0]!.elements[0]!;
+    expect(instance.children[0]?.children[0]?.props.text?.value).toEqual({
+      kind: 'string',
+      value: 'Base title',
+    });
+    expect(instance.props.title?.from).toBe('default');
+  });
 });

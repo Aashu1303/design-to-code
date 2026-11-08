@@ -4,7 +4,7 @@ Author: Codex, 2026-11-08. Branch: `codex/DES-14`.
 
 ## Status
 
-Work is continuing. Step 1 is complete: the lowerer builds a cross-file declaration table and reports catalog-coded unknown component, component variant, navigation target and target profile errors with source ranges. It rejects repeated `use` declarations, profiles/screens with misplaced interactions, `children:` properties, duplicate declarations (DAC036; the catalog has no duplicate-declaration code), and basic screen variant base errors. Variant names and states are scoped to their owner. Other steps remain incomplete.
+Work is continuing. Steps 1 and 2 are complete. The lowerer builds cross-file declarations and checks component/variant/screen/profile names with source-ranged diagnostics. It expands composed roots, effective default/variant/instance props, inherited props and roots, and slot children with `children/` ids. `ir/check.ts` now permits a declared `children: Slot` prop; the previous generic prop prohibition contradicted the language contract. Other steps remain incomplete.
 
 ## Known gaps
 
@@ -16,8 +16,8 @@ Work is continuing. Step 1 is complete: the lowerer builds a cross-file declarat
 
 ## Verification
 
-After step 1: `pnpm test` (171 workspace tests; 141 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
+After step 2: `pnpm test` (175 workspace tests; 143 compiler tests), `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, and `git diff --check` all pass.
 
 ## Next work
 
-Continue in the requested order: component expansion and slots; path/pin ids; states and screen variants; component-reference values; complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.
+Continue in the requested order: path/pin ids; states and screen variants; component-reference values; complete symbol index; snapshots, v0.2.1 ListingDetail and fixtures/performance coverage.
