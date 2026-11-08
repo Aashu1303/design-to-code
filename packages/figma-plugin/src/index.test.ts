@@ -65,9 +65,7 @@ test('derives component keys from the checked DS mapping and preserves property 
     'published-button',
   );
   delete changed.components.Button;
-  expect(() => buildBundle(bundle.ir, changed)).toThrow(
-    'Missing Figma mapping',
-  );
+  expect(buildBundle(bundle.ir, changed).figmaKeys.Button).toBeUndefined();
 });
 
 test('rejects invalid versions, extra fields, profile selections and key maps', () => {

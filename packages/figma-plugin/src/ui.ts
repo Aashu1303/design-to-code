@@ -1,3 +1,5 @@
+import { renderFidelity } from './report-ui.js';
+import type { FidelityReport } from './fidelity.js';
 import { listScreens, parseBundle } from './index.js';
 
 const source = document.querySelector<HTMLTextAreaElement>('#source')!;
@@ -69,6 +71,7 @@ document.querySelector('#build')!.addEventListener('click', () => {
     ),
   ].map((input) => input.value);
   const page = document.querySelector<HTMLInputElement>('#page')!.value;
+  document.querySelector('#fidelity')!.replaceChildren();
   status.textContent = 'Building…';
   parent.postMessage(
     { pluginMessage: { type: 'build', bundle: result.bundle, screens, page } },
@@ -83,6 +86,7 @@ document.querySelector('#flow')!.addEventListener('click', () => {
   }
   const page = document.querySelector<HTMLInputElement>('#page')!.value;
   const start = document.querySelector<HTMLInputElement>('#start')!.value;
+  document.querySelector('#fidelity')!.replaceChildren();
   status.textContent = 'Exporting flow…';
   parent.postMessage(
     {
@@ -106,6 +110,11 @@ window.onmessage = (event: MessageEvent) => {
     message.type === 'result' &&
     'message' in message &&
     typeof message.message === 'string'
-  )
+  ) {
     status.textContent = message.message;
+    const container = document.querySelector<HTMLDivElement>('#fidelity')!;
+    container.replaceChildren();
+    if ('fidelity' in message && message.fidelity)
+      renderFidelity(container, message.fidelity as FidelityReport);
+  }
 };

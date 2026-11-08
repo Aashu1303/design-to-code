@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { forecastFidelity, Bundle } from './index.js';
 
 const frames = vi.hoisted(() => ({
   buildLibraryFrames: vi.fn(),
@@ -17,6 +18,10 @@ const bundle: unknown = JSON.parse(
     'utf8',
   ),
 );
+const fidelity = {
+  ...forecastFidelity(Bundle.parse(bundle)),
+  mode: 'actual' as const,
+};
 let api: ReturnType<typeof fake>;
 function fake() {
   const page = {
@@ -43,6 +48,7 @@ beforeEach(async () => {
   vi.resetModules();
   api = fake();
   frames.buildLibraryFrames.mockReset().mockReturnValue({
+    fidelity,
     frames: ['frame'],
     bound: ['spacing.md'],
     warnings: [],
@@ -89,6 +95,7 @@ test('loads an existing dynamic page and reports bindings', async () => {
   expect(api.currentPage.selection).toEqual(['frame']);
   expect(api.ui.postMessage).toHaveBeenCalledWith({
     type: 'result',
+    fidelity,
     message: expect.stringContaining('spacing.md'),
   });
 });
@@ -116,6 +123,7 @@ test('creates named pages and serializes requests while fonts load', async () =>
 });
 test('flow requests need no screen list, validate the start screen and report counts', async () => {
   flowApi.buildFlow.mockResolvedValue({
+    fidelity,
     frames: ['frame'],
     created: ['a'],
     updated: [],
@@ -150,6 +158,7 @@ test('flow requests need no screen list, validate the start screen and report co
   expect(frames.buildLibraryFrames).not.toHaveBeenCalled();
   expect(api.ui.postMessage).toHaveBeenLastCalledWith({
     type: 'result',
+    fidelity,
     message: expect.stringMatching(
       /1 created, 0 updated, 1 unchanged, 1 removed; 3 links set[^]*Set Overlay position of "ContactSheet · web" to Bottom center \(sheet\)/,
     ),

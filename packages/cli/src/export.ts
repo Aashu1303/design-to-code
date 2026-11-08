@@ -1,18 +1,25 @@
 import { existsSync, statSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { compile } from '@dac/compiler';
-import { buildBundle } from '@dac/figma-plugin';
+import {
+  buildBundle,
+  forecastFidelity,
+  fidelityMarkdown,
+} from '@dac/figma-plugin';
 import { readProject } from './files.js';
 import type { Io } from './index.js';
 
 export function exportFigma(args: string[], io: Io): number {
   if (args[0] !== 'figma') {
-    io.err('Usage: dac export figma [path] [-o file]');
+    io.err('Usage: dac export figma [path] [-o file] [--json]');
     return 2;
   }
   const { values, positionals } = parseArgs({
     args: args.slice(1),
-    options: { output: { type: 'string', short: 'o' } },
+    options: {
+      output: { type: 'string', short: 'o' },
+      json: { type: 'boolean' },
+    },
     allowPositionals: true,
   });
   if (positionals.length > 1) throw new Error('give at most one project path.');
@@ -33,6 +40,11 @@ export function exportFigma(args: string[], io: Io): number {
   );
   const output = values.output ?? 'figma.bundle.json';
   writeFileSync(output, `${JSON.stringify(bundle, null, 2)}\n`);
-  io.out(`Exported ${bundle.ir.screens.length} screens to ${output}.`);
+  const report = forecastFidelity(bundle);
+  io.out(
+    values.json
+      ? JSON.stringify({ ...report, output })
+      : `Exported ${bundle.ir.screens.length} screens to ${output}.\n${fidelityMarkdown(report)}`,
+  );
   return 0;
 }

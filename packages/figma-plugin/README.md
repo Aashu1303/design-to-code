@@ -12,7 +12,7 @@ pnpm exec dac export figma fixtures/listing -o listing.bundle.json
 pnpm --filter @dac/figma-plugin build
 ```
 
-The CLI collects the same files as `dac check`, reports compiler diagnostics, and writes nothing on compile errors. The path defaults to `.`, and `-o` / `--output` defaults to `figma.bundle.json`. Export includes all profiles and the checked `ds/figma.json` mapping. CLI exports require native mapping entries. The listing's `placeholder-*` keys are deliberately unpublished; replace them with real library keys to see instances. Otherwise export succeeds with placeholders and import-failure reasons.
+The CLI collects the same files as `dac check`, reports compiler diagnostics, and writes nothing on compile errors. The path defaults to `.`, and `-o` / `--output` defaults to `figma.bundle.json`. Export includes all profiles and the checked `ds/figma.json` mapping. Missing native mapping entries are included as forecast placeholders. The listing's `placeholder-*` keys are deliberately unpublished; replace them with real library keys to see instances. Otherwise export succeeds with placeholders and import-failure reasons.
 
 In Figma desktop:
 
@@ -102,3 +102,38 @@ See the Figma APIs for [component properties](https://developers.figma.com/docs/
 - Scroll snapping has no direct auto layout equivalent and is reported as a warning. Scroll behavior requires constrained dimensions and overflowing children, as in preview. A container that hugs its scroll axis reports a warning because it cannot overflow on that axis.
 - Non-sRGB colors without a hex fallback are reported as unsupported unless a matching variable can supply the color. No variable collections, modes, or remote variables are created. Existing variable modes control bound colors and dimensions.
 - Older bundles without token values can bind matching local variables; missing numeric values otherwise use zero with a warning. Zero fixed dimensions use Figma's minimum positive size (0.01).
+
+
+## Fidelity report
+
+Both export buttons show an **Actual fidelity** headline with PASS/FAIL against
+90%, native/composed/primitive totals, a per-screen table, and every unmapped
+element or property gap. Click a source `file:line` button to copy it; Figma does
+not open editor links. **Copy report as Markdown** copies the headline, totals,
+table and source-located gaps. Clipboard failure is shown on the button.
+
+The shared report uses `instances / (instances + placeholders)` for component
+share, excluding primitives and implementation layers (safe-area frames, dividers,
+placeholder text, library internals). Composed components are auto layout frames
+and count as placeholders, alongside their expanded children. No components gives
+N/A rather than a passing score. Repeated profiles/states count once per occurrence;
+component-reference props count only when rendered as an empty List's fallback,
+not when used as instance-swap metadata. Flow results include unchanged frames,
+read from the actual nodes; runtime fallback reasons are kept on placeholder nodes.
+
+Unmapped visual props retain library defaults on a linked instance. They appear
+under **Property gaps** and do not reduce instance share in either actual or
+forecast reports. Missing key/variant/slot mappings predict placeholders; runtime
+import, unresolved-property and slot-placement failures produce actual
+placeholders. Entries use `kind: "blocking"` or `kind: "property-gap"` in the shared
+JSON report. The UI and Markdown (including CLI text) group repeated entries by
+`file:line` within each kind, preserving occurrence counts and element/context
+details. The JSON keeps every state/profile occurrence for tools.
+
+The CLI's mapping-only **forecast** includes all named states and profiles, like
+Export whole flow; Build selected screens includes only selected default-screen
+trees. The listing forecasts 138/138 library instances (100%), matching the fake
+API export, with 42 property-gap occurrences at seven source locations. Actual
+property names, variant combinations, fonts, import availability and slot
+editability still require Figma verification. Sample keys are unpublished:
+fake-library success does not verify real Figma fidelity.

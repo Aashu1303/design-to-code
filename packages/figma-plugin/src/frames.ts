@@ -1,3 +1,5 @@
+import { actualFidelity } from './actual-fidelity.js';
+import type { FidelityReport } from './fidelity.js';
 import type { ir } from '@dac/compiler';
 import type { Bundle } from './index.js';
 import {
@@ -11,6 +13,7 @@ export type FrameApi = Pick<
   'createFrame' | 'createText' | 'variables'
 >;
 export interface BuildReport {
+  fidelity: FidelityReport;
   frames: FrameNode[];
   bound: string[];
   warnings: string[];
@@ -43,6 +46,7 @@ export function buildFrameJobs(
   instanceFor?: InstanceFactory,
 ): BuildReport {
   const report: BuildReport = {
+    fidelity: actualFidelity(bundle, []),
     frames: [],
     bound: [],
     warnings: [],
@@ -263,7 +267,9 @@ export function buildFrameJobs(
         const mapped = bundle.figmaMapping?.components[el.type]?.props ?? {};
         const omitted = Object.keys(el.props).filter(
           (name) =>
-            !mapped[name] && !['width', 'height', 'children'].includes(name),
+            el.props[name]!.value.kind !== 'none' &&
+            !mapped[name] &&
+            !['width', 'height', 'children'].includes(name),
         );
         if (omitted.length)
           warn(
@@ -333,6 +339,10 @@ export function buildFrameJobs(
     if (el.kind === 'native') {
       node.setPluginData('dacPlaceholder', 'true');
       node.setPluginData('dacStatus', 'unmapped');
+      node.setPluginData(
+        'dacFallback',
+        fallback ?? 'Library imports unavailable',
+      );
       text(node, `${el.type}${el.variant ? `.${el.variant}` : ''} · unmapped`);
       for (const [name, prop] of Object.entries(el.props))
         if (prop.value.kind === 'string')
@@ -430,6 +440,18 @@ export function buildFrameJobs(
     for (const node of created.reverse()) if (!node.removed) node.remove();
     throw error;
   }
+  report.fidelity = actualFidelity(
+    bundle,
+    jobs.map((job, i) => ({
+      frame: report.frames[i]!,
+      tree: {
+        screen: job.data?.dacScreen ?? job.name.split(' · ')[0]!,
+        profile: job.profile.name,
+        state: job.data?.dacState ?? 'default',
+        elements: job.elements,
+      },
+    })),
+  );
   report.bound = [...bound].sort();
   return report;
 }
