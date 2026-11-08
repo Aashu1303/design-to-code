@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+// Workspace packages export TypeScript sources, so load them through tsx.
+import { register } from 'tsx/esm/api';
+
+register();
+await import('../src/bin.ts');
