@@ -47,7 +47,16 @@ describe('design-system metadata', () => {
 
   test('enum values include built-ins and DS usage', () => {
     expect(enumValues('Align', [])).toContain('stretch');
-    const result = compile([]);
-    expect(result.project).toBeUndefined();
+    const { project } = compile([
+      {
+        path: 'ds/c.dac',
+        source:
+          'use acme-ds@1.0\n\ncomponent Chip native\n  props\n    tone: Tone = calm\n  variant loud\n    tone: loud\n',
+      },
+    ]);
+    expect(enumValues('Tone', project?.components ?? []).sort()).toEqual([
+      'calm',
+      'loud',
+    ]);
   });
 });
