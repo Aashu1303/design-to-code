@@ -50,7 +50,7 @@ describe('semantic diff compiled fixtures', () => {
     expect(formatDiffText(changes)).toMatchSnapshot('text');
     expect(formatDiffText(changes)).not.toContain('undefined');
     for (const line of formatDiffText(changes).split('\n')) {
-      const sides = line.match(/([^()]*?) → ([^()]*)/);
+      const sides = line.match(/\(([^()]*) → ([^()]*)\)/);
       if (sides) expect(sides[1]!.trim()).not.toBe(sides[2]!.trim());
     }
     if (name === 'library-conversion') {
@@ -108,6 +108,65 @@ describe('semantic diff compiled fixtures', () => {
       ]);
     if (name === 'prop')
       expect(changes[0]!.path).toContain('AttributeRow[Rooms]');
+  });
+  it('keeps authored slots and edits visible through a library conversion', () => {
+    const source = readFileSync(join(root, 'composed-slot/before.dac'), 'utf8');
+    const converted = source.replace(
+      'component Card\n  props\n    children: Slot\n  Stack\n    Row\n      AttributeRow\n        label: "Inner"\n    children',
+      'component Card native\n  props\n    children: Slot',
+    );
+    const before = project(source),
+      after = project(converted);
+    for (const [a, b] of [
+      [before, after],
+      [after, before],
+    ] as const)
+      expect(diffProjects(a, b).map((c) => c.kind)).toEqual([
+        'component-changed',
+      ]);
+    const edited = project(
+      converted.replace('label: "Slot"', 'label: "Edited"'),
+    );
+    const changes = diffProjects(before, edited);
+    expect(changes.map((c) => c.kind)).toEqual([
+      'component-changed',
+      'prop-changed',
+    ]);
+    expect(formatDiffText(changes)).toContain('("Slot" → "Edited")');
+    const removed = project(
+      converted.replace('    AttributeRow\n      label: "Slot"\n', ''),
+    );
+    expect(diffProjects(before, removed).map((c) => c.kind)).toEqual([
+      'component-changed',
+      'element-removed',
+    ]);
+  });
+  it('reports edits inside component references without echoing the reference', () => {
+    const source = readFileSync(
+      join(root, 'library-conversion/after.dac'),
+      'utf8',
+    );
+    const dir = join(root, 'library-conversion');
+    const tokens = readdirSync(dir)
+      .filter((f) => f.startsWith('after.') && f.endsWith('.json'))
+      .map((f) => ({
+        path: 'tokens/' + f.slice(6),
+        source: readFileSync(join(dir, f), 'utf8'),
+      }));
+    const before = project(source, tokens);
+    const after = project(
+      source.replace('title: "No details yet"', 'title: "New details"'),
+      tokens,
+    );
+    const changes = diffProjects(before, after);
+    expect(
+      changes.some(
+        (c) => c.kind === 'prop-changed' && c.path.endsWith('.title'),
+      ),
+    ).toBe(true);
+    expect(formatDiffText(changes)).not.toContain(
+      'EmptyState.noAttributes → EmptyState.noAttributes',
+    );
   });
   it('handles thousands of siblings without insertion churn', () => {
     const header = readFileSync(join(root, 'insert/before.dac'), 'utf8').split(
