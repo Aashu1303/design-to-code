@@ -1,0 +1,26 @@
+{
+  "comments": { "lineComment": "#" },
+  "brackets": [["[", "]"]],
+  "autoClosingPairs": [
+    { "open": "[", "close": "]" },
+    { "open": "\"", "close": "\"" }
+  ],
+  "surroundingPairs": [
+    { "open": "[", "close": "]" },
+    { "open": "\"", "close": "\"" }
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "^\\s*(component|screen|profile|props|variant|state|on|[A-Z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9-]*)?)\\s*$",
+    "decreaseIndentPattern": "^\\s*\\]"
+  },
+  "onEnterRules": [
+    {
+      "beforeText": "^\\s*(?:component|screen|profile|props|variant|state|on)\\b.*$",
+      "action": { "indentAction": 1 }
+    },
+    {
+      "beforeText": "^\\s*[A-Z][A-Za-z0-9]*(?:\\.[a-z][A-Za-z0-9-]*)?\\s*$",
+      "action": { "indentAction": 1 }
+    }
+  ]
+}

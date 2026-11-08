@@ -1,0 +1,52 @@
+{
+  "name": "Design-as-Code",
+  "scopeName": "source.dac",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#string" },
+    { "include": "#header" },
+    { "include": "#property" },
+    { "include": "#number" },
+    { "include": "#version" },
+    { "include": "#name" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comment": { "match": "#.*$", "name": "comment.line.number-sign.dac" },
+    "string": {
+      "name": "string.quoted.double.dac",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "match": "\\\\(?:[\"\\\\n])",
+          "name": "constant.character.escape.dac"
+        }
+      ]
+    },
+    "header": {
+      "match": "\\b(?:use|component|screen|profile|extends|props|variant|native|children|state|on|go|back|as|none|true|false)\\b",
+      "name": "keyword.control.dac"
+    },
+    "property": {
+      "match": "\\b[a-z][A-Za-z0-9-]*(?=\\s*:)",
+      "name": "entity.name.tag.dac"
+    },
+    "version": {
+      "match": "@[0-9]+\\.[0-9]+(?:\\.[0-9]+)?",
+      "name": "constant.numeric.version.dac"
+    },
+    "number": {
+      "match": "(?<![A-Za-z0-9-])(?:-?[0-9]+(?:\\.[0-9]+)?|[0-9]+:[0-9]+|[0-9]+x[0-9]+)(?![A-Za-z0-9-])",
+      "name": "constant.numeric.dac"
+    },
+    "name": [
+      { "match": "\\b[A-Z][A-Za-z0-9]*\\b", "name": "entity.name.type.dac" },
+      { "match": "\\b[a-z][A-Za-z0-9-]*\\b", "name": "variable.other.dac" }
+    ],
+    "punctuation": {
+      "match": "[\\[\\],:.=<>]",
+      "name": "punctuation.separator.dac"
+    }
+  }
+}
