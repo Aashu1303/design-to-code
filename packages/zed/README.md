@@ -15,7 +15,7 @@ Needs Rust installed with `rustup` (Zed compiles the extension itself).
 
 ### How the grammar is fetched
 
-Zed builds the grammar from a git repository, not from this folder. `extension.toml` points at `https://github.com/Aashu1303/design-to-code`, `path = "packages/tree-sitter-dac"`, at a fixed `rev`. That `rev` must be a **pushed** commit that contains `packages/tree-sitter-dac/src/parser.c`. After changing the grammar, regenerate it (`pnpm --filter tree-sitter-dac generate`), commit, push, and update `rev` to that commit.
+Zed builds the grammar from a git repository, not from this folder. `extension.toml` points at `https://github.com/Aashu1303/design-to-code`, `path = "packages/tree-sitter-dac"`, at a fixed `rev`. That `rev` must be a **pushed** commit that contains `packages/tree-sitter-dac/src/parser.c`. The `rev` in the branch is a placeholder: the lead sets it to the real merge commit (a pushed one with the grammar) when merging to `main`, and the dev extension won't load its grammar until then; until that happens use the `file://` override below. After changing the grammar, regenerate it (`pnpm --filter tree-sitter-dac generate`), commit, push, and update `rev` to that commit.
 
 For local work before a push, point the grammar at your clone:
 
@@ -30,23 +30,33 @@ The commit must exist locally; the `file://` URL is for development only, don't 
 
 ## Language server
 
-The extension runs `dac-lsp --stdio`, choosing the binary in this order:
+The extension runs the language server with `--stdio`, choosing how to start it in this order:
 
 1. `lsp.dac.binary` in your Zed settings (`path`, optional `arguments`, `env`).
 2. `dac-lsp` on the PATH Zed sees for the project.
-3. `<project>/node_modules/.bin/dac-lsp` (present after `pnpm install` in this repo).
+3. `<project>/node_modules/.bin/dac-lsp`.
+4. Fallback, only when the opened project is this repo: Zed's bundled Node running `<project>/packages/lsp/bin/dac-lsp.mjs --stdio`. Needs `pnpm install` first (the script loads TypeScript sources through `tsx`).
 
-If none exists the language server fails to start with a message saying how to install it. `--stdio` is always passed.
+`pnpm install` in this repo does **not** put `dac-lsp` in the root `node_modules/.bin`, so step 4 is what makes opening this repo work. If none applies, the server fails to start with a message listing these options.
+
+### Using it from another repo
+
+Point the settings at the script in your clone of this repo (use your Node path; `which node`):
 
 ```json
 {
   "lsp": {
     "dac": {
-      "binary": { "path": "/path/to/design-to-code/node_modules/.bin/dac-lsp" }
+      "binary": {
+        "path": "/usr/local/bin/node",
+        "arguments": ["/path/to/design-to-code/packages/lsp/bin/dac-lsp.mjs"]
+      }
     }
   }
 }
 ```
+
+`--stdio` is appended automatically. Or put a `dac-lsp` wrapper on your PATH that runs `node /path/to/design-to-code/packages/lsp/bin/dac-lsp.mjs "$@"`.
 
 ## What you should see
 

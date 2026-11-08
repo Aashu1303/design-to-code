@@ -4,19 +4,29 @@ struct DacExtension;
 
 const SERVER_ID: &str = "dac";
 
-const NOT_FOUND: &str = "dac-lsp not found. Install it from the design-to-code repo (`pnpm install` in the project, which provides node_modules/.bin/dac-lsp), put `dac-lsp` on your PATH, or set `lsp.dac.binary.path` in Zed settings.";
+const NOT_FOUND: &str = "dac-lsp not found. Set `lsp.dac.binary.path` in Zed settings (to `dac-lsp`, or to `node` with `arguments` [\"/path/to/design-to-code/packages/lsp/bin/dac-lsp.mjs\"]), put `dac-lsp` on your PATH, or open the design-to-code repo after `pnpm install` (it has packages/lsp/bin/dac-lsp.mjs).";
+
+const SCRIPT: &str = "packages/lsp/bin/dac-lsp.mjs";
 
 impl DacExtension {
-    fn binary_path(&self, worktree: &zed::Worktree, configured: Option<String>) -> Result<String> {
+    fn launch(
+        &self,
+        worktree: &zed::Worktree,
+        configured: Option<String>,
+    ) -> Result<(String, Vec<String>)> {
         if let Some(path) = configured {
-            return Ok(path);
+            return Ok((path, vec![]));
         }
         if let Some(path) = worktree.which("dac-lsp") {
-            return Ok(path);
+            return Ok((path, vec![]));
         }
-        let local = format!("{}/node_modules/.bin/dac-lsp", worktree.root_path());
         if worktree.read_text_file("node_modules/.bin/dac-lsp").is_ok() {
-            return Ok(local);
+            let local = format!("{}/node_modules/.bin/dac-lsp", worktree.root_path());
+            return Ok((local, vec![]));
+        }
+        if worktree.read_text_file(SCRIPT).is_ok() {
+            let script = format!("{}/{}", worktree.root_path(), SCRIPT);
+            return Ok((zed::node_binary_path()?, vec![script]));
         }
         Err(NOT_FOUND.to_string())
     }
@@ -40,13 +50,18 @@ impl zed::Extension for DacExtension {
             None => (None, None, None),
         };
 
-        let mut args = arguments.unwrap_or_default();
+        let (command, launch_args) = self.launch(worktree, path)?;
+        let mut args = if launch_args.is_empty() {
+            arguments.unwrap_or_default()
+        } else {
+            launch_args
+        };
         if !args.iter().any(|a| a == "--stdio") {
             args.push("--stdio".to_string());
         }
 
         Ok(zed::Command {
-            command: self.binary_path(worktree, path)?,
+            command,
             args,
             env: env.unwrap_or_default().into_iter().collect(),
         })

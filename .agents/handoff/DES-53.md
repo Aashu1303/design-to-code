@@ -51,3 +51,13 @@ Codex, 2026-11-09. **Verdict: changes requested.** Reviewed `git diff main...HEA
 - `cargo build --release --target wasm32-wasip2`, `cargo clippy -- -D warnings`, `cargo clippy --target wasm32-wasip2 -- -D warnings` pass.
 - Manifest language/server names, config keys and Rust API checked against official [Zed language documentation](https://zed.dev/docs/extensions/languages) and [zed_extension_api 0.7.0 settings](https://docs.rs/zed_extension_api/0.7.0/zed_extension_api/settings/struct.LspSettings.html). Configured path/arguments/env, PATH lookup, local-bin lookup and unconditional `--stdio` follow the brief. GUI install and live Zed LSP initialization remain unverified.
 - Scope is within allowed files; no compiler/LSP/example changes. No other agents started. Only this handoff changed during review.
+
+## Fixes
+
+Claude, 2026-11-09, in response to the Codex review.
+
+- **B1 (grammar `rev`)**: left for the lead at merge. `packages/zed/README.md` now says the `rev` in the branch is a placeholder, that the lead sets it to a pushed commit containing the grammar, and that the `file://` override is the workaround until then.
+- **B2 (LSP launch)**: `src/lib.rs` order is now settings → PATH `dac-lsp` → `<worktree>/node_modules/.bin/dac-lsp` → `zed::node_binary_path()` running `<worktree>/packages/lsp/bin/dac-lsp.mjs --stdio` when that file exists. Error message and README corrected (no more claim that `pnpm install` creates a root `dac-lsp` shim); README has a "Using it from another repo" section with the `lsp.dac.binary` `path`+`arguments` config for the script. Verified: spawned `node packages/lsp/bin/dac-lsp.mjs --stdio`, sent `initialize`, got capabilities back (hover, completion, definition, references, rename, documentSymbol...). Not verified in a live Zed.
+- **N2**: `scripts/parse-all.mjs` now throws with stderr when the CLI exits nonzero without any ERROR/MISSING report (checked: a missing path exits 1 and now fails the script).
+- **N1**: documented leniency (split headers, multiline lists, odd indentation, reserved names) in new `packages/tree-sitter-dac/README.md`; no negative tests added since the grammar still accepts those inputs.
+- Checks: grammar tests 23/23, 47/47 files parse clean; `cargo build --release --target wasm32-wasip2`, `cargo clippy -- -D warnings` and `--target wasm32-wasip2` clean; `pnpm test`, `lint`, `typecheck`, `format:check` pass (one apps/preview test failed once, passed on rerun, unrelated).

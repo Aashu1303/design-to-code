@@ -31,10 +31,15 @@ const failures = (files) => {
   );
   if (r.error || r.status === null)
     throw r.error ?? new Error('tree-sitter did not run');
-  return r.stdout
+  const bad = r.stdout
     .split('\n')
     .filter((l) => /\((ERROR|MISSING)\b/.test(l))
     .map((l) => resolve(pkg, l.split('\t')[0]));
+  if (r.status !== 0 && bad.length === 0)
+    throw new Error(
+      `tree-sitter parse failed unexpectedly (exit ${r.status}):\n${r.stderr}`,
+    );
+  return bad;
 };
 
 try {
