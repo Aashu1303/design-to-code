@@ -23,7 +23,7 @@ Follow spec §11: lex → parse → resolve the design system → resolve declar
 
 ## Errors and warnings
 
-All DAC001–DAC051 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
+All DAC001–DAC052 diagnostics below have severity `error`: compilation fails and emits no usable IR. A warning has severity `warning`, explains a non-blocking concern, and permits IR output when there are no errors. DAC001–DAC099 are reserved for errors; DAC100–DAC199 (DAC1xx) are reserved for warnings. DAC100 is the first warning, for a prop name that shadows a token (spec §3.2 and §13 item 4). Unknown design-system names, raw spacing values, and invalid references must never be downgraded to warnings. Blank lines, trailing spaces, and a missing final newline are accepted by the spec and do not trigger these errors.
 
 ## Example context
 

@@ -57,7 +57,7 @@ describe('dac check', () => {
     const start = performance.now();
     expect(run(['check', join(repo, 'fixtures/listing')], io)).toBe(0);
     expect(performance.now() - start).toBeLessThan(1000);
-    expect(out).toEqual(['0 errors, 0 warnings in 22 files.']);
+    expect(out).toEqual(['0 errors, 0 warnings in 23 files.']);
   });
 
   test('prints file:line:col, frame and hint relative to the cwd', () => {
