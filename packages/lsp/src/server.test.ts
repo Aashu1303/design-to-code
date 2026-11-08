@@ -574,3 +574,167 @@ test('advertises its capabilities', () => {
     ]),
   );
 });
+
+describe('review fixes', () => {
+  const empty = toUri(file('screens/ListingDetail.empty.dac'));
+
+  test('rename candidates are validated by the compiler parser', async () => {
+    const text = read('screens/ListingDetail.dac');
+    await c.open(detail, text);
+    const rename = (newName: string) =>
+      c.request<WorkspaceEdit>('textDocument/rename', {
+        textDocument: { uri: detail },
+        position: at(text, 'ios/iphone-15', 0, 2),
+        newName,
+      });
+    await expect(rename('screen/phone')).rejects.toThrow(
+      /not a valid profile name/,
+    );
+    await expect(rename('Phone/x')).rejects.toThrow(/not a valid profile name/);
+    await expect(rename('phone')).rejects.toThrow(/not a valid profile name/);
+    const ok = await rename('ios/iphone-16');
+    expect(Object.keys(ok.changes!)).toContain(
+      toUri(file('ds/profiles/ios-iphone-15.dac')),
+    );
+  });
+
+  test('a variant screen inherits ids and states from its base', async () => {
+    const text = read('screens/ListingDetail.empty.dac');
+    await c.open(empty, text);
+    const [loc] = await c.request<Location[]>('textDocument/definition', {
+      textDocument: { uri: empty },
+      position: at(text, 'state saved', 0, 8),
+    });
+    expect(loc!.uri).toBe(detail);
+    expect(
+      read('screens/ListingDetail.dac').split('\n')[loc!.range.start.line],
+    ).toBe('  state saved');
+  });
+
+  test('renaming a base id also renames it in every variant', async () => {
+    const text = read('screens/ListingDetail.dac');
+    await c.open(detail, text);
+    const edit = await c.request<WorkspaceEdit>('textDocument/rename', {
+      textDocument: { uri: detail },
+      position: at(text, 'id: save', 0, 5),
+      newName: 'bookmark',
+    });
+    expect(edit.changes![detail]).toHaveLength(2);
+    expect(edit.changes![empty]).toHaveLength(1);
+  });
+
+  test('dry run rejects an edit set that would not compile clean', async () => {
+    const { Project } = await import('./workspace.js');
+    const { dryRun, references } = await import('./navigation.js');
+    const analysis = new Project(root).analysis;
+    const save = analysis.entries.find(
+      (e) => e.kind === 'id' && e.declaration && e.name === 'save',
+    )!;
+    const all = references(analysis, save, true);
+    expect(dryRun(analysis, all, 'bookmark')).toBeUndefined();
+    const partial = all.filter((p) => p.file === 'screens/ListingDetail.dac');
+    expect(dryRun(analysis, partial, 'bookmark')).toMatch(
+      /would introduce DAC031/,
+    );
+  });
+
+  test('token rename edits the written leaf, not the canonical path', async () => {
+    const text = read('screens/ListingDetail.dac');
+    await c.open(detail, text);
+    const r = await c.request<{ placeholder: string }>(
+      'textDocument/prepareRename',
+      {
+        textDocument: { uri: detail },
+        position: at(text, 'gap: sm', 0, 6),
+      },
+    );
+    expect(r.placeholder).toBe('sm');
+    const edit = await c.request<WorkspaceEdit>('textDocument/rename', {
+      textDocument: { uri: detail },
+      position: at(text, 'gap: sm', 0, 6),
+      newName: 'small',
+    });
+    expect(Object.keys(edit.changes!)).toContain(
+      toUri(file('ds/tokens/spacing.json')),
+    );
+    expect(
+      Object.values(edit.changes!)
+        .flat()
+        .every((e) => e.newText === 'small'),
+    ).toBe(true);
+  });
+
+  test('open .json token buffers override disk', async () => {
+    const text = read('screens/ListingDetail.dac');
+    const tokens = toUri(file('ds/tokens/spacing.json'));
+    await c.open(detail, text);
+    const where = async () =>
+      (
+        await c.request<Location[]>('textDocument/definition', {
+          textDocument: { uri: detail },
+          position: at(text, 'gap: sm', 0, 6),
+        })
+      ).find((l) => l.uri === tokens)!.range.start.line;
+    const before = await where();
+    await c.open(tokens, '\n' + read('ds/tokens/spacing.json'));
+    expect(await where()).toBe(before + 1);
+  });
+
+  test('non-file URIs never throw or stop the server', async () => {
+    const untitled = 'untitled:Untitled-1';
+    const params = {
+      textDocument: { uri: untitled },
+      position: { line: 0, character: 1 },
+    };
+    await c.open(untitled, 'screen X\n  Unknown\n');
+    for (const method of [
+      'textDocument/definition',
+      'textDocument/prepareRename',
+      'textDocument/rename',
+      'textDocument/references',
+    ])
+      expect(
+        await c.request(method, {
+          ...params,
+          newName: 'Y',
+          context: { includeDeclaration: true },
+        }),
+      ).toBeNull();
+    expect(await c.request('textDocument/documentSymbol', params)).toEqual([]);
+    expect(
+      await c.request('textDocument/formatting', { ...params, options: {} }),
+    ).toEqual([]);
+    expect(
+      await c.request('textDocument/codeAction', {
+        ...params,
+        range: { start: params.position, end: params.position },
+        context: { diagnostics: [] },
+      }),
+    ).toEqual([]);
+    await c.change(untitled, 'screen X\n');
+    const next = c.nextDiagnostics(sheet);
+    await c.open(
+      sheet,
+      read('screens/ContactSheet.dac').replace('Button.ghost', 'Buton.ghost'),
+    );
+    expect((await next).some((d) => d.code === 'DAC004')).toBe(true);
+  });
+
+  test('closing a loose document cancels its pending diagnostics', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dac-loose-'));
+    const loose = toUri(join(dir, 'loose.dac'));
+    const slow = await connect(root, 40);
+    try {
+      await slow.open(loose, 'screen X\n  Unknown\n');
+      await slow.notify('textDocument/didClose', {
+        textDocument: { uri: loose },
+      });
+      await new Promise((r) => setTimeout(r, 150));
+      const mine = slow.published.filter((p) => p.uri === loose);
+      expect(mine.every((p) => p.diagnostics.length === 0)).toBe(true);
+    } finally {
+      slow.dispose();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

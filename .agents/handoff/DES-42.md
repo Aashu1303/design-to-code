@@ -75,3 +75,17 @@ Verification:
 - Three five-change stdio timing runs with default 75 ms debounce observed approximately 83–97 ms from didChange to diagnostics, all under 100 ms. An open-project burst coalesced to the latest text; compilation is synchronous, so no asynchronous compile result can overtake another.
 - UTF-16 checked: `title: "😀", bad: sm` yields LSP comma character 15, matching compiler column 16 (1-based), and quick-fix ranges preserve the emoji. Conversion uses compiler UTF-16 columns; omitted positionEncoding correctly defaults to UTF-16. No encoding mismatch found in these probes.
 - Existing compiler token-leaf/owner limitations remain. No compiler, CLI, decision, or phase-2 files changed.
+
+## Fixes (after Codex review, 2026-11-08)
+
+Merged `main` (DES-17) into the branch first; nothing else conflicted.
+
+1. **Rename validation uses the compiler.** `checkNewName` parses a probe snippet in the right context (`profile <n>`, `component <n>`, `variant`, `state`, `id:`, token value) and accepts only when the parser reports no diagnostics (ignoring DAC001 for the empty probe body) and reads back exactly that name. Regexes and the keyword list are gone; `screen/phone` is refused via DAC036. Tests: reserved profile segment, wrong case, single segment.
+2. **Inheritance.** ids and states are keyed by the root of the `extends` chain, resolved from the AST (`base` reference to the top-level block, cycle-safe), so a base screen and its variants share them. Definition prefers a declaration on the same screen, else the inherited one (variant's `state saved` goes to the base's `state saved`). Rename updates base and variants. **Dry run:** before returning edits, the server applies them to copies of the sources, recompiles, and refuses if any error code occurs more often than before (`dryRun` in `navigation.ts`). Tests: inherited definition, base rename touches the variant file, dry run on a partial edit set reports DAC031.
+3. **JSON buffers.** Open `.json` documents inside a project override disk like `.dac` (stray JSON outside a project is ignored). Test: shifted open buffer moves the token definition.
+4. **Non-file URIs.** `toPath` returns undefined for non-`file:` or invalid URIs; every request and notification returns null/[] for them, `uriOf` skips them, and the debounce callback catches errors. Untitled buffers get no features. Test runs all request kinds on `untitled:` and then confirms a real file still gets diagnostics.
+5. **Close.** Closing a loose document clears its timer and published state. Test fails without the fix.
+
+DES-17 effects: token symbols are canonical (`spacing.md`) with ranges on the written leaf, so definition no longer hits `radius.sm` for `spacing.sm`, and keyword values are no longer indexed as tokens. Token rename now edits the leaf (placeholder `sm`), across the `color.json`/`color.dark.json` pair when both declare it. Open questions 1 and 2 above are resolved; 3 (primitives not indexed) and 4 (no owner field) stand; 5 is resolved by the extends handling.
+
+Checks: `pnpm test`, `lint`, `typecheck`, `format:check` pass; 43 LSP tests.

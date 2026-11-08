@@ -21,6 +21,7 @@ import type {
 import { TextDocument } from 'vscode-languageserver-textdocument';
 
 import { entryAt } from './analysis.js';
+import type { Entry } from './analysis.js';
 import { quickFixes } from './actions.js';
 import { toPath, toRange, toUri } from './convert.js';
 import {
@@ -57,6 +58,10 @@ function lspDiagnostic(d: DacDiagnostic): Diagnostic {
     data: { hint: d.hint },
   };
 }
+
+/** Token names are canonical paths (`spacing.md`); only the last segment is written at the use. */
+const spelling = (e: Entry) =>
+  e.kind === 'token' ? e.name.split('.').at(-1)! : e.name;
 
 export function startServer(
   connection: Connection,
@@ -243,7 +248,7 @@ export function startServer(
     if (!entry) return null;
     const blocker = renameBlocker(at.analysis, entry);
     if (blocker) throw new ResponseError(LSPErrorCodes.RequestFailed, blocker);
-    return { range: toRange(entry.range), placeholder: entry.name };
+    return { range: toRange(entry.range), placeholder: spelling(entry) };
   });
 
   connection.onRenameRequest(({ textDocument, position, newName }) => {
@@ -257,11 +262,13 @@ export function startServer(
       renameBlocker(at.analysis, entry) ?? checkNewName(entry.kind, newName);
     if (blocker) refuse(blocker);
     const taken = at.analysis.byKey.get(entry.key.replace(/[^:.]*$/, newName));
-    if (newName !== entry.name && taken?.some((e) => e.declaration))
+    if (newName !== spelling(entry) && taken?.some((e) => e.declaration))
       refuse(`${newName} is already declared.`);
     const places = renameEdits(at.analysis, entry);
     const broken =
-      newName === entry.name ? undefined : dryRun(at.analysis, places, newName);
+      newName === spelling(entry)
+        ? undefined
+        : dryRun(at.analysis, places, newName);
     if (broken) refuse(broken);
     const changes: Record<string, TextEdit[]> = {};
     for (const p of places) {
