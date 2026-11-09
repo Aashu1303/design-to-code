@@ -5,12 +5,14 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 
+import { collect } from './files.js';
 import { GitError, Repo, screenHistory } from './index.js';
 
 const listing = resolve(import.meta.dirname, '../../../fixtures/listing');
@@ -47,4 +49,14 @@ test('Repo reads a subfolder project from git and screenHistory follows a varian
   expect(screenHistory(repo, 'ListingDetail.empty', 5)[0]?.subject).toBe('one');
   expect(() => repo.resolve('-x')).toThrow(GitError);
   expect(() => new Repo(tmp)).toThrow('not inside a git repository');
+});
+
+test('collect skips symbolic links inside the project', () => {
+  const project = join(tmp, 'symlinks');
+  const outside = join(tmp, 'outside.dac');
+  mkdirSync(join(project, 'screens'), { recursive: true });
+  writeFileSync(outside, 'use acme-ds@3.2\n');
+  writeFileSync(join(project, 'screens/Real.dac'), 'use acme-ds@3.2\n');
+  symlinkSync(outside, join(project, 'screens/Link.dac'));
+  expect(collect(project)).toEqual([join(project, 'screens/Real.dac')]);
 });

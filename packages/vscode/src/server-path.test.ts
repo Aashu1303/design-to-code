@@ -43,3 +43,16 @@ test('resolves a relative configured server from the first workspace', () => {
   expect(result.command).toBe(resolve('/repo/server'));
   expect(result.args).toEqual(['--stdio']);
 });
+
+test('ignores workspace and configured paths in untrusted workspaces', () => {
+  const result = resolveServer(
+    './evil',
+    ['/repo'],
+    () => true,
+    '/node',
+    '/extension/dist/server.js',
+    false,
+  );
+  expect(result.command).toBe('/node');
+  expect(result.args).toEqual(['/extension/dist/server.js', '--stdio']);
+});

@@ -668,4 +668,26 @@ describe('compile', () => {
       `Large:Space[${count}]`,
     );
   });
+
+  it('bounds diamond component DAG cycle checks and expansion', () => {
+    const depth = 22;
+    const layers = Array.from({ length: depth }, (_, i) =>
+      i === depth - 1
+        ? `component C${i}\n  Space\n`
+        : `component C${i}\n  Stack\n    C${i + 1}\n    C${i + 1}\n`,
+    ).join('');
+    const result = compile([
+      {
+        path: 'p.dac',
+        source:
+          'profile ios/p\n  platform: ios\n  viewport: 1x1\n  density: 1\n',
+      },
+      {
+        path: 'diamond.dac',
+        source: `use ds@1.0\n${layers}screen Bomb\n  targets: [ios/p]\n  C0\n`,
+      },
+    ]);
+    expect(result.project).toBeUndefined();
+    expect(result.diagnostics.map((d) => d.code)).toContain('DAC047');
+  });
 });

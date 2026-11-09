@@ -19,7 +19,16 @@ test('manifest activates dac and exposes the restart command', async () => {
     title: 'dac: Restart language server',
   });
   expect(manifest.main).toBe('./dist/extension.js');
-  expect(manifest.version).toBe('0.1.0');
+  expect(manifest.version).toBe('0.2.0');
+  expect(manifest.capabilities?.untrustedWorkspaces).toEqual({
+    supported: 'limited',
+    restrictedConfigurations: ['dac.serverPath'],
+  });
+  expect(
+    manifest.contributes.configuration.properties['dac.serverPath'],
+  ).toMatchObject({
+    scope: 'machine',
+  });
   // Cursor tracks an older VS Code; keep the engine at or below its version.
   expect(manifest.engines.vscode).toBe('^1.125.0');
   expect(manifest.contributes.configurationDefaults['[dac]']).toMatchObject({

@@ -198,6 +198,7 @@ test('a symlinked screen file is not replaced', async () => {
   const target = join(outsideDir, 'T.dac');
   writeFileSync(target, 'x');
   symlinkSync(target, join(root, 'screens/T.dac'));
+  symlinkSync(join(root, file), join(root, 'screens/InternalLink.dac'));
   const call = await connect(root);
   const r = await call('update_screen', {
     file: 'screens/T.dac',
@@ -205,6 +206,13 @@ test('a symlinked screen file is not replaced', async () => {
   });
   expect(r.isError).toBe(true);
   expect(readFileSync(target, 'utf8')).toBe('x');
+  const edit = await call('apply_edit', {
+    file: 'screens/InternalLink.dac',
+    oldText: 'Contact owner',
+    newText: 'Call owner',
+  });
+  expect(edit.isError).toBe(true);
+  expect(edit.json.error).toContain('symbolic link');
 });
 
 const okScreen =

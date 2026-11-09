@@ -12,15 +12,19 @@ export function resolveServer(
   exists: (path: string) => boolean,
   nodePath = process.execPath,
   bundled = '',
+  trusted = true,
 ): ServerResolution {
-  const workspaceServer = folders
-    .map((folder) => join(folder, 'packages', 'lsp', 'bin', 'dac-lsp.mjs'))
-    .find(exists);
-  const raw = configured
-    ? isAbsolute(configured)
-      ? configured
-      : resolve(folders[0] ?? process.cwd(), configured)
-    : (workspaceServer ?? (bundled && exists(bundled) ? bundled : 'dac-lsp'));
+  const workspaceServer = trusted
+    ? folders
+        .map((folder) => join(folder, 'packages', 'lsp', 'bin', 'dac-lsp.mjs'))
+        .find(exists)
+    : undefined;
+  const raw =
+    trusted && configured
+      ? isAbsolute(configured)
+        ? configured
+        : resolve(folders[0] ?? process.cwd(), configured)
+      : (workspaceServer ?? (bundled && exists(bundled) ? bundled : 'dac-lsp'));
   const isScript = /\.(?:mjs|js)$/.test(raw);
   return {
     command: isScript ? nodePath : raw,

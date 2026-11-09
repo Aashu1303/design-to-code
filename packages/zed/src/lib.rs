@@ -20,11 +20,9 @@ impl DacExtension {
         if let Some(path) = worktree.which("dac-lsp") {
             return Ok((path, vec![]));
         }
-        if worktree.read_text_file("node_modules/.bin/dac-lsp").is_ok() {
-            let local = format!("{}/node_modules/.bin/dac-lsp", worktree.root_path());
-            return Ok((local, vec![]));
-        }
-        if worktree.read_text_file(SCRIPT).is_ok() {
+        if worktree.read_text_file("packages/compiler/package.json").is_ok()
+            && worktree.read_text_file(SCRIPT).is_ok()
+        {
             let script = format!("{}/{}", worktree.root_path(), SCRIPT);
             return Ok((zed::node_binary_path()?, vec![script]));
         }

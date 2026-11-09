@@ -5,7 +5,7 @@ import { readFileSync, statSync, watch } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import { parseArgs } from 'node:util';
 import { EventEmitter } from 'node:events';
-import { dacLive } from '../cli/src/live.ts';
+import { dacLive, isLocalRequest } from '../cli/src/live.ts';
 
 export function preview(args, io) {
   const { values, positionals } = parseArgs({
@@ -30,6 +30,10 @@ export function preview(args, io) {
   let middleware;
   const app = resolve(import.meta.dirname, 'app');
   const server = createServer((req, res) => {
+    if (!isLocalRequest(req.headers)) {
+      res.writeHead(403).end();
+      return;
+    }
     const pathname = new URL(req.url, 'http://localhost').pathname;
     if (pathname === '/__dac/events') {
       res.writeHead(200, {

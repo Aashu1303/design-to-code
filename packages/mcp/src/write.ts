@@ -171,6 +171,9 @@ export function applyEdit(
   const abs = path && join(workspace.root, path);
   if (!path || !abs || !existsSync(abs))
     return reject(`${file} is not an existing .dac file in the project.`);
+  const link = symlinkIn(workspace.root, path);
+  if (link)
+    return reject(`${link} is a symbolic link; refusing to write through it.`);
   if (oldText === '') return reject('oldText must not be empty.');
   const current = readFileSync(abs, 'utf8');
   const count = current.split(oldText).length - 1;

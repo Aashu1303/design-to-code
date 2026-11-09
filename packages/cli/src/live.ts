@@ -58,6 +58,27 @@ export function createSession(
 }
 
 const source = /\.(dac|json)$/;
+const localHost = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
+
+export function isLocalRequest(
+  headers?: Record<string, string | string[] | undefined>,
+): boolean {
+  if (!headers) return true;
+  const host = Array.isArray(headers.host) ? headers.host[0] : headers.host;
+  if (host && !localHost.test(host)) return false;
+  if (headers['sec-fetch-site'] === 'cross-site') return false;
+  const origin = Array.isArray(headers.origin)
+    ? headers.origin[0]
+    : headers.origin;
+  if (origin) {
+    try {
+      if (!localHost.test(new URL(origin).host)) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
 
 export function dacLive(root: string, debounce = 15): Plugin {
   const dir = resolve(root);
@@ -87,6 +108,8 @@ export function dacLive(root: string, debounce = 15): Plugin {
       server.ws.on(READY, (_data, client) => client.send(EVENT, state));
       server.middlewares?.use((req, res, next) => {
         if (!req.url?.startsWith('/__dac/')) return next();
+        if (!isLocalRequest(req.headers))
+          return json(res, { error: 'Forbidden.' }, 403);
         let repo: Repo;
         try {
           repo = new Repo(dir);

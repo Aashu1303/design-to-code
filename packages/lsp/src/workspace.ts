@@ -1,4 +1,10 @@
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
 import { analyze } from './analysis.js';
@@ -11,12 +17,26 @@ const roots = ['ds', 'screens'];
 const posix = (path: string) => path.split(sep).join('/');
 const isDir = (path: string) =>
   existsSync(path) && statSync(path).isDirectory();
+const within = (realRoot: string, path: string) => {
+  try {
+    const real = realpathSync(path);
+    return real === realRoot || real.startsWith(realRoot + sep);
+  } catch {
+    return false;
+  }
+};
 
-function walk(dir: string): string[] {
+function walk(dir: string, realRoot: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    if (entry.isSymbolicLink()) return [];
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return skip.has(entry.name) ? [] : walk(path);
-    return /\.(dac|json)$/.test(entry.name) ? [path] : [];
+    if (entry.isDirectory())
+      return skip.has(entry.name) || !within(realRoot, path)
+        ? []
+        : walk(path, realRoot);
+    return /\.(dac|json)$/.test(entry.name) && within(realRoot, path)
+      ? [path]
+      : [];
   });
 }
 
@@ -50,10 +70,17 @@ export class Project {
 
   reload(): void {
     this.disk.clear();
+    let realRoot: string;
+    try {
+      realRoot = realpathSync(this.root);
+    } catch {
+      this.cache = undefined;
+      return;
+    }
     for (const name of roots) {
       const dir = join(this.root, name);
-      if (!isDir(dir)) continue;
-      for (const path of walk(dir)) {
+      if (!isDir(dir) || !within(realRoot, dir)) continue;
+      for (const path of walk(dir, realRoot)) {
         try {
           this.disk.set(
             posix(relative(this.root, path)),
@@ -86,7 +113,10 @@ export class Project {
     this.open.delete(path);
     const onDisk = join(this.root, path);
     try {
-      this.disk.set(path, readFileSync(onDisk, 'utf8'));
+      const realRoot = realpathSync(this.root);
+      if (within(realRoot, onDisk))
+        this.disk.set(path, readFileSync(onDisk, 'utf8'));
+      else this.disk.delete(path);
     } catch {
       this.disk.delete(path);
     }

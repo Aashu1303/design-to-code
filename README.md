@@ -214,32 +214,29 @@ screen ListingDetail.empty extends ListingDetail
 - **Node.js** `26.13.x` (see [`.nvmrc`](.nvmrc))
 - **pnpm** `12.16.1` (pinned in [`package.json`](package.json))
 
-### Install & Try the Sample Projects
+### Install & Try the Sample Project
 
-The repository ships with two complete sample projects:
-- [`fixtures/listing`](fixtures/listing) — Multi-platform real-estate listing flow (`ios/iphone-15`, `android/compact`, `web/desktop`).
-- [`examples/rasoi`](examples/rasoi) — 7-screen Android household & pantry app backed by a real published Figma library (`rasoi-ds@1.0`).
+The repository includes a complete multi-platform sample project in [`fixtures/listing`](fixtures/listing) (`ios/iphone-15`, `android/compact`, `web/desktop`).
 
 ```sh
 # 1. Install dependencies
 pnpm install
 
-# 2. Typecheck and validate a project
+# 2. Typecheck and validate the sample project
 pnpm exec dac check fixtures/listing
-pnpm exec dac check examples/rasoi
 
 # 3. Format .dac files canonically
 pnpm exec dac fmt fixtures/listing
 
 # 4. Launch the live interactive preview with hot reload
-pnpm exec dac preview examples/rasoi
+pnpm exec dac preview fixtures/listing
 
 # 5. Inspect semantic design diffs and screen history over Git
 pnpm exec dac diff fixtures/listing
 pnpm exec dac log ListingDetail fixtures/listing
 
 # 6. Export a validated Figma bundle and forecast fidelity report
-pnpm exec dac export figma examples/rasoi -o rasoi.bundle.json
+pnpm exec dac export figma fixtures/listing -o listing.bundle.json
 ```
 
 ---
@@ -248,14 +245,14 @@ pnpm exec dac export figma examples/rasoi -o rasoi.bundle.json
 
 Run commands from the repository root via `pnpm exec dac <command>` (or `dac <command>` when installed globally):
 
-| Command | Description |
-| :--- | :--- |
-| `dac check [path] [--json]` | Compiles `ds/` and `screens/`, reporting errors (`DAC001`–`DAC062`) and warnings (`DAC100`). Exits `0` on clean/warnings, `1` on errors. |
-| `dac fmt [--check] <paths...>` | Formats `.dac` files in place (`id` first, `on` actions last, 2-space indent, preserved comments). `--check` exits `1` if unformatted. |
-| `dac preview [--port n] [path]` | Starts the Vite-powered live preview server, recompiling on save in ~50ms over WebSockets. |
-| `dac diff [revA [revB]] [path] [--json]` | Computes a semantic design diff between Git revisions or the working tree without checking out files. |
-| `dac log <Screen> [path] [-n N] [--json]` | Lists Git commits whose compiled IR semantically altered `<Screen>` (including upstream DS changes that affect it). |
-| `dac export figma [path] [-o file] [--json]` | Compiles the project into a Figma plugin bundle (`figma.bundle.json`) and prints a library-instance **forecast fidelity report**. |
+| Command                                      | Description                                                                                                                              |
+| :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `dac check [path] [--json]`                  | Compiles `ds/` and `screens/`, reporting errors (`DAC001`–`DAC062`) and warnings (`DAC100`). Exits `0` on clean/warnings, `1` on errors. |
+| `dac fmt [--check] <paths...>`               | Formats `.dac` files in place (`id` first, `on` actions last, 2-space indent, preserved comments). `--check` exits `1` if unformatted.   |
+| `dac preview [--port n] [path]`              | Starts the Vite-powered live preview server, recompiling on save in ~50ms over WebSockets.                                               |
+| `dac diff [revA [revB]] [path] [--json]`     | Computes a semantic design diff between Git revisions or the working tree without checking out files.                                    |
+| `dac log <Screen> [path] [-n N] [--json]`    | Lists Git commits whose compiled IR semantically altered `<Screen>` (including upstream DS changes that affect it).                      |
+| `dac export figma [path] [-o file] [--json]` | Compiles the project into a Figma plugin bundle (`figma.bundle.json`) and prints a library-instance **forecast fidelity report**.        |
 
 See [`packages/cli/README.md`](packages/cli/README.md) for JSON output schemas and exit code contracts.
 
@@ -300,17 +297,17 @@ claude mcp add dac -- pnpm --dir /path/to/design-to-code exec dac-mcp /path/to/y
 
 ### Available MCP Tools
 
-| Tool | Kind | What it does |
-| :--- | :--- | :--- |
-| `list_components` | Read | Lists every DS component (`native`/`composed`), its variants, and a one-line props summary. |
-| `get_component` | Read | Returns full prop types, defaults, variants, slots, parts, and Figma mapping metadata for one component. |
-| `list_screens` | Read | Lists all screens, their target profiles, named states, and variants. |
-| `get_screen` | Read | Returns the formatted source of a single screen **plus only the components it uses** (~450 tokens). |
-| `list_tokens` | Read | Lists resolved W3C design tokens by category with `{ light, dark }` values. |
-| `get_history` | Read | Returns semantic Git commit history for a specific screen or variant. |
-| `validate` | Check | Dry-runs the compiler on proposed `.dac` or `.json` content and returns structured diagnostics without writing. |
-| `update_screen` | Write | Creates or replaces a `.dac` file—**atomically compiled and formatted first**. Rejects and leaves disk untouched on any compile error. |
-| `apply_edit` | Write | Replaces an exact block in an existing `.dac` file, guarded by full-project compilation, formatting, and optional `expectedHash` concurrency checks. |
+| Tool              | Kind  | What it does                                                                                                                                         |
+| :---------------- | :---- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_components` | Read  | Lists every DS component (`native`/`composed`), its variants, and a one-line props summary.                                                          |
+| `get_component`   | Read  | Returns full prop types, defaults, variants, slots, parts, and Figma mapping metadata for one component.                                             |
+| `list_screens`    | Read  | Lists all screens, their target profiles, named states, and variants.                                                                                |
+| `get_screen`      | Read  | Returns the formatted source of a single screen **plus only the components it uses** (~450 tokens).                                                  |
+| `list_tokens`     | Read  | Lists resolved W3C design tokens by category with `{ light, dark }` values.                                                                          |
+| `get_history`     | Read  | Returns semantic Git commit history for a specific screen or variant.                                                                                |
+| `validate`        | Check | Dry-runs the compiler on proposed `.dac` or `.json` content and returns structured diagnostics without writing.                                      |
+| `update_screen`   | Write | Creates or replaces a `.dac` file—**atomically compiled and formatted first**. Rejects and leaves disk untouched on any compile error.               |
+| `apply_edit`      | Write | Replaces an exact block in an existing `.dac` file, guarded by full-project compilation, formatting, and optional `expectedHash` concurrency checks. |
 
 See [`packages/mcp/README.md`](packages/mcp/README.md) for details.
 
@@ -328,10 +325,10 @@ The Figma exporter turns your compiled IR into real Figma auto-layout frames bui
    Open Figma → **Plugins → Development → Import plugin from manifest…** → select `packages/figma-plugin/dist/plugin/manifest.json`.
 3. **Export your project bundle:**
    ```sh
-   pnpm exec dac export figma examples/rasoi -o rasoi.bundle.json
+   pnpm exec dac export figma fixtures/listing -o listing.bundle.json
    ```
 4. **Build screens or whole flows:**
-   Load `rasoi.bundle.json` in the plugin and choose **Build selected screens** or **Export whole flow with prototype links**.
+   Load `listing.bundle.json` in the plugin and choose **Build selected screens** or **Export whole flow with prototype links**.
 
 ### Key Capabilities
 
@@ -378,8 +375,6 @@ design-to-code/
 │   ├── zed/                  # Design-as-Code extension for Zed (Rust / WASM)
 │   ├── tree-sitter-dac/      # Tree-sitter grammar and C indentation scanner for .dac
 │   └── evals/                # @dac/evals — Automated benchmark suite for evaluating AI edits via MCP
-├── examples/
-│   └── rasoi/                # Real-world 7-screen Android household app mapped to a published Figma library
 ├── fixtures/
 │   └── listing/              # Canonical multi-platform real-estate listing sample & compiler test fixtures
 └── docs/

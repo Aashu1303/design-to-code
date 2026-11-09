@@ -155,6 +155,8 @@ export function resolveComponentInheritance(
   }
 }
 
+const maxExpandedElements = 25_000;
+
 export function materialize(
   t: TemplateElement,
   id: string,
@@ -164,7 +166,10 @@ export function materialize(
   inheritedValues: Record<string, IRProperty> = {},
   screenBase = '',
   sourceContext = false,
+  budget = { count: 0 },
 ): Element {
+  if (++budget.count > maxExpandedElements)
+    throw new Error('Element expansion limit exceeded.');
   const component = components.find((c) => c.name === t.type);
   const kind =
     t.kind === 'primitive'
@@ -264,6 +269,7 @@ export function materialize(
         env,
         screenBase,
         sourceContext,
+        budget,
       ),
     );
   };
@@ -284,6 +290,7 @@ export function materialize(
           properties,
           screenBase,
           false,
+          budget,
         ),
       );
     }
@@ -311,6 +318,7 @@ export function materialize(
           ownTemplates.length ? inheritedValues : {},
           screenBase,
           sourceContext,
+          budget,
         ),
       );
     });
@@ -339,6 +347,7 @@ export function materialize(
               {},
               screenBase,
               true,
+              budget,
             ),
           );
         });

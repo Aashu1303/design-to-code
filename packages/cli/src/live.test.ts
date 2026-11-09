@@ -159,7 +159,7 @@ test('history middleware serves revisions, diffs, and safe git errors', () => {
   };
   (dacLive(dir).configureServer as (value: unknown) => void)(server);
   const handler = middleware.use.mock.calls[0]![0] as (
-    req: { url: string },
+    req: { url: string; headers?: Record<string, string> },
     res: {
       statusCode?: number;
       setHeader: (name: string, value: string) => void;
@@ -167,7 +167,7 @@ test('history middleware serves revisions, diffs, and safe git errors', () => {
     },
     next: () => void,
   ) => void;
-  const request = (url: string) => {
+  const request = (url: string, headers?: Record<string, string>) => {
     let body = '';
     const res = {
       statusCode: 200,
@@ -176,7 +176,7 @@ test('history middleware serves revisions, diffs, and safe git errors', () => {
         body = value;
       },
     };
-    handler({ url }, res, vi.fn());
+    handler(headers ? { url, headers } : { url }, res, vi.fn());
     return { ...JSON.parse(body), statusCode: res.statusCode } as Record<
       string,
       unknown
@@ -189,6 +189,24 @@ test('history middleware serves revisions, diffs, and safe git errors', () => {
   const diff = request('/__dac/diff?before=HEAD&after=WORKTREE');
   expect((diff.changes as unknown[]).length).toBeGreaterThan(0);
   expect(request('/__dac/revision?rev=nope').statusCode).toBe(400);
+  expect(
+    request('/__dac/revision?rev=HEAD', { host: 'evil.example:5173' })
+      .statusCode,
+  ).toBe(403);
+  expect(
+    request('/__dac/revision?rev=HEAD', { 'sec-fetch-site': 'cross-site' })
+      .statusCode,
+  ).toBe(403);
+  expect(
+    request('/__dac/revision?rev=HEAD', { origin: 'https://evil.example' })
+      .statusCode,
+  ).toBe(403);
+  expect(
+    request('/__dac/revision?rev=HEAD', {
+      host: '127.0.0.1:5173',
+      origin: 'http://127.0.0.1:5173',
+    }).version,
+  ).toBe('0.3');
 
   const nonGit = copy();
   const noGitMiddleware = { use: vi.fn() };

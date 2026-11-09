@@ -118,8 +118,9 @@ export function resolveDeclarations(
     );
   }
   const reportedCycles = new Set<string>();
+  const completed = new Set<string>();
   const visitComponent = (componentName: string, active: string[]) => {
-    if (active.includes(componentName)) return;
+    if (completed.has(componentName) || active.includes(componentName)) return;
     for (const edge of componentEdges.get(componentName) ?? []) {
       const target = name(edge.name);
       if (target === componentName || active.includes(target)) {
@@ -142,6 +143,7 @@ export function resolveDeclarations(
       }
       visitComponent(target, [...active, componentName]);
     }
+    completed.add(componentName);
   };
   for (const componentName of [...componentSource.keys()].sort())
     visitComponent(componentName, []);

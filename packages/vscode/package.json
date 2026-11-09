@@ -16,6 +16,14 @@
   "activationEvents": [
     "onLanguage:dac"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "restrictedConfigurations": [
+        "dac.serverPath"
+      ]
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -63,6 +71,7 @@
         "dac.serverPath": {
           "type": "string",
           "default": "",
+          "scope": "machine",
           "description": "Path to dac-lsp. Empty uses packages/lsp/bin/dac-lsp.mjs in the workspace or the bundled language server."
         },
         "dac.debounceMs": {

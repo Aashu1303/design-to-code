@@ -28,6 +28,7 @@ function serverOptions(extensionPath: string): ServerResolution {
     existsSync,
     process.execPath,
     join(extensionPath, 'dist', 'server.js'),
+    vscode.workspace.isTrusted,
   );
 }
 
@@ -104,7 +105,10 @@ export function activate(context: vscode.ExtensionContext): void {
     )
       void vscode.commands.executeCommand('dac.restartLanguageServer');
   });
-  context.subscriptions.push(restart, settings);
+  const trust = vscode.workspace.onDidGrantWorkspaceTrust(() => {
+    void vscode.commands.executeCommand('dac.restartLanguageServer');
+  });
+  context.subscriptions.push(restart, settings, trust);
   start(context.extensionPath);
 }
 
