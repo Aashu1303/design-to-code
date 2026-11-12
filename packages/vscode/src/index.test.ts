@@ -19,7 +19,7 @@ test('manifest activates dac and exposes the restart command', async () => {
     title: 'dac: Restart language server',
   });
   expect(manifest.main).toBe('./dist/extension.js');
-  expect(manifest.version).toBe('0.2.0');
+  expect(manifest.version).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
   expect(manifest.capabilities?.untrustedWorkspaces).toEqual({
     supported: 'limited',
     restrictedConfigurations: ['dac.serverPath'],

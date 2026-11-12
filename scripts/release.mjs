@@ -45,7 +45,15 @@ if (component === 'zed') {
   ]);
 }
 // Figma's plugin manifest schema has no version field; package.json is authoritative.
+const originals = updates.map(([file]) => [file, readFileSync(file, 'utf8')]);
 for (const [file, text] of updates) writeFileSync(file, text);
+// Run the suite on the bumped versions before anything is committed or tagged.
+try {
+  execFileSync('pnpm', ['test'], { stdio: 'inherit' });
+} catch {
+  for (const [file, text] of originals) writeFileSync(file, text);
+  throw new Error('Tests failed on the bumped version; nothing was committed.');
+}
 git('add', '--', ...updates.map(([file]) => file));
 git('commit', '-m', `release(${component}): v${version}`);
 git('tag', '-a', tag, '-m', `${config.title} v${version}`);
