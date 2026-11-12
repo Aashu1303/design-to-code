@@ -31,10 +31,11 @@ jobs:
           runner='"ubuntu-latest"'
           if [ -n "$GH_TOKEN" ]; then
             online=$(gh api "repos/${{ github.repository }}/actions/runners" \
-              --jq '[.runners[] | select(.status == "online" and ([.labels[].name] | index("self-hosted")))] | length' \
+              --jq '[.runners[] | select(.status == "online" and ([.labels[].name] | index("macOS")))] | length' \
               || echo 0)
+            # Release builds run the grammar tests, which need a C compiler (macOS runner).
             if [ "${online:-0}" -gt 0 ]; then
-              runner='["self-hosted"]'
+              runner='["self-hosted", "macOS"]'
             fi
           fi
           echo "Using runner: $runner"
@@ -51,7 +52,7 @@ jobs:
     steps:
       # Self-hosted runners may lack tools that ubuntu-latest has.
       - run: |
-          for tool in git tar unzip; do
+          for tool in git tar unzip cc; do
             command -v "$tool" >/dev/null || { echo "::error::Runner is missing $tool"; exit 1; }
           done
       - uses: actions/checkout@v4

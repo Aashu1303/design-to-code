@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 2
     outputs:
       runner: ${{ steps.pick.outputs.runner }}
+      build: ${{ steps.pick.outputs.build }}
     steps:
       - id: pick
         env:
@@ -30,16 +31,17 @@ jobs:
           BASE_REPO: ${{ github.repository }}
         run: |
           runner='"ubuntu-latest"'
+          build='"ubuntu-latest"'
           if [ -n "$GH_TOKEN" ] && { [ "$EVENT_NAME" != "pull_request" ] || [ "$HEAD_REPO" = "$BASE_REPO" ]; }; then
-            online=$(gh api "repos/${{ github.repository }}/actions/runners" \
-              --jq '[.runners[] | select(.status == "online" and ([.labels[].name] | index("self-hosted")))] | length' \
-              || echo 0)
-            if [ "${online:-0}" -gt 0 ]; then
-              runner='["self-hosted"]'
-            fi
+            runners=$(gh api "repos/${{ github.repository }}/actions/runners" || echo '{"runners":[]}')
+            count() { echo "$runners" | jq "[.runners[] | select(.status == \"online\" and ([.labels[].name] | index(\"$1\")))] | length"; }
+            if [ "$(count self-hosted)" -gt 0 ]; then runner='["self-hosted"]'; fi
+            # Grammar tests compile C; only the macOS runner has a compiler.
+            if [ "$(count macOS)" -gt 0 ]; then build='["self-hosted", "macOS"]'; fi
           fi
-          echo "Using runner: $runner"
+          echo "Using runner: $runner, build/test runner: $build"
           echo "runner=$runner" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
   # Two jobs so two self-hosted runners (macOS and Linux) work in parallel;
   # GitHub hands each queued job to any idle runner with the `self-hosted` label.
@@ -65,7 +67,7 @@ jobs:
 
   test:
     needs: pick-runner
-    runs-on: ${{ fromJSON(needs.pick-runner.outputs.runner) }}
+    runs-on: ${{ fromJSON(needs.pick-runner.outputs.build) }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
